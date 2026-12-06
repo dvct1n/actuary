@@ -75,13 +75,13 @@ async function main() {
 
   await run("landing", "/", async (p, c) => {
     await p.getByText("Survival curve S(t)").waitFor(T);
-    await p.locator("svg").first().waitFor(T);
+    await p.locator('svg[role="img"]').first().waitFor(T);
     await p.getByText(/Solana pools · snapshot/).waitFor(T);
     c("survival curve and snapshot caption rendered", true);
     const sel = p.locator("select").first();
     await sel.selectOption({ index: 1 });
     await p.waitForTimeout(300);
-    c("stratify dropdown works", (await p.locator("svg").count()) > 0);
+    c("stratify dropdown works", (await p.locator('svg[role="img"]').count()) > 0);
     await sel.selectOption("none");
   }, "01-landing-survival.png");
 
@@ -99,6 +99,7 @@ async function main() {
     c("split disclosure shown", true);
     await p.getByRole("button", { name: "Run backtest" }).click();
     await p.getByText(/Same window without the survival filter/).waitFor(T);
+    await p.getByRole("button", { name: "Run backtest" }).waitFor(T); // label reads "Running…" while busy
     await p.evaluate(() => window.scrollTo(0, 560));
     await p.waitForTimeout(300);
   }, "02-backtest-naive-vs-honest.png");
@@ -109,7 +110,7 @@ async function main() {
     await p.getByText(/^verdict: (allow|ok|caution|block)/i).first().waitFor(T);
     c("risk card verdict rendered", true);
     c("sizing line rendered", await p.getByText(/death-aware Kelly/).isVisible());
-    const quote = await p.getByText(/Jupiter quote \(live/).isVisible().catch(() => false);
+    const quote = await p.getByText("You pay", { exact: true }).isVisible().catch(() => false);
     const quoteMsg = await p.getByText(/Jupiter quote unavailable/).isVisible().catch(() => false);
     c(`Jupiter quote shown (${quote ? "quote" : quoteMsg ? "unavailable message" : "nothing"})`, quote);
     await p.evaluate(() => window.scrollTo(0, 330));
@@ -159,10 +160,10 @@ async function main() {
     await p.getByRole("heading", { name: "Receipts" }).waitFor(T);
     c("receipt payload editor rendered", await p.locator("textarea").isVisible());
     c("write disabled without wallet", await p.getByRole("button", { name: "Write receipt", exact: true }).first().isVisible());
-    await p.getByRole("button", { name: "Verify", exact: true }).click();
+    await p.getByRole("tab", { name: "Verify", exact: true }).click();
     await p.locator("text=Transaction signature").waitFor(T);
     c("verify tab rendered", true);
-    await p.getByRole("button", { name: "Write receipt", exact: true }).first().click();
+    await p.getByRole("tab", { name: "Write receipt", exact: true }).click();
   }, "07-receipts.png");
 
   await browser.close();

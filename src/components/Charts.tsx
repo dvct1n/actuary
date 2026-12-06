@@ -26,7 +26,7 @@ interface LineSeries {
   band?: Band[];
 }
 
-const M0 = { r: 16, t: 16, b: 34 };
+const M0 = { r: 16, t: 16, b: 36 };
 const DASHES = ["", "7 5", "2 4", "12 4 2 4", "1 5"];
 
 function useWidth<T extends HTMLElement>(initial = 640) {
@@ -177,7 +177,7 @@ function LegendChips({
               onFocus={() => onHighlight(s.name)}
               onBlur={() => onHighlight(null)}
               className={cn(
-                "inline-flex h-8 items-center gap-2 rounded-full border bg-surface px-3 font-display text-xs font-medium transition-all outline-none hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex h-8 items-center gap-2 rounded-full border bg-card px-3 text-xs font-medium shadow-card transition-[border-color,opacity,color] duration-200 ease-(--ease-out) outline-none hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring dark:shadow-none",
                 off ? "text-muted-foreground opacity-60" : "text-foreground",
               )}
             >
@@ -289,10 +289,10 @@ function LineChart({
     <div className="space-y-3">
       <div ref={ref} className="relative w-full select-none">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="font-display font-medium">{yLabel}{log ? " · log scale" : ""}</span>
+          <span className="font-medium">{yLabel}{log ? " · log scale" : ""}</span>
           {bandLabel && (
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-4 rounded-sm bg-primary/25 ring-1 ring-primary/40" aria-hidden />
+              <span className="inline-block h-2.5 w-4 rounded-sm bg-chart-1/20 ring-1 ring-chart-1/40" aria-hidden />
               {bandLabel}
             </span>
           )}
@@ -314,7 +314,7 @@ function LineChart({
           <defs>
             {series.map((s, i) => (
               <linearGradient key={s.name} id={`${uid}-g${i}`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor={s.color} stopOpacity={0.3} />
+                <stop offset="0%" stopColor={s.color} stopOpacity={0.28} />
                 <stop offset="65%" stopColor={s.color} stopOpacity={0.06} />
                 <stop offset="100%" stopColor={s.color} stopOpacity={0} />
               </linearGradient>
@@ -341,7 +341,7 @@ function LineChart({
               </text>
             </g>
           ))}
-          <text x={W - M.r} y={H - 1} textAnchor="end" fill="var(--muted-foreground)" fontSize={11}>{xLabel}</text>
+          <text x={W - M.r} y={H - 4} textAnchor="end" fill="var(--muted-foreground)" fontSize={11}>{xLabel}</text>
           {refY !== undefined && ty(refY) >= y0 && ty(refY) <= y1 && (
             <line x1={M.l} x2={W - M.r} y1={sy(refY)} y2={sy(refY)} stroke="var(--foreground)" strokeOpacity={0.4} strokeDasharray="2 4" />
           )}
@@ -349,11 +349,11 @@ function LineChart({
           <g clipPath={`url(#${uid}-clip)`}>
             {series.map((s, i) =>
               hidden.has(s.name) ? null : (
-                <g key={s.name} style={{ opacity: hl && hl !== s.name ? 0.16 : 1, transition: "opacity 200ms ease" }}>
+                <g key={s.name} style={{ opacity: hl && hl !== s.name ? 0.16 : 1, transition: "opacity 200ms var(--ease-out)" }}>
                   {geo[i].band && <path d={geo[i].band} fill={s.color} fillOpacity={0.14} stroke="none" />}
                   {geo[i].area && <path d={geo[i].area} fill={`url(#${uid}-g${i})`} stroke="none" />}
                   {glows(s) && (
-                    <path d={geo[i].line} fill="none" stroke={s.color} strokeWidth={(s.width ?? 2) + 4} strokeOpacity={0.4} filter={`url(#${uid}-glow)`} strokeDasharray={s.dash || undefined} strokeLinejoin="round" strokeLinecap="round" />
+                    <path d={geo[i].line} fill="none" stroke={s.color} strokeWidth={(s.width ?? 2) + 4} style={{ strokeOpacity: "var(--chart-glow)" }} filter={`url(#${uid}-glow)`} strokeDasharray={s.dash || undefined} strokeLinejoin="round" strokeLinecap="round" />
                   )}
                   <path
                     d={geo[i].line}
@@ -383,7 +383,7 @@ function LineChart({
         </svg>
         {hx !== null && hover && hover.length > 0 && (
           <div
-            className="pointer-events-none absolute top-9 z-10 min-w-44 rounded-2xl border bg-popover/95 px-3.5 py-3 text-xs shadow-2xl shadow-black/60 backdrop-blur"
+            className="pointer-events-none absolute top-9 z-10 min-w-44 rounded-xl border bg-popover/95 px-3.5 py-3 text-xs shadow-card-lg backdrop-blur"
             style={tipOnRight ? { left: tipLeft + 14 } : { right: W - tipLeft + 14 }}
             aria-hidden
           >
@@ -392,7 +392,7 @@ function LineChart({
               {hover.map(({ s, v }) => (
                 <div key={s.name} className="flex items-center justify-between gap-4">
                   <span className="flex items-center gap-2 text-foreground/90">
-                    <span className="size-2 rounded-full" style={{ background: s.color, boxShadow: `0 0 6px ${s.color}` }} />
+                    <span className="size-2 rounded-full" style={{ background: s.color }} />
                     {s.name}
                   </span>
                   <span className="num font-semibold text-foreground">{fmtY(v)}</span>
@@ -409,7 +409,7 @@ function LineChart({
 
 export interface Curve { name: string; color: string; points: SurvivalPoint[]; width?: number; dash?: string }
 
-/** Stratum colors in theme order; the overall curve keeps --chart-1 (green). */
+/** Stratum colors in theme order; the overall curve keeps --chart-1 (violet). */
 export const STRATA_COLORS = ["var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-1)"];
 export const STRATA_DASHES = DASHES.slice(1).concat([""]);
 

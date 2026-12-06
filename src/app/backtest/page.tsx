@@ -65,12 +65,12 @@ function LedgerCard({ title, subtitle, s, accent }: { title: string; subtitle: s
   ];
   const honest = accent === "honest";
   return (
-    <div className={cn("min-w-0 rounded-2xl border", honest ? "border-primary/30 bg-primary/[0.05]" : "border-violet/25 bg-violet/[0.05]")}>
+    <div className={cn("min-w-0 rounded-2xl border", honest ? "border-brand/30 bg-brand/[0.05]" : "border-pink/20 bg-pink/[0.04]")}>
       <div className="flex items-center gap-2.5 px-4 pt-4">
         <svg width={22} height={8} aria-hidden className="shrink-0">
           <line x1={2} x2={20} y1={4} y2={4} stroke={honest ? "var(--chart-1)" : "var(--chart-2)"} strokeWidth={2.5} strokeLinecap="round" strokeDasharray={honest ? undefined : "6 4"} />
         </svg>
-        <h3 className="font-display text-sm font-semibold">{title}</h3>
+        <h3 className="text-sm font-bold">{title}</h3>
       </div>
       <div className="px-4 pt-3">
         <div className="text-xs text-muted-foreground">Total return · {subtitle}</div>
@@ -78,7 +78,7 @@ function LedgerCard({ title, subtitle, s, accent }: { title: string; subtitle: s
       </div>
       <dl className="mt-3 px-4 pb-3 text-sm">
         {rows.map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-3 border-t border-border/70 py-2 first:border-t-0">
+          <div key={k} className="flex items-baseline justify-between gap-3 border-t py-2 first:border-t-0">
             <dt className="text-muted-foreground">{k}</dt>
             <dd className="num text-right">{v}</dd>
           </div>
@@ -91,9 +91,9 @@ function LedgerCard({ title, subtitle, s, accent }: { title: string; subtitle: s
 function GapTile({ naive, honest }: { naive: number; honest: number }) {
   const gap = naive - honest;
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/[0.07] p-4 text-center" role="group" aria-label="Graveyard effect">
-      <span className="flex size-10 items-center justify-center rounded-2xl bg-destructive/15 text-[#ff5c7a]"><Skull className="size-5" aria-hidden /></span>
-      <div className="mt-2 font-display text-xs font-semibold text-danger">Graveyard effect</div>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-danger/25 bg-danger/[0.06] p-4 text-center" role="group" aria-label="Graveyard effect">
+      <span className="flex size-10 items-center justify-center rounded-xl border border-danger/20 bg-danger/10 text-danger"><Skull className="size-5" aria-hidden /></span>
+      <div className="mt-2 text-xs font-semibold text-danger">Graveyard effect</div>
       <div className="num mt-2 text-4xl font-semibold tracking-tight text-foreground">{gap >= 0 ? "+" : "−"}{Math.abs(gap).toFixed(1)}<span className="ml-1 text-base text-muted-foreground">pp</span></div>
       <p className="mt-2 text-xs leading-relaxed text-foreground/80">
         {gap >= 0
@@ -394,10 +394,10 @@ export default function BacktestPage() {
                 {grid.results.map((g, i) => {
                   const best = g.honest.totalReturnPct === bestHonest;
                   return (
-                    <TableRow key={i} className={cn(best && "bg-primary/5")}>
+                    <TableRow key={i} className={cn(best && "bg-brand/5")}>
                       <TableCell className="num">
                         TP {String(g.params.takeProfitPct ?? "off")}% / SL {String(g.params.stopLossPct ?? "off")}% / hold {String(g.params.holdDays)}d
-                        {best && <Badge variant="outline" className="ml-2 border-primary/50 text-primary">best honest</Badge>}
+                        {best && <Badge variant="outline" className="ml-2 border-brand/40 text-brand">best honest</Badge>}
                       </TableCell>
                       <TableCell className={cn("num text-right", TONE[signTone(g.naive.totalReturnPct)])}>{g.naive.totalReturnPct.toFixed(1)}</TableCell>
                       <TableCell className={cn("num text-right font-medium", TONE[signTone(g.honest.totalReturnPct)])}>{g.honest.totalReturnPct.toFixed(1)}</TableCell>

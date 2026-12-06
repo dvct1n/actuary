@@ -136,7 +136,7 @@ export default function HedgeClient() {
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground lg:pt-[22px]">
             A 50/50 AMM LP is long about half its value in the volatile token today; shorting that notional neutralizes price delta only. It does not cover impermanent-loss convexity, pool death or concentrated-range deltas.{" "}
-            <Link href="/lp" className="inline-flex items-center gap-1 text-foreground underline underline-offset-2 hover:text-primary">Compute an LP position in LP Lab<ArrowRight className="size-3" aria-hidden /></Link>
+            <Link href="/lp" className="inline-flex items-center gap-1 text-foreground underline underline-offset-2 hover:text-brand">Compute an LP position in LP Lab<ArrowRight className="size-3" aria-hidden /></Link>
           </p>
         </div>
         {perpsErr && (
@@ -183,7 +183,7 @@ export default function HedgeClient() {
                   {rows.map((r) => (
                     <TableRow key={`${r.exchangeId}:${r.symbol}`}>
                       <TableCell className="font-medium">{r.market}</TableCell>
-                      <TableCell className="num">{r.tradeUrl ? <a className="underline decoration-border underline-offset-2 hover:text-primary" href={r.tradeUrl} target="_blank" rel="noopener noreferrer">{r.symbol}</a> : r.symbol}</TableCell>
+                      <TableCell className="num">{r.tradeUrl ? <a className="underline decoration-border underline-offset-2 hover:text-brand" href={r.tradeUrl} target="_blank" rel="noopener noreferrer">{r.symbol}</a> : r.symbol}</TableCell>
                       <TableCell className="num text-right">{price(r.price)}</TableCell>
                       <TableCell className={cn("num text-right", tone(r.basisPct))}>{pct(r.basisPct, 3)}</TableCell>
                       <TableCell className={cn("num text-right", tone(r.fundingRatePct))} title={r.fundingPrecise ? "full precision (global /derivatives)" : "rounded to 3 decimals by CoinGecko"}>

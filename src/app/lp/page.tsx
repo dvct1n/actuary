@@ -164,7 +164,7 @@ export default function Page() {
                 </TableHeader>
                 <TableBody>
                   {r.horizons.map((hz, i) => (
-                    <TableRow key={hz.days} className={cn(hz.days === h.days && "bg-primary/5")}>
+                    <TableRow key={hz.days} className={cn(hz.days === h.days && "bg-brand/5")}>
                       <TableCell className="num font-medium">{hz.days}d</TableCell>
                       <TableCell className="num text-right">{(hz.pDeath * 100).toFixed(1)}%</TableCell>
                       <TableCell className="num text-right">{hz.expectedIlPct.toFixed(1)}%</TableCell>

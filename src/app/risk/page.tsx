@@ -238,15 +238,15 @@ export default function RiskPage() {
 
             <Panel title="Swap" attribution={false} actions={verdict && <VerdictBadge verdict={verdict} />}>
               <RadioGroup value={mode} onValueChange={(v) => setMode(v as "paper" | "real")} className="grid gap-2 sm:grid-cols-2" aria-label="Swap mode">
-                <Label htmlFor="mode-paper" className="flex items-center gap-2 rounded-2xl border p-2.5 text-sm font-normal has-data-[state=checked]:border-primary/60 has-data-[state=checked]:bg-primary/5">
+                <Label htmlFor="mode-paper" className="flex items-center gap-2 rounded-2xl border p-2.5 text-sm font-normal has-data-[state=checked]:border-brand/50 has-data-[state=checked]:bg-brand/5">
                   <RadioGroupItem id="mode-paper" value="paper" />Paper trade (default)
                 </Label>
-                <Label htmlFor="mode-real" className="flex items-center gap-2 rounded-2xl border p-2.5 text-sm font-normal has-data-[state=checked]:border-primary/60 has-data-[state=checked]:bg-primary/5">
+                <Label htmlFor="mode-real" className="flex items-center gap-2 rounded-2xl border p-2.5 text-sm font-normal has-data-[state=checked]:border-brand/50 has-data-[state=checked]:bg-brand/5">
                   <RadioGroupItem id="mode-real" value="real" />Real swap
                 </Label>
               </RadioGroup>
               {verdict === "block" && (
-                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-destructive/50 bg-destructive/10 p-2.5">
+                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/[0.07] p-2.5">
                   <Checkbox id="override" checked={override} onCheckedChange={(c) => setOverride(c === true)} className="mt-0.5" />
                   <Label htmlFor="override" className="text-sm leading-snug font-normal text-danger">Verdict is BLOCK. I explicitly override and accept the death risk.</Label>
                 </div>

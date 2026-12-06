@@ -64,8 +64,8 @@ function Segmented({ value, options, onChange, label }: { value: string; options
             onClick={() => onChange(o)}
             onKeyDown={(e) => onKey(e, i)}
             className={cn(
-              "h-8 rounded-full px-3.5 font-display text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              on ? "bg-primary text-primary-foreground shadow-[0_0_20px_-8px_var(--primary)]" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              "h-8 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 ease-(--ease-out) outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              on ? "bg-primary bg-primary-gradient text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_4px_16px_-6px_var(--primary)]" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {kindLabel(o)}
@@ -78,8 +78,8 @@ function Segmented({ value, options, onChange, label }: { value: string; options
 
 function MiniStat({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" }) {
   return (
-    <div className={cn("rounded-2xl border px-4 py-3", tone === "good" ? "border-primary/20 bg-primary/[0.05]" : tone === "bad" ? "border-destructive/25 bg-destructive/[0.06]" : "bg-surface")}>
-      <div className="font-display text-xs text-muted-foreground">{label}</div>
+    <div className={cn("rounded-2xl border px-4 py-3", tone === "good" ? "border-success/25 bg-success/[0.06]" : tone === "bad" ? "border-danger/25 bg-danger/[0.06]" : "bg-surface")}>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className={cn("num mt-1 text-lg font-semibold tracking-tight sm:text-xl", tone === "good" ? "text-success" : tone === "bad" ? "text-danger" : "text-foreground")}>{value}</div>
     </div>
   );
@@ -125,7 +125,7 @@ export default function SurvivalPanel() {
       {d && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-display text-sm text-muted-foreground max-sm:hidden" aria-hidden>Stratify by</span>
+            <span className="text-sm text-muted-foreground max-sm:hidden" aria-hidden>Stratify by</span>
             <div className="hidden sm:block">
               <Segmented value={kind} options={["none", ...kinds]} onChange={setKind} label="Stratify by" />
             </div>

@@ -132,7 +132,7 @@ export default function ReceiptsPage() {
                     <AlertDescription>
                       <pre className="num text-[11px] whitespace-pre-wrap break-all">{out.text}</pre>
                       {link && (
-                        <a className="mt-2 inline-flex items-center gap-1 text-sm text-primary" href={link} target="_blank" rel="noopener noreferrer">
+                        <a className="mt-2 inline-flex items-center gap-1 text-sm text-brand" href={link} target="_blank" rel="noopener noreferrer">
                           View on Solana Explorer<ExternalLink className="size-3.5" aria-hidden />
                         </a>
                       )}

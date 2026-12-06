@@ -1,8 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import type { SurvivalPoint } from "@/lib/types";
 import { Panel } from "@/components/Attribution";
-import { SurvivalChart, type Curve } from "@/components/Charts";
+import { STRATA_COLORS, SurvivalChart, type Curve } from "@/components/Charts";
+import { MetaLine } from "@/components/kit";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface SurvivalResp {
   points: SurvivalPoint[];
@@ -13,7 +19,6 @@ interface SurvivalResp {
   pools: number;
   snapshot: string;
 }
-const COLORS = ["#fbbf24", "#60a5fa", "#f472b6", "#a78bfa", "#fb923c"];
 
 export default function SurvivalPanel() {
   const [d, setD] = useState<SurvivalResp | null>(null);
@@ -30,25 +35,45 @@ export default function SurvivalPanel() {
   }, []);
   const kinds = d ? Object.keys(d.strata) : [];
   const groups = d && kind !== "none" ? d.strata[kind] ?? {} : {};
-  const curves: Curve[] = Object.entries(groups).map(([name, g], i) => ({ name, points: g.points, color: COLORS[i % COLORS.length] }));
+  const curves: Curve[] = Object.entries(groups).map(([name, g], i) => ({ name, points: g.points, color: STRATA_COLORS[i % STRATA_COLORS.length] }));
   return (
-    <Panel title="Survival curve S(t), Kaplan–Meier">
-      {err && <p className="text-sm text-amber-400">Survival data unavailable: {err}</p>}
-      {!d && !err && <p className="text-sm text-zinc-500">Loading…</p>}
+    <Panel
+      title="Survival curve S(t), Kaplan–Meier"
+      description="Share of pools still alive at each age. A pool dies when liquidity goes to about zero or price falls 95%."
+      actions={
+        d && (
+          <div className="flex items-center gap-2">
+            <Label htmlFor="strata" className="text-xs whitespace-nowrap text-muted-foreground">Stratify by</Label>
+            <NativeSelect id="strata" size="sm" value={kind} onChange={(e) => setKind(e.target.value)} className="min-w-36">
+              <NativeSelectOption value="none">none (all pools)</NativeSelectOption>
+              {kinds.map((k) => <NativeSelectOption key={k} value={k}>{k}</NativeSelectOption>)}
+            </NativeSelect>
+          </div>
+        )
+      }
+      contentClassName="pt-1"
+    >
+      {err && (
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden />
+          <AlertTitle>Survival data unavailable</AlertTitle>
+          <AlertDescription>{err}</AlertDescription>
+        </Alert>
+      )}
+      {!d && !err && (
+        <div className="space-y-2" aria-busy="true" aria-label="Loading survival curve">
+          <Skeleton className="h-[280px] w-full" />
+          <Skeleton className="h-3 w-64" />
+        </div>
+      )}
       {d && (
-        <>
-          <label className="mb-2 flex items-center gap-2 text-xs text-zinc-400">Stratify by
-            <select className="!w-auto" value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="none">none (all pools)</option>
-              {kinds.map((k) => <option key={k} value={k}>{k}</option>)}
-            </select>
-          </label>
+        <div className="space-y-3">
           <SurvivalChart points={d.points} curves={curves} />
-          <p className="mt-2 font-mono text-xs text-zinc-500">
+          <MetaLine>
             {d.pools} Solana pools · snapshot {d.snapshot} · data {d.dataVersion.slice(0, 12)}
             {d.modelVersion ? ` · model ${d.modelVersion}` : ""}
-          </p>
-        </>
+          </MetaLine>
+        </div>
       )}
     </Panel>
   );

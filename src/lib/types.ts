@@ -60,6 +60,9 @@ export interface SurvivalPoint {
   s: number; // survival probability
   atRisk: number;
   events: number;
+  /** 95% confidence band (Greenwood), when the curve was fitted with one. */
+  lower?: number;
+  upper?: number;
 }
 
 export interface RiskCard {

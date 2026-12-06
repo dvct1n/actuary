@@ -29,7 +29,7 @@ const args = Object.fromEntries(
 ) as Record<string, string>;
 
 const N = Number(args.n ?? 50);
-const SOURCE = args.source ?? "megafilter";
+const SOURCE = args.source ?? "cohort";
 const RESERVE_MAX = Number(args.reserveMax ?? 1000);
 const DATE = args.date ?? new Date().toISOString().slice(0, 10);
 const MAX_PAGES_PER_WINDOW = Number(args.maxPagesPerWindow ?? 5);
@@ -91,6 +91,42 @@ async function discoverMegafilter(): Promise<{ pools: Array<{ pool: JsonApiPool;
   return { pools: [...out.values()], windows };
 }
 
+/**
+ * Cohort discovery (default for the survival model): step through narrow creation-age windows
+ * and take pools with NO reserve filter, so each cohort holds both survivors and dead pools.
+ * --stepDays (default 7) --spanDays (default 1095) --pagesPerWindow (default 1, 20 pools/page)
+ */
+async function discoverCohort() {
+  const step = Number(args.stepDays ?? 7);
+  const span = Number(args.spanDays ?? 1095);
+  const pages = Number(args.pagesPerWindow ?? 1);
+  const out = new Map<string, { pool: JsonApiPool; included: ReturnType<typeof indexIncluded>; window: string }>();
+  const windows: Record<string, number> = {};
+  for (let lo = 0; lo < span && out.size < N; lo += step) {
+    const hi = lo + step;
+    const label = `cohort_${lo}-${hi}d`;
+    try {
+      const res = await client.megafilterAll(
+        { networks: NETWORK, pool_created_hour_min: lo * 24, pool_created_hour_max: hi * 24, sort: "pool_created_at_desc" },
+        { maxPages: pages },
+      );
+      const idx = indexIncluded(res.included);
+      let added = 0;
+      for (const p of res.pools) {
+        if (out.size >= N) break;
+        if (out.has(p.attributes.address)) continue;
+        out.set(p.attributes.address, { pool: p, included: idx, window: label });
+        added++;
+      }
+      windows[label] = added;
+      if ((lo / step) % 10 === 0) console.log(`  ${label}: +${added} (total ${out.size})`);
+    } catch (err) {
+      console.log(`  ${label}: error ${msg(err)}`);
+    }
+  }
+  return { pools: [...out.values()], windows };
+}
+
 /** Seeded address list (one per line, '#' comments). */
 async function discoverSeeds(): Promise<{ addresses: string[] }> {
   const txt = await readFile(path.join(ROOT, SEEDS), "utf8");
@@ -121,7 +157,7 @@ async function main() {
     const missing = addresses.filter((a) => !recs.some((r) => r.address === a));
     for (const a of missing) errors.push({ address: a, stage: "discover", message: "not returned by pools/multi" });
   } else {
-    const d = await discoverMegafilter();
+    const d = SOURCE === "cohort" ? await discoverCohort() : await discoverMegafilter();
     Object.assign(windows, d.windows);
     found = d.pools.map(({ pool, included }) => ({ address: pool.attributes.address, rec: mapPool(pool, NETWORK, included), seedOnly: false }));
   }

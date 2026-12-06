@@ -107,6 +107,7 @@ function simulateTrade(ctx: PoolCtx, p: StrategyParams, mode: Mode, opts: Backte
   let exitBar: Candle | null = null;
   let reason: ExitReason | null = null;
   let lastSeen = entryBar;
+  let fillPx: number | null = null;
   for (let j = ei + 1; j < bars.length && bars[j].t <= horizonT; j++) {
     const b = bars[j];
     lastSeen = b;
@@ -115,23 +116,33 @@ function simulateTrade(ctx: PoolCtx, p: StrategyParams, mode: Mode, opts: Backte
       reason = "death";
       break;
     }
-    const ret = b.c / entryPrice - 1;
-    if (p.takeProfitPct !== undefined && ret >= p.takeProfitPct / 100) {
-      exitBar = b;
-      reason = "tp";
-      break;
+    // Intrabar fills: stop-loss is checked first (conservative when a bar touches both levels).
+    // SL fills at the stop price, or at the open if the bar gapped through it.
+    // TP is a limit order: fills at the TP price, never at a higher close.
+    if (p.stopLossPct !== undefined) {
+      const slPx = entryPrice * (1 - p.stopLossPct / 100);
+      if (b.l <= slPx) {
+        exitBar = b;
+        reason = "sl";
+        fillPx = Math.min(slPx, b.o);
+        break;
+      }
     }
-    if (p.stopLossPct !== undefined && ret <= -p.stopLossPct / 100) {
-      exitBar = b;
-      reason = "sl";
-      break;
+    if (p.takeProfitPct !== undefined) {
+      const tpPx = entryPrice * (1 + p.takeProfitPct / 100);
+      if (b.h >= tpPx) {
+        exitBar = b;
+        reason = "tp";
+        fillPx = Math.max(tpPx, b.o);
+        break;
+      }
     }
   }
   let exitT: UnixSec;
   let exitPrice: number;
   if (exitBar && reason) {
     exitT = exitBar.t;
-    exitPrice = exitBar.c;
+    exitPrice = fillPx ?? exitBar.c;
   } else if (deathT !== null && deathT <= horizonT) {
     // Died without a later bar (e.g. trading stopped): exit at death, at the last traded price.
     reason = "death";

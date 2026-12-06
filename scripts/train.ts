@@ -22,6 +22,7 @@
  *   historical TVL is a proxy anchored at the snapshot reserve, which leaks rugs (LP removed later)
  *   into earlier observations.
  */
+import { gunzipSync } from "node:zlib";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Candle, PoolFeatures, PoolRecord, SurvivalPoint, UnixSec } from "../src/lib/types";
@@ -129,7 +130,7 @@ interface Loaded {
 
 function latestSnapshot(): string {
   const dir = path.join(ROOT, "data/snapshots");
-  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".manifest.json")).sort() : [];
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json(\.gz)?$/.test(f)).sort() : [];
   if (!files.length) throw new Error("no snapshot in data/snapshots (use --snapshot=... or --synthetic)");
   return path.join(dir, files[files.length - 1]);
 }
@@ -140,8 +141,9 @@ function load(): Loaded {
     return { pools, asOf: endT, source: "synthetic", label: synthetic.SYNTHETIC_LABEL, manifest: null };
   }
   const file = path.resolve(ROOT, args.snapshot ?? latestSnapshot());
-  const pools = JSON.parse(readFileSync(file, "utf8")) as PoolRecord[];
-  const manPath = file.replace(/\.json$/, ".manifest.json");
+  const buf = readFileSync(file);
+  const pools = JSON.parse((file.endsWith(".gz") ? gunzipSync(buf) : buf).toString("utf8")) as PoolRecord[];
+  const manPath = file.replace(/\.json(\.gz)?$/, ".manifest.json");
   const manifest = existsSync(manPath) ? (JSON.parse(readFileSync(manPath, "utf8")) as Record<string, unknown>) : null;
   let asOf: number;
   const gen = manifest?.generatedAt ? Date.parse(String(manifest.generatedAt)) : NaN;

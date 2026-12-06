@@ -45,3 +45,5 @@ next-env.d.ts
 # CoinGecko cache and probe output (generated)
 /data/cache/
 /data/probe/
+/data/snapshots/*.json
+!/data/snapshots/*.manifest.json

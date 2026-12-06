@@ -5,7 +5,7 @@
  "trainedUntil": 1796548931,
  "trainedUntilIso": "2026-12-06T09:22:11.000Z",
  "dataVersion": "ee7a2697aec6cc305f7cedd122775d1ca1c451283fe414d0e9e08c982c44c10e",
- "snapshot": "data/snapshots/2026-12-06.json",
+ "snapshot": "data/snapshots/2026-12-06.json.gz",
  "featureSet": "leakfree",
  "maskedFeatures": [
   "logLiquidityUsd",

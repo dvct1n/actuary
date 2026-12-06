@@ -1,6 +1,7 @@
 // Server-only data access. Import ONLY from route handlers / server code (uses node:fs).
 // Loads the latest snapshot (data/snapshots), the trained model and the eval report (data/models),
 // caching each in module memory.
+import { gunzipSync } from "node:zlib";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { COINGECKO_DEATH_CONFIG, DAY, dataVersion as coreDataVersion, deserializeModel, type PoolWithHistory, type SurvivalModel } from "@/lib/core";
@@ -85,13 +86,15 @@ export function getDataset(): Promise<Dataset> {
     } catch {
       /* handled below */
     }
-    const snaps = names.filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+    // Prefer the raw .json (local dev); the committed copy is .json.gz (GitHub file size limit).
+    const snaps = names.filter((n) => /^\d{4}-\d{2}-\d{2}\.json(\.gz)?$/.test(n)).sort((a, b) => a.replace(/\.gz$/, "").localeCompare(b.replace(/\.gz$/, "")) || a.length - b.length);
     if (!snaps.length) {
       throw new DataUnavailableError("No dataset snapshot found in data/snapshots/. Run scripts/build-dataset.ts first.");
     }
     const file = snaps[snaps.length - 1];
-    const pools = JSON.parse(await fs.readFile(path.join(SNAPSHOT_DIR, file), "utf8")) as PoolRecord[];
-    const man = await readIfExists(path.join(SNAPSHOT_DIR, file.replace(/\.json$/, ".manifest.json")));
+    const raw = await fs.readFile(path.join(SNAPSHOT_DIR, file));
+    const pools = JSON.parse((file.endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf8")) as PoolRecord[];
+    const man = await readIfExists(path.join(SNAPSHOT_DIR, file.replace(/\.json(\.gz)?$/, ".manifest.json")));
     const manifest = man ? (JSON.parse(man) as Record<string, unknown>) : null;
     const gen = manifest?.generatedAt ? Date.parse(String(manifest.generatedAt)) : NaN;
     let asOf: number;

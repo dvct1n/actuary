@@ -57,6 +57,19 @@ describe("backtest - hand-checked single pools", () => {
     expect(res.honest.maxDrawdownPct).toBeGreaterThan(9);
   });
 
+  it("take-profit fills at the TP level, not at a moonshot close; stop-loss fills at the stop or a gapped open", () => {
+    const moon = pool("MOON", [1, 1, 1, 1, 1, 1], 1e9);
+    moon.candles[2] = { t: T0 + 2 * DAY, o: 1, h: 80, l: 1, c: 75, v: 1000 }; // +7400% close in one bar
+    const tp = runBacktest([moon], { ...params, takeProfitPct: 50 }).trades.honest[0];
+    expect(tp.exitReason).toBe("tp");
+    expect(tp.exitPrice).toBeCloseTo(1.5, 12);
+    const gap = pool("GAP", [1, 1, 1, 1, 1, 1], 1e9);
+    gap.candles[2] = { t: T0 + 2 * DAY, o: 0.4, h: 0.4, l: 0.3, c: 0.35, v: 1000 }; // gaps below a 20% stop
+    const sl = runBacktest([gap], { ...params, stopLossPct: 20 }).trades.honest[0];
+    expect(sl.exitReason).toBe("sl");
+    expect(sl.exitPrice).toBeCloseTo(0.4, 12);
+  });
+
   it("take-profit and stop-loss on closes", () => {
     const up = runBacktest([pool("UP", [1, 1, 1.2, 1.6, 2], 1e6)], { ...params, takeProfitPct: 50 });
     expect(up.trades.naive[0].exitReason).toBe("tp");

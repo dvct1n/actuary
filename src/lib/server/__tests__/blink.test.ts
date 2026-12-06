@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { receiptHash } from "@/lib/core";
 import { parseMemo } from "@/lib/solana/receipt-client";
+import { canonicalJson } from "@/lib/core";
+import { decodeReceiptFragment, encodeReceiptFragment, receiptVerifyUrl, RECEIPT_FRAGMENT_KEY } from "@/lib/solana/receipt-draft";
+import { validateReceiptPayload } from "@/lib/solana/receipt-client";
 import { parseCardQuery, riskCardReceiptPayload } from "../blink";
 import type { RiskCardResponse } from "../riskcard";
 
@@ -41,5 +44,36 @@ describe("blink helpers", () => {
     expect(receiptHash(a)).toBe(receiptHash(riskCardReceiptPayload(q, resp, 1_700_000_000)));
     expect(receiptHash(a)).not.toBe(receiptHash(riskCardReceiptPayload(q, resp, 1_700_000_001)));
     expect(parseMemo(`actuary:v1:riskcard:${receiptHash(a)}`)?.kind).toBe("riskcard");
+  });
+});
+
+describe("blink receipts are verifiable", () => {
+  const q = { pool: POOL, sizeUsd: 100, bankrollUsd: 1000 };
+  it("rejects non-finite and oversized amounts", () => {
+    for (const bad of ["1e999", "Infinity", "NaN", "0", "-5", "1000000001"]) {
+      expect("error" in parseCardQuery(new URL(`http://x/a?pool=${POOL}&sizeUsd=${bad}`))).toBe(true);
+      expect("error" in parseCardQuery(new URL(`http://x/a?pool=${POOL}&bankrollUsd=${bad}`))).toBe(true);
+    }
+    expect(parseCardQuery(new URL(`http://x/a?pool=${POOL}&sizeUsd=1000000000`))).toMatchObject({ sizeUsd: 1e9 });
+  });
+  it("the canonical payload round-trips through the /receipts verify link and hashes to the memo hash", () => {
+    const payload = riskCardReceiptPayload(q, resp, 1_700_000_000);
+    const canonical = canonicalJson(payload);
+    const url = new URL(receiptVerifyUrl("https://actuary.example/", canonical));
+    expect(url.pathname).toBe("/receipts");
+    expect(url.searchParams.get("tab")).toBe("verify");
+    const frag = new URLSearchParams(url.hash.slice(1)).get(RECEIPT_FRAGMENT_KEY)!;
+    const back = decodeReceiptFragment(frag)!;
+    expect(back).toBe(canonical);
+    // What /receipts recomputes from the prefilled JSON equals the hash written in the memo.
+    expect(receiptHash(JSON.parse(back))).toBe(receiptHash(payload));
+    expect(validateReceiptPayload(JSON.parse(back))).toBeNull();
+  });
+  it("fragment codec handles non-ASCII and rejects garbage", () => {
+    const j = JSON.stringify({ s: "é😀 / + =" });
+    expect(decodeReceiptFragment(encodeReceiptFragment(j))).toBe(j);
+    expect(encodeReceiptFragment(j)).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(decodeReceiptFragment("%%%")).toBeNull();
+    expect(decodeReceiptFragment(encodeReceiptFragment("not json"))).toBeNull();
   });
 });

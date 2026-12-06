@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { CoinGeckoError } from "@/lib/coingecko";
-import { getPerps, getXStocks } from "@/lib/server/hedge";
+import { UnsupportedTokenError, getPerps, getXStocks } from "@/lib/server/hedge";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,13 +18,16 @@ export async function GET(req: Request) {
   const side = u.searchParams.get("side") === "long" ? "long" : "short";
   if (!["perps", "xstocks", "all"].includes(panel)) return NextResponse.json({ error: "panel must be perps, xstocks or all" }, { status: 400 });
   if (!/^[A-Z0-9]{1,12}$/.test(token)) return NextResponse.json({ error: "invalid token" }, { status: 400 });
-  if (!(notionalUsd > 0) || notionalUsd > 1e10) return NextResponse.json({ error: "notionalUsd must be > 0" }, { status: 400 });
-  if (!(days > 0) || days > 3650) return NextResponse.json({ error: "days must be in (0, 3650]" }, { status: 400 });
+  if (!(Number.isFinite(notionalUsd) && notionalUsd > 0 && notionalUsd <= 1e9)) return NextResponse.json({ error: "notionalUsd must be a finite number in (0, 1e9]" }, { status: 400 });
+  if (!(Number.isFinite(days) && days >= 1 && days <= 3650)) return NextResponse.json({ error: "days must be in [1, 3650]" }, { status: 400 });
   try {
     const [perps, xstocks] = await Promise.all([
       panel !== "xstocks" ? getPerps(token, notionalUsd, days, side).then((v) => ({ ok: true as const, v })).catch((e) => ({ ok: false as const, e })) : null,
       panel !== "perps" ? getXStocks().then((v) => ({ ok: true as const, v })).catch((e) => ({ ok: false as const, e })) : null,
     ]);
+    if (perps && !perps.ok && perps.e instanceof UnsupportedTokenError) {
+      return NextResponse.json({ error: perps.e.message, tokens: perps.e.tokens }, { status: 400 });
+    }
     const err = (e: unknown) => (e instanceof CoinGeckoError ? `CoinGecko request failed (HTTP ${e.status || "network"})` : e instanceof Error ? e.message : "failed");
     return NextResponse.json({
       perps: perps?.ok ? perps.v : undefined,

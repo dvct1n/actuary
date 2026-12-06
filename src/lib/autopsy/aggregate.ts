@@ -81,3 +81,13 @@ export function weightedP7d(rows: { openValueUsd: number; p7d: number | null }[]
   }
   return w > 0 ? s / w : null;
 }
+
+/** One-line coverage note. No swaps -> an explicit empty-state sentence; skip reasons only when there are any. */
+export function coverageNote(analyzed: number, fetched: number, truncated: boolean, skipped: Record<string, number>): string {
+  if (fetched === 0) return "No swaps found in this window.";
+  const reasons = Object.entries(skipped).filter(([, v]) => v > 0);
+  const total = reasons.reduce((a, [, v]) => a + v, 0);
+  const more = truncated ? " (wallet has more; only the newest were fetched)" : "";
+  const why = reasons.length ? `: ${reasons.map(([k, v]) => `${v} ${k.replace(/_/g, " ")}`).join(", ")}` : "";
+  return `Analyzed ${analyzed} of ${fetched} swaps${more}; ${total} skipped${why}.`;
+}

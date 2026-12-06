@@ -11,7 +11,8 @@ const CORS = { "access-control-allow-origin": "*" };
 const COLORS = { ok: "#34d399", caution: "#fbbf24", block: "#f87171" } as const;
 
 function bar(p: number) {
-  return p > 0.5 ? "#f87171" : p > 0.2 ? "#fbbf24" : "#34d399";
+  // Same >= cut-offs as the verdict (RISK_THRESHOLDS: block p7d >= 0.5, caution p7d >= 0.2).
+  return p >= 0.5 ? "#f87171" : p >= 0.2 ? "#fbbf24" : "#34d399";
 }
 
 function Row({ label, p }: { label: string; p: number }) {
@@ -62,7 +63,7 @@ export async function GET(req: Request) {
             <Row label="P(death) 30 days" p={c.death.p30d} />
           </div>
           <div style={{ display: "flex", marginTop: "auto", justifyContent: "space-between", fontSize: 22, color: "#a1a1aa" }}>
-            <span>{`slippage $${q.sizeUsd} trade: ${c.slippagePct.toFixed(2)}% | model ${c.modelVersion}`}</span>
+            <span>{`slippage $${q.sizeUsd.toLocaleString("en-US")} trade: ${c.slippagePct.toFixed(2)}% | model ${c.modelVersion}`}</span>
             <span>Data: CoinGecko</span>
           </div>
         </Frame>

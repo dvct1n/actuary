@@ -31,6 +31,8 @@ export const KELLY_ASSUMPTIONS = {
 
 export function verdictFor(p7d: number, priceImpactPct: number, sizeUsd?: number, maxSizeUsd?: number): RiskCard["verdict"] {
   const { block, caution } = RISK_THRESHOLDS;
+  // A number we cannot compute (e.g. impact of an infinite size) must never read as merely "caution".
+  if (!Number.isFinite(p7d) || !Number.isFinite(priceImpactPct)) return "block";
   if (p7d >= block.p7d || priceImpactPct > block.priceImpactPct) return "block";
   if (p7d >= caution.p7d || priceImpactPct > caution.priceImpactPct) return "caution";
   // Oversized order: larger than the death-aware Kelly / impact cap recommends.
@@ -38,16 +40,46 @@ export function verdictFor(p7d: number, priceImpactPct: number, sizeUsd?: number
   return "ok";
 }
 
-const STABLE_OR_SOL = new Set([
-  "So11111111111111111111111111111111111111112",
-  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+/** Major quote assets (wSOL, USDC, USDT): they sit on the quote side of most pools, so a mint lookup is meaningless. */
+export const MAJOR_QUOTE_MINTS: ReadonlyMap<string, string> = new Map([
+  ["So11111111111111111111111111111111111111112", "SOL (wrapped SOL)"],
+  ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "USDC"],
+  ["Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "USDT"],
 ]);
+const STABLE_OR_SOL: ReadonlySet<string> = new Set(MAJOR_QUOTE_MINTS.keys());
 
 export class NotFoundError extends Error {}
 
+/** Upper bound for USD inputs (size, bankroll, LP position). Also rejects NaN / Infinity (e.g. ?sizeUsd=1e999). */
+export const MAX_USD = 1e9;
+/** null when ok, else a user-facing error for a USD amount query parameter. */
+export function usdParamError(name: string, x: number): string | null {
+  if (!Number.isFinite(x) || !(x > 0)) return `${name} must be a finite number > 0`;
+  if (x > MAX_USD) return `${name} must be <= ${MAX_USD.toLocaleString("en-US")}`;
+  return null;
+}
+/** Input that is well-formed but cannot be analyzed (maps to HTTP 400). */
+export class BadInputError extends Error {}
+
+export function majorQuoteAssetMessage(mint: string): string | null {
+  const name = MAJOR_QUOTE_MINTS.get(mint);
+  return name
+    ? `${name} is a major quote asset, not a long-tail token: enter a specific pool address or the mint of a long-tail token.`
+    : null;
+}
+
+/**
+ * From the pools CoinGecko lists for a token, pick the deepest one where the token is the BASE token.
+ * Pools that merely quote it (e.g. a junk token priced in it) are ignored, so the card never shows another token's numbers.
+ */
+export function pickBasePool(pools: PoolRecord[], mint: string): PoolRecord | undefined {
+  return pools.filter((p) => p.baseToken.address === mint).sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
+}
+
 /** Resolve a pool address or token mint to a mapped pool (+ raw token ids). */
 async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" | "token" }> {
+  const major = majorQuoteAssetMessage(id);
+  if (major) throw new BadInputError(major);
   const client = getClient();
   try {
     const r = await client.getPool(NETWORK, id, { ttlSec: 60 });
@@ -63,11 +95,10 @@ async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" 
     throw e;
   }
   const idx = indexIncluded(tp.included);
-  // Prefer the deepest pool that actually quotes this token.
   const pools = (tp.data ?? []).map((p) => mapPool(p, NETWORK, idx));
-  pools.sort((a, b) => b.reserveUsd - a.reserveUsd);
-  const pool = pools[0];
-  if (!pool) throw new NotFoundError(`No Solana pools found for token ${id}`);
+  if (!pools.length) throw new NotFoundError(`No Solana pools found for token ${id}`);
+  const pool = pickBasePool(pools, id);
+  if (!pool) throw new NotFoundError(`No Solana pool found with token ${id} as its base token; enter a specific pool address instead.`);
   return { pool, via: "token" };
 }
 
@@ -96,10 +127,7 @@ export async function buildLiveRiskCard(
   // The token being evaluated: the requested mint if given, else the non-SOL/stable side.
   let target = pool.baseToken;
   let side: "base" | "quote" = "base";
-  if (via === "token" && pool.quoteToken.address === id) {
-    target = pool.quoteToken;
-    side = "quote";
-  } else if (via === "pool" && STABLE_OR_SOL.has(pool.baseToken.address) && !STABLE_OR_SOL.has(pool.quoteToken.address)) {
+  if (via === "pool" && STABLE_OR_SOL.has(pool.baseToken.address) && !STABLE_OR_SOL.has(pool.quoteToken.address)) {
     target = pool.quoteToken;
     side = "quote";
   }

@@ -14,6 +14,8 @@ export interface JupQuote {
 }
 
 export async function getQuote(outputMint: string, lamports: number, slippageBps = 50): Promise<JupQuote> {
+  // A SOL -> SOL quote is circular (Jupiter rejects it); never send it.
+  if (outputMint === SOL_MINT) throw new Error("Input and output mint are both SOL; nothing to quote.");
   const u = new URL(`${BASE}/swap/v1/quote`);
   u.searchParams.set("inputMint", SOL_MINT);
   u.searchParams.set("outputMint", outputMint);

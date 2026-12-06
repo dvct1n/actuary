@@ -13,7 +13,7 @@ import {
   type RawWalletTrade,
   type Swap,
 } from "@/lib/autopsy/swaps";
-import { deadPoolCapital, weightedP7d, worstTrades, type PricedSwap, type Summary, type TokenExposure } from "@/lib/autopsy/aggregate";
+import { coverageNote, deadPoolCapital, weightedP7d, worstTrades, type PricedSwap, type Summary, type TokenExposure } from "@/lib/autopsy/aggregate";
 
 const median = (xs: number[]): number | null => {
   if (!xs.length) return null;
@@ -272,7 +272,6 @@ export async function buildAutopsy(wallet: string, days: number, model: Survival
     openValueUsd: tokens.reduce((a, t) => a + t.openValueUsd, 0),
     openWeightedP7d: weightedP7d(tokens),
   };
-  const skippedTotal = Object.values(skipped).reduce((a, b) => a + b, 0);
   const caveats = [
     "Window flows only: 'open positions' = tokens bought minus sold inside the window; earlier holdings, transfers and airdrops are not seen.",
     "Execution price is CoinGecko's price implied by the swap (includes pool fee and impact). Market reference = mean of the last 1-minute close before the trade's minute and the first 1-minute open after it (each within 10 min) in the same pool, which cancels linear drift; trades without candles on both sides are skipped. Minute-to-minute volatility adds noise to each trade; the total is the unbiased sum, individual trades are not exact. A negative total means the wallet's fills were on average better than the surrounding market (e.g. selling into a spike), which this method cannot distinguish from luck; read the adverse-cost and median columns, not just the net.",
@@ -299,7 +298,7 @@ export async function buildAutopsy(wallet: string, days: number, model: Survival
       poolsEvaluated: life.size,
       poolsTotal: poolsRanked.length,
       timeBudgetHit: budgetHit,
-      note: `Analyzed ${priced.length} of ${raw.length} swaps${truncated ? " (wallet has more; only the newest were fetched)" : ""}; ${skippedTotal} skipped${Object.keys(skipped).length ? ": " + Object.entries(skipped).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${k.replace(/_/g, " ")}`).join(", ") : ""}.`,
+      note: coverageNote(priced.length, raw.length, truncated, skipped),
     },
     caveats,
     modelVersion: model.modelVersion,

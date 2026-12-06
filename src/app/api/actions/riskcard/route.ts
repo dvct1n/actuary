@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { PublicKey } from "@solana/web3.js";
 import { createPostResponse, type ActionError, type ActionGetResponse, type ActionPostRequest } from "@solana/actions";
 import { CoinGeckoError } from "@/lib/coingecko";
-import { NotFoundError } from "@/lib/server/riskcard";
+import { BadInputError, NotFoundError } from "@/lib/server/riskcard";
+import { receiptVerifyUrl } from "@/lib/solana/receipt-draft";
 import { errorResponse } from "@/lib/server/dataset";
 import { blinkHeaders, buildReceiptTransaction, getCard, parseCardQuery, pct, siteUrl } from "@/lib/server/blink";
 
@@ -16,6 +17,7 @@ function fail(message: string, status: number) {
   return json({ message } satisfies ActionError, status);
 }
 function mapError(e: unknown) {
+  if (e instanceof BadInputError) return fail(e.message, 400);
   if (e instanceof NotFoundError) return fail(e.message, 404);
   if (e instanceof CoinGeckoError) return fail(`CoinGecko request failed (HTTP ${e.status || "network"})`, 502);
   const { status, body } = errorResponse(e);
@@ -31,11 +33,13 @@ export async function GET(req: Request) {
     const r = await getCard(q);
     const base = siteUrl(req);
     const enc = encodeURIComponent(q.pool);
+    // Same query for the icon, the transaction and the full card, so the image shows the numbers the text describes.
+    const qs = `pool=${enc}&sizeUsd=${q.sizeUsd}&bankrollUsd=${q.bankrollUsd}`;
     const sym = r.baseToken.symbol;
     const c = r.card;
     const body: ActionGetResponse = {
       type: "action",
-      icon: `${base}/api/og/riskcard?pool=${enc}`,
+      icon: `${base}/api/og/riskcard?${qs}`,
       title: `Actuary Risk Card: ${sym}`,
       description:
         `Verdict ${c.verdict.toUpperCase()}. P(pool death) 1d ${pct(c.death.p1d)} / 7d ${pct(c.death.p7d)} / 30d ${pct(c.death.p30d)}. ` +
@@ -44,8 +48,8 @@ export async function GET(req: Request) {
       label: "Write receipt on devnet",
       links: {
         actions: [
-          { type: "transaction", label: "Write receipt on devnet", href: `/api/actions/riskcard?pool=${enc}&sizeUsd=${q.sizeUsd}&bankrollUsd=${q.bankrollUsd}` },
-          { type: "external-link", label: "Open full risk card", href: `${base}/risk?pool=${enc}` },
+          { type: "transaction", label: "Write receipt on devnet", href: `/api/actions/riskcard?${qs}` },
+          { type: "external-link", label: "Open full risk card", href: `${base}/risk?${qs}` },
         ],
       },
     };
@@ -73,15 +77,19 @@ export async function POST(req: Request) {
   }
   try {
     const r = await getCard(q);
-    const { tx, memo } = await buildReceiptTransaction(q, r, payer);
+    const { tx, memo, hash, canonical } = await buildReceiptTransaction(q, r, payer);
+    const verifyUrl = receiptVerifyUrl(siteUrl(req), canonical);
     const res = await createPostResponse({
       fields: {
         type: "transaction",
         transaction: tx,
-        message: `Devnet receipt for the ${r.baseToken.symbol} risk card (verdict ${r.card.verdict}). Memo: ${memo.slice(0, 28)}... (sha256 of the card payload at ${new Date().toISOString().slice(0, 19)}Z).`,
+        message:
+          `Devnet receipt for the ${r.baseToken.symbol} risk card (verdict ${r.card.verdict}). Memo: ${memo.slice(0, 28)}... = sha256 of the canonical card payload ` +
+          `(data as of ${new Date(r.live.asOf * 1000).toISOString().slice(0, 19)}Z). Verify it with this exact payload: ${verifyUrl}`,
       },
     });
-    return json(res);
+    // Extra fields (ignored by Blink clients): the exact hashed payload, so the receipt can be checked on /receipts.
+    return json({ ...res, receipt: { hash, memo, payload: canonical, verifyUrl } });
   } catch (e) {
     return mapError(e);
   }

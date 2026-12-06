@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { USDC, WSOL, executionCostPct, executionCostUsd, normalizeTrade, type Swap } from "../swaps";
-import { deadPoolCapital, weightedP7d, worstTrades, type PricedSwap } from "../aggregate";
+import { coverageNote, deadPoolCapital, weightedP7d, worstTrades, type PricedSwap } from "../aggregate";
 
 const base = { pool_address: "P1", pool_dex: "raydium", block_timestamp: "2026-12-01T00:00:00Z", tx_hash: "tx" };
 
@@ -56,5 +56,18 @@ describe("aggregation", () => {
   it("worst trades sorted by cost", () => {
     const mk = (c: number) => ({ costUsd: c }) as PricedSwap;
     expect(worstTrades([mk(1), mk(9), mk(-3), mk(5)], 2).map((x) => x.costUsd)).toEqual([9, 5]);
+  });
+});
+
+describe("coverage note", () => {
+  it("states plainly when the window has no swaps (no 'Analyzed 0 of 0; 0 skipped: .')", () => {
+    expect(coverageNote(0, 0, false, {})).toBe("No swaps found in this window.");
+  });
+  it("lists only non-zero skip reasons and omits the colon when there are none", () => {
+    expect(coverageNote(3, 3, false, {})).toBe("Analyzed 3 of 3 swaps; 0 skipped.");
+    expect(coverageNote(3, 3, false, { no_price_data: 0 })).toBe("Analyzed 3 of 3 swaps; 0 skipped.");
+    expect(coverageNote(2, 5, true, { no_price_data: 2, not_a_swap: 1, x: 0 })).toBe(
+      "Analyzed 2 of 5 swaps (wallet has more; only the newest were fetched); 3 skipped: 2 no price data, 1 not a swap.",
+    );
   });
 });

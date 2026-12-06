@@ -199,6 +199,16 @@ export interface PerpsResponse {
   notes: string[];
 }
 
+/** The requested token has no perpetual market on the tracked venues (HTTP 400). Carries the tokens that do. */
+export class UnsupportedTokenError extends Error {
+  constructor(
+    token: string,
+    readonly tokens: { token: string; venues: number; oiUsd: number }[],
+  ) {
+    super(`No perpetual futures found for ${token} on the tracked venues. Pick one of: ${tokens.map((t) => t.token).join(", ") || "none available right now"}.`);
+  }
+}
+
 export async function getPerps(token: string, notionalUsd: number, days: number, side: HedgeSide): Promise<PerpsResponse> {
   const snap = await loadDerivatives();
   const tok = token.toUpperCase();
@@ -246,6 +256,9 @@ export async function getPerps(token: string, notionalUsd: number, days: number,
           const usd = hedgeFundingCost(notionalUsd, r8, days, side);
           return { usd: Object.is(usd, -0) ? 0 : usd, annualizedPct: sign * wf };
         })();
+
+  // Unknown symbols (not a candidate and no perp rows) are an input error, not an empty table.
+  if (!rows.length && !CANDIDATE_TOKENS.includes(tok)) throw new UnsupportedTokenError(tok, tokens);
 
   const notes = [FUNDING_UNITS_NOTE, BASIS_NOTE];
   if (rows.length && rows.some((r) => !r.fundingPrecise)) notes.push("Funding for rows without 'precise' marking is rounded to 3 decimals by CoinGecko.");

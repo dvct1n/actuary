@@ -1,11 +1,11 @@
 // Solana Actions / Blink support for the Risk Card (server only). Devnet only.
 import { PublicKey, Transaction } from "@solana/web3.js";
 import { createActionHeaders } from "@solana/actions";
-import { receiptHash } from "@/lib/core";
+import { canonicalJson, receiptHash } from "@/lib/core";
 import type { ReceiptPayload } from "@/lib/types";
 import { buildReceiptTx, memoText } from "@/lib/solana/receipt-client";
 import { getDataMeta, getModel } from "./dataset";
-import { buildLiveRiskCard, type RiskCardResponse } from "./riskcard";
+import { buildLiveRiskCard, usdParamError, type RiskCardResponse } from "./riskcard";
 
 export const DEVNET_RPC = process.env.ACTIONS_DEVNET_RPC_URL || "https://api.devnet.solana.com";
 export const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -34,8 +34,8 @@ export function parseCardQuery(u: URL): CardQuery | { error: string } {
   if (!BASE58_RE.test(pool)) return { error: "Missing or invalid ?pool= (a Solana pool address or token mint)." };
   const sizeUsd = Number(u.searchParams.get("sizeUsd") ?? DEFAULT_SIZE_USD);
   const bankrollUsd = Number(u.searchParams.get("bankrollUsd") ?? DEFAULT_BANKROLL_USD);
-  if (!(sizeUsd > 0 && sizeUsd <= 1e9)) return { error: "sizeUsd must be > 0" };
-  if (!(bankrollUsd > 0 && bankrollUsd <= 1e12)) return { error: "bankrollUsd must be > 0" };
+  const bad = usdParamError("sizeUsd", sizeUsd) ?? usdParamError("bankrollUsd", bankrollUsd);
+  if (bad) return { error: bad };
   return { pool, sizeUsd, bankrollUsd };
 }
 
@@ -57,7 +57,11 @@ export function getCard(q: CardQuery): Promise<RiskCardResponse> {
   return v;
 }
 
-/** Same payload shape the /risk page hands to the receipts page. createdAt is injected by the caller. */
+/**
+ * Same payload shape the /risk page hands to the receipts page. createdAt is injected by the caller; the Blink
+ * passes the card's own data timestamp (r.live.asOf), not the wall clock at POST time, so the payload is a pure
+ * function of the card and the POST response can hand back exactly what was hashed.
+ */
 export function riskCardReceiptPayload(q: CardQuery, r: RiskCardResponse, createdAt: number): ReceiptPayload {
   return {
     kind: "riskcard",
@@ -97,17 +101,20 @@ export interface ReceiptTx {
   memo: string;
   hash: string;
   payload: ReceiptPayload;
+  /** canonicalJson(payload): the exact string whose sha256 is in the memo. */
+  canonical: string;
 }
 
 export async function buildReceiptTransaction(q: CardQuery, r: RiskCardResponse, payer: PublicKey): Promise<ReceiptTx> {
-  const payload = riskCardReceiptPayload(q, r, Math.floor(Date.now() / 1000));
+  const payload = riskCardReceiptPayload(q, r, r.live.asOf);
+  const canonical = canonicalJson(payload);
   const hash = receiptHash(payload);
   const tx = buildReceiptTx(payer, "riskcard", hash);
   const bh = await devnetBlockhash();
   tx.feePayer = payer;
   tx.recentBlockhash = bh.blockhash;
   tx.lastValidBlockHeight = bh.lastValidBlockHeight;
-  return { tx, memo: memoText("riskcard", hash), hash, payload };
+  return { tx, memo: memoText("riskcard", hash), hash, payload, canonical };
 }
 
 export const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;

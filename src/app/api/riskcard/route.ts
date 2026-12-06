@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CoinGeckoError } from "@/lib/coingecko";
 import { errorResponse, getDataMeta, getModel } from "@/lib/server/dataset";
-import { NotFoundError, buildLiveRiskCard } from "@/lib/server/riskcard";
+import { BadInputError, NotFoundError, buildLiveRiskCard, usdParamError } from "@/lib/server/riskcard";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -15,12 +15,13 @@ export async function GET(req: Request) {
   if (!pool || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pool)) {
     return NextResponse.json({ error: "pool must be a base58 pool address or token mint" }, { status: 400 });
   }
-  if (!(sizeUsd > 0)) return NextResponse.json({ error: "sizeUsd must be > 0" }, { status: 400 });
-  if (!(bankrollUsd > 0)) return NextResponse.json({ error: "bankrollUsd must be > 0" }, { status: 400 });
+  const bad = usdParamError("sizeUsd", sizeUsd) ?? usdParamError("bankrollUsd", bankrollUsd);
+  if (bad) return NextResponse.json({ error: bad }, { status: 400 });
   try {
     const [model, ds] = await Promise.all([getModel(), getDataMeta()]);
     return NextResponse.json(await buildLiveRiskCard(pool, sizeUsd, bankrollUsd, model, ds.dataVersion));
   } catch (e) {
+    if (e instanceof BadInputError) return NextResponse.json({ error: e.message }, { status: 400 });
     if (e instanceof NotFoundError) return NextResponse.json({ error: e.message }, { status: 404 });
     if (e instanceof CoinGeckoError) {
       // Do not echo the upstream URL/body; just status class.

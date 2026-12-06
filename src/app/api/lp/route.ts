@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CoinGeckoError } from "@/lib/coingecko";
 import { errorResponse, getModel } from "@/lib/server/dataset";
-import { NotFoundError } from "@/lib/server/riskcard";
+import { BadInputError, NotFoundError, usdParamError } from "@/lib/server/riskcard";
 import { buildLp } from "@/lib/server/lp";
 
 export const runtime = "nodejs";
@@ -15,12 +15,14 @@ export async function GET(req: Request) {
   const days = Number(u.searchParams.get("days") ?? "30");
   const recovery = Number(u.searchParams.get("recovery") ?? "0");
   if (!pool || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pool)) return NextResponse.json({ error: "pool must be a base58 pool address" }, { status: 400 });
-  if (!(positionUsd > 0)) return NextResponse.json({ error: "positionUsd must be > 0" }, { status: 400 });
+  const bad = usdParamError("positionUsd", positionUsd);
+  if (bad) return NextResponse.json({ error: bad }, { status: 400 });
   if (!(days >= 1 && days <= 365)) return NextResponse.json({ error: "days must be in [1, 365]" }, { status: 400 });
   if (!(recovery >= 0 && recovery <= 1)) return NextResponse.json({ error: "recovery must be in [0, 1]" }, { status: 400 });
   try {
     return NextResponse.json(await buildLp(pool, positionUsd, days, recovery, await getModel()));
   } catch (e) {
+    if (e instanceof BadInputError) return NextResponse.json({ error: e.message }, { status: 400 });
     if (e instanceof NotFoundError) return NextResponse.json({ error: e.message }, { status: 404 });
     if (e instanceof CoinGeckoError) return NextResponse.json({ error: `CoinGecko request failed (HTTP ${e.status || "network"})` }, { status: 502 });
     const { status, body } = errorResponse(e);

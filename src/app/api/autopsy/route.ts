@@ -10,7 +10,10 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const wallet = u.searchParams.get("wallet")?.trim();
-  const days = Math.min(30, Math.max(1, Math.floor(Number(u.searchParams.get("days") ?? "30")) || 30));
+  const days = Number(u.searchParams.get("days") ?? "30");
+  if (!(Number.isInteger(days) && days >= 1 && days <= 30)) {
+    return NextResponse.json({ error: "days must be a whole number from 1 to 30" }, { status: 400 });
+  }
   if (!wallet || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wallet)) {
     return NextResponse.json({ error: "wallet must be a base58 Solana address" }, { status: 400 });
   }

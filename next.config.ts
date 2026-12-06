@@ -7,6 +7,7 @@ const DERIVED = ["./data/models/**", "./data/precomputed/**"];
 const nextConfig: NextConfig = {
   // The API routes read data/ at runtime with fs; make sure Vercel bundles it.
   outputFileTracingIncludes: {
+    "/": DERIVED,
     "/api/survival": DERIVED,
     "/api/backtest": DERIVED,
     "/api/riskcard": DERIVED,

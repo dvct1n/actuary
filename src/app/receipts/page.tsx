@@ -94,8 +94,8 @@ export default function ReceiptsPage() {
             description="The exact JSON that gets hashed. Results from other pages arrive here prefilled."
             actions={
               <div className="flex items-center gap-2">
-                {prefilled && <Badge variant="success" className="rounded-md"><CircleCheck aria-hidden />prefilled</Badge>}
-                {kind && <Badge variant="outline" className="num rounded-md">kind: {kind}</Badge>}
+                {prefilled && <Badge variant="success"><CircleCheck aria-hidden />prefilled</Badge>}
+                {kind && <Badge variant="outline" className="num ">kind: {kind}</Badge>}
               </div>
             }
           >

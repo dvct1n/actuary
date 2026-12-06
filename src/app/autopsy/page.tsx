@@ -139,7 +139,7 @@ export default function Page() {
             {s.worst.length === 0 ? (
               <p className="text-sm text-muted-foreground">No priced trades.</p>
             ) : (
-              <div className="overflow-auto rounded-md border">
+              <div className="overflow-auto rounded-2xl border">
                 <Table className="text-xs">
                   <TableHeader>
                     <TableRow>
@@ -151,7 +151,7 @@ export default function Page() {
                     {s.worst.map((w) => (
                       <TableRow key={w.txHash}>
                         <TableCell className="num">{new Date(w.t * 1000).toISOString().slice(0, 16).replace("T", " ")}</TableCell>
-                        <TableCell><Badge variant="outline" className="rounded-md uppercase">{w.side}</Badge></TableCell>
+                        <TableCell><Badge variant="outline" className="uppercase">{w.side}</Badge></TableCell>
                         <TableCell className="font-medium">{r.tokens.find((t) => t.token === w.token)?.symbol ?? short(w.token)}</TableCell>
                         <TableCell className="num text-right">{usd(w.usd)}</TableCell>
                         <TableCell className="num text-right">{w.execPriceUsd.toPrecision(4)}</TableCell>
@@ -166,7 +166,7 @@ export default function Page() {
           </Panel>
 
           <Panel title="Per-token exposure" description={r.tokens.length > 40 ? `Top 40 of ${r.tokens.length} tokens` : undefined}>
-            <div className="max-h-[28rem] overflow-auto rounded-md border">
+            <div className="max-h-[28rem] overflow-auto rounded-2xl border">
               <Table className="text-xs">
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
@@ -186,8 +186,8 @@ export default function Page() {
                       <TableCell className="num text-right">{t.costUsd ? usd(t.costUsd) : "-"}</TableCell>
                       <TableCell>
                         {t.died == null ? <span className="text-muted-foreground">not checked</span>
-                          : t.died ? <Badge variant="danger" className="rounded-md"><Skull aria-hidden />dead ({t.deathCause})</Badge>
-                          : <Badge variant="success" className="rounded-md">alive</Badge>}
+                          : t.died ? <Badge variant="danger"><Skull aria-hidden />dead ({t.deathCause})</Badge>
+                          : <Badge variant="success">alive</Badge>}
                       </TableCell>
                       <TableCell className="num text-right">{t.p7d == null ? "-" : pct(t.p7d * 100)}</TableCell>
                       <TableCell className="num text-right">{t.p30d == null ? "-" : pct(t.p30d * 100)}</TableCell>

@@ -102,7 +102,7 @@ export default function Page() {
 
           <Panel
             title={`${r.pool.name} on ${r.pool.dex}`}
-            actions={r.pool.concentrated ? <Badge variant="warning" className="rounded-md">CLMM</Badge> : <Badge variant="outline" className="rounded-md">constant product</Badge>}
+            actions={r.pool.concentrated ? <Badge variant="warning">CLMM</Badge> : <Badge variant="outline">constant product</Badge>}
           >
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5">
               <Stat label="Pool TVL" value={usd(r.pool.reserveUsd)} hint={`24h volume ${usd(r.pool.volume24hUsd)}`} />
@@ -124,7 +124,7 @@ export default function Page() {
               Break-even horizon: <span className="num font-medium">{h.breakEvenDays == null ? "never within 365 days" : `${h.breakEvenDays} days`}</span>{" "}
               <span className="text-muted-foreground">(fees outgrow expected IL and death loss).</span>
             </p>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-background/40 p-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-surface p-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium">Hedge the price exposure with perps</p>
                 <p className="text-xs text-muted-foreground">About half the position, {usd(r.inputs.positionUsd / 2)}, is long the volatile token.</p>
@@ -153,7 +153,7 @@ export default function Page() {
             title="Sensitivity: net EV (USD) by horizon and price ratio"
             description="Columns: final price ratio of the pair if the pool survives (IL fixed at that ratio). The first block uses expected IL from volatility."
           >
-            <div className="overflow-auto rounded-md border">
+            <div className="overflow-auto rounded-2xl border">
               <Table className="text-xs">
                 <TableHeader>
                   <TableRow>

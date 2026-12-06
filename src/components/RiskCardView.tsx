@@ -12,9 +12,9 @@ const usd = (x: number) => `$${x.toLocaleString("en-US", { maximumFractionDigits
 
 type Verdict = RiskCard["verdict"];
 export const VERDICT: Record<Verdict, { label: string; icon: LucideIcon; variant: "success" | "warning" | "danger"; text: string; box: string; summary: string }> = {
-  ok: { label: "OK", icon: CircleCheck, variant: "success", text: "text-success", box: "border-success/40 bg-success/10", summary: "Death risk and price impact are under the caution thresholds." },
-  caution: { label: "CAUTION", icon: TriangleAlert, variant: "warning", text: "text-warning", box: "border-warning/40 bg-warning/10", summary: "Elevated death risk or price impact, or the size is above the death-aware max." },
-  block: { label: "BLOCK", icon: OctagonX, variant: "danger", text: "text-danger", box: "border-destructive/50 bg-destructive/10", summary: "Death risk or price impact is above the block threshold." },
+  ok: { label: "OK", icon: CircleCheck, variant: "success", text: "text-success", box: "border-primary/30 bg-primary/[0.07]", summary: "Death risk and price impact are under the caution thresholds." },
+  caution: { label: "CAUTION", icon: TriangleAlert, variant: "warning", text: "text-warning", box: "border-warning/35 bg-warning/[0.07]", summary: "Elevated death risk or price impact, or the size is above the death-aware max." },
+  block: { label: "BLOCK", icon: OctagonX, variant: "danger", text: "text-danger", box: "border-destructive/35 bg-destructive/[0.08]", summary: "Death risk or price impact is above the block threshold." },
 };
 
 /** Verdict as a badge: icon + text label, never color alone. */
@@ -22,7 +22,7 @@ export function VerdictBadge({ verdict, className }: { verdict: Verdict; classNa
   const v = VERDICT[verdict];
   const Icon = v.icon;
   return (
-    <Badge variant={v.variant} className={cn("h-6 rounded-md px-2 font-mono text-xs tracking-wide", className)}>
+    <Badge variant={v.variant} className={cn("h-7 rounded-full px-3 font-display text-xs font-semibold", className)}>
       <Icon aria-hidden />
       {v.label}
     </Badge>
@@ -38,7 +38,7 @@ function level(p: number): { label: string; bar: string; text: string } {
 function DeathBar({ label, p }: { label: string; p: number }) {
   const l = level(p);
   return (
-    <div>
+    <div className="rounded-2xl border bg-surface p-4">
       <div className="flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium text-muted-foreground">{label}</span>
         <span className="flex items-baseline gap-2">
@@ -46,7 +46,7 @@ function DeathBar({ label, p }: { label: string; p: number }) {
           <span className="num text-sm font-semibold text-foreground">{pct(p)}</span>
         </span>
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${label}: ${pct(p)}, ${l.label}`}>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${label}: ${pct(p)}, ${l.label}`}>
         <div className={cn("h-full rounded-full transition-[width] duration-500", l.bar)} style={{ width: `${Math.max(0.5, Math.min(100, p * 100))}%` }} />
       </div>
     </div>
@@ -59,21 +59,23 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
   const [open, setOpen] = useState(false);
   return (
     <div className="space-y-4">
-      <div className={cn("flex items-start gap-3 rounded-md border p-3", v.box)} role="status">
-        <Icon className={cn("mt-0.5 size-6 shrink-0", v.text)} aria-hidden />
+      <div className={cn("flex items-center gap-4 rounded-3xl border p-4 sm:p-5", v.box)} role="status">
+        <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl bg-background/60", v.text)}>
+          <Icon className="size-6" aria-hidden />
+        </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className={cn("font-mono text-base font-semibold tracking-wide", v.text)}>{`Verdict: ${v.label}`}</span>
+            <span className={cn("font-display text-xl font-semibold", v.text)}>{`Verdict: ${v.label}`}</span>
             <span className="text-sm text-foreground/90">
               {card.pool.name} <span className="text-muted-foreground">· {card.pool.dex}</span>
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-foreground/80">{v.summary}</p>
+          <p className="mt-1 text-sm text-foreground/80">{v.summary}</p>
         </div>
       </div>
 
       <div>
-        <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Probability the pool dies within</h3>
+        <h3 className="mb-3 font-display text-sm font-medium text-muted-foreground">Probability the pool dies within</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <DeathBar label="1 day" p={card.death.p1d} />
           <DeathBar label="7 days" p={card.death.p7d} />
@@ -81,20 +83,20 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Reserve" value={usd(card.pool.reserveUsd)} />
         <Stat label="Slippage (size)" value={`${card.slippagePct.toFixed(3)}%`} />
         <Stat label="Price impact" value={`${card.priceImpactPct.toFixed(3)}%`} />
         <Stat label="Fee" value={`${card.feePct}%`} />
-        <Stat label="Max size (death-aware)" value={usd(card.maxSizeUsd)} className="col-span-2" />
+        <Stat label="Max size (death-aware)" value={usd(card.maxSizeUsd)} tone="positive" className="col-span-2" />
       </div>
 
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger className="flex items-center gap-1.5 rounded-sm text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+        <CollapsibleTrigger className="flex items-center gap-1.5 rounded-full font-display text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
           <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
           {open ? "Hide details" : "Show details"}
         </CollapsibleTrigger>
-        <CollapsibleContent className="mt-2 space-y-3 rounded-md border bg-background/40 p-3 text-xs">
+        <CollapsibleContent className="mt-2 space-y-3 rounded-2xl border bg-surface p-3 text-xs">
           <dl className="grid gap-x-4 gap-y-1.5 sm:grid-cols-[max-content_1fr]">
             <dt className="text-muted-foreground">Pool address</dt><dd className="num break-all">{card.pool.address}</dd>
             <dt className="text-muted-foreground">Data version</dt><dd className="num break-all">{card.dataVersion}</dd>

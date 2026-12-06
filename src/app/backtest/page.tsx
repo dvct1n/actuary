@@ -63,21 +63,22 @@ function LedgerCard({ title, subtitle, s, accent }: { title: string; subtitle: s
     ["Average trade", p1(s.avgTradeReturnPct ?? 0)],
     ["Trades", String(s.trades)],
   ];
+  const honest = accent === "honest";
   return (
-    <div className={cn("min-w-0 rounded-md border bg-background/40", accent === "honest" && "border-primary/50")}>
-      <div className="flex items-center gap-2 border-b px-3 py-2">
-        <svg width={18} height={8} aria-hidden className="shrink-0">
-          <line x1={1} x2={17} y1={4} y2={4} stroke={accent === "honest" ? "var(--chart-1)" : "var(--chart-2)"} strokeWidth={2} strokeDasharray={accent === "honest" ? undefined : "6 4"} />
+    <div className={cn("min-w-0 rounded-2xl border", honest ? "border-primary/30 bg-primary/[0.05]" : "border-violet/25 bg-violet/[0.05]")}>
+      <div className="flex items-center gap-2.5 px-4 pt-4">
+        <svg width={22} height={8} aria-hidden className="shrink-0">
+          <line x1={2} x2={20} y1={4} y2={4} stroke={honest ? "var(--chart-1)" : "var(--chart-2)"} strokeWidth={2.5} strokeLinecap="round" strokeDasharray={honest ? undefined : "6 4"} />
         </svg>
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3 className="font-display text-sm font-semibold">{title}</h3>
       </div>
-      <div className="px-3 pt-3">
+      <div className="px-4 pt-3">
         <div className="text-xs text-muted-foreground">Total return · {subtitle}</div>
-        <div className={cn("num mt-1 text-3xl font-semibold tracking-tight", TONE[signTone(s.totalReturnPct)])}>{p1(s.totalReturnPct)}</div>
+        <div className={cn("num mt-1 text-4xl font-semibold tracking-tight", TONE[signTone(s.totalReturnPct)])}>{p1(s.totalReturnPct)}</div>
       </div>
-      <dl className="mt-2 px-3 pb-2 text-sm">
+      <dl className="mt-3 px-4 pb-3 text-sm">
         {rows.map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-3 border-t py-1.5 first:border-t-0">
+          <div key={k} className="flex items-baseline justify-between gap-3 border-t border-border/70 py-2 first:border-t-0">
             <dt className="text-muted-foreground">{k}</dt>
             <dd className="num text-right">{v}</dd>
           </div>
@@ -90,12 +91,11 @@ function LedgerCard({ title, subtitle, s, accent }: { title: string; subtitle: s
 function GapTile({ naive, honest }: { naive: number; honest: number }) {
   const gap = naive - honest;
   return (
-    <div className="flex flex-col justify-center rounded-md border border-warning/50 bg-warning/10 p-3 text-center" role="group" aria-label="Graveyard effect">
-      <div className="flex items-center justify-center gap-1.5 text-xs font-semibold tracking-wide text-warning uppercase">
-        <Skull className="size-3.5" aria-hidden /> Graveyard effect
-      </div>
-      <div className="num mt-2 text-3xl font-semibold text-foreground">{gap >= 0 ? "+" : "−"}{Math.abs(gap).toFixed(1)}<span className="ml-1 text-base text-muted-foreground">pp</span></div>
-      <p className="mt-2 text-xs leading-snug text-foreground/80">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/[0.07] p-4 text-center" role="group" aria-label="Graveyard effect">
+      <span className="flex size-10 items-center justify-center rounded-2xl bg-destructive/15 text-[#ff5c7a]"><Skull className="size-5" aria-hidden /></span>
+      <div className="mt-2 font-display text-xs font-semibold text-danger">Graveyard effect</div>
+      <div className="num mt-2 text-4xl font-semibold tracking-tight text-foreground">{gap >= 0 ? "+" : "−"}{Math.abs(gap).toFixed(1)}<span className="ml-1 text-base text-muted-foreground">pp</span></div>
+      <p className="mt-2 text-xs leading-relaxed text-foreground/80">
         {gap >= 0
           ? `Counting only survivors and ignoring costs overstates the return by ${gap.toFixed(1)} percentage points.`
           : `The honest ledger beats the naive one by ${(-gap).toFixed(1)} percentage points here.`}
@@ -207,7 +207,7 @@ export default function BacktestPage() {
                 {BACKTEST_GRID.survivalThreshold.map((v) => <NativeSelectOption key={v} value={v}>{v}</NativeSelectOption>)}
               </NativeSelect>
             </FormField>
-            <div className="col-span-2 md:col-span-3 flex items-start gap-3 rounded-md border bg-background/40 p-2.5">
+            <div className="col-span-2 md:col-span-3 flex items-start gap-3 rounded-2xl border bg-surface p-2.5">
               <Switch id="survival-filter" checked={p.survivalFilter} onCheckedChange={(c) => setP({ ...p, survivalFilter: c })} className="mt-0.5" />
               <div className="min-w-0">
                 <Label htmlFor="survival-filter" className="text-sm">Survival filter</Label>
@@ -223,7 +223,7 @@ export default function BacktestPage() {
           <FormField id="bt-tpPct" label="Take profit (%)" hint="0 = off">{num("tpPct", { min: 0 })}</FormField>
           <FormField id="bt-slPct" label="Stop loss (%)" hint="0 = off">{num("slPct", { min: 0 })}</FormField>
           <FormField id="bt-survivalThreshold" label="Min 7d survival (0-1)" hint="Used when the filter is on">{num("survivalThreshold", { min: 0, max: 1, step: 0.05 })}</FormField>
-          <div className="col-span-2 flex items-start gap-3 rounded-md border bg-background/40 p-2.5">
+          <div className="col-span-2 flex items-start gap-3 rounded-2xl border bg-surface p-2.5">
             <Switch id="survival-filter" checked={p.survivalFilter} onCheckedChange={(c) => setP({ ...p, survivalFilter: c })} className="mt-0.5" />
             <div className="min-w-0">
               <Label htmlFor="survival-filter" className="text-sm">Survival filter</Label>
@@ -257,7 +257,7 @@ export default function BacktestPage() {
               <>
                 <p className="text-xs text-muted-foreground">Every combination of the checked exit rules and hold periods, read from the precomputed grid. Other parameters come from above.</p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <fieldset className="space-y-2 rounded-md border p-2.5">
+                  <fieldset className="space-y-2 rounded-2xl border p-2.5">
                     <legend className="px-1 text-xs text-muted-foreground">Exit rules</legend>
                     {BACKTEST_GRID.exits.map((x) => (
                       <div key={x.id} className="flex items-center gap-2">
@@ -266,7 +266,7 @@ export default function BacktestPage() {
                       </div>
                     ))}
                   </fieldset>
-                  <fieldset className="space-y-2 rounded-md border p-2.5">
+                  <fieldset className="space-y-2 rounded-2xl border p-2.5">
                     <legend className="px-1 text-xs text-muted-foreground">Hold days</legend>
                     {BACKTEST_GRID.holdDays.map((h) => (
                       <div key={h} className="flex items-center gap-2">
@@ -357,7 +357,7 @@ export default function BacktestPage() {
 
       {res && res.trades.honest.shown.length > 0 && (
         <Panel title={`Honest trades (${res.trades.honest.shown.length} of ${res.trades.honest.total} shown)`} description="Sorted worst first.">
-          <div className="max-h-96 overflow-auto rounded-md border">
+          <div className="max-h-96 overflow-auto rounded-2xl border">
             <Table className="text-xs">
               <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow>
@@ -372,8 +372,8 @@ export default function BacktestPage() {
                     <TableCell className="num">{day(t.entryT)}</TableCell>
                     <TableCell className="num">{day(t.exitT)}</TableCell>
                     <TableCell className="text-muted-foreground">{t.exitReason}</TableCell>
-                    <TableCell>{t.poolDied ? <Badge variant="danger" className="rounded-md"><Skull aria-hidden />yes</Badge> : <span className="text-muted-foreground">-</span>}</TableCell>
-                    <TableCell>{t.poolDeadByEnd ? <Badge variant="warning" className="rounded-md">yes</Badge> : <span className="text-muted-foreground">-</span>}</TableCell>
+                    <TableCell>{t.poolDied ? <Badge variant="danger"><Skull aria-hidden />yes</Badge> : <span className="text-muted-foreground">-</span>}</TableCell>
+                    <TableCell>{t.poolDeadByEnd ? <Badge variant="warning">yes</Badge> : <span className="text-muted-foreground">-</span>}</TableCell>
                     <TableCell className={cn("num text-right font-medium", TONE[signTone(t.returnPct)])}>{t.returnPct.toFixed(1)}</TableCell>
                   </TableRow>
                 ))}
@@ -385,7 +385,7 @@ export default function BacktestPage() {
 
       {grid && (
         <Panel title="Sweep results (total return %)" description="Best honest result is marked. Gap = naive minus honest, in percentage points.">
-          <div className="overflow-auto rounded-md border">
+          <div className="overflow-auto rounded-2xl border">
             <Table className="text-xs">
               <TableHeader>
                 <TableRow><TableHead>Params</TableHead><TableHead className="text-right">Naive</TableHead><TableHead className="text-right">Honest</TableHead><TableHead className="text-right">Gap</TableHead><TableHead className="text-right">Trades</TableHead></TableRow>
@@ -397,7 +397,7 @@ export default function BacktestPage() {
                     <TableRow key={i} className={cn(best && "bg-primary/5")}>
                       <TableCell className="num">
                         TP {String(g.params.takeProfitPct ?? "off")}% / SL {String(g.params.stopLossPct ?? "off")}% / hold {String(g.params.holdDays)}d
-                        {best && <Badge variant="outline" className="ml-2 rounded-md border-primary/50 text-primary">best honest</Badge>}
+                        {best && <Badge variant="outline" className="ml-2 border-primary/50 text-primary">best honest</Badge>}
                       </TableCell>
                       <TableCell className={cn("num text-right", TONE[signTone(g.naive.totalReturnPct)])}>{g.naive.totalReturnPct.toFixed(1)}</TableCell>
                       <TableCell className={cn("num text-right font-medium", TONE[signTone(g.honest.totalReturnPct)])}>{g.honest.totalReturnPct.toFixed(1)}</TableCell>

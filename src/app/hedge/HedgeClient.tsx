@@ -127,7 +127,7 @@ export default function HedgeClient() {
             </NativeSelect>
           </FormField>
         </div>
-        <div className="mt-3 grid gap-3 rounded-md border bg-background/40 p-3 lg:grid-cols-[auto_auto_1fr] lg:items-start">
+        <div className="mt-3 grid gap-3 rounded-2xl border bg-surface p-3 lg:grid-cols-[auto_auto_1fr] lg:items-start">
           <FormField id="hg-lp" label="Hedge an LP position (USD value)" hint="Delta of a 50/50 LP is half its value" className="lg:w-56">
             <Input id="hg-lp" className="num" type="number" min={0} value={lpPos || ""} placeholder="e.g. 2000" onChange={(e) => setLpPos(Number(e.target.value) || 0)} />
           </FormField>
@@ -170,7 +170,7 @@ export default function HedgeClient() {
                 hint={perps.summary.bestShort ? `${perps.summary.bestShort.symbol}, ${pct(perps.summary.bestShort.annualizedPct)} APR` : undefined}
               />
             </div>
-            <div className="mt-4 max-h-[28rem] overflow-auto rounded-md border">
+            <div className="mt-4 max-h-[28rem] overflow-auto rounded-2xl border">
               <Table className="text-xs">
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
@@ -215,7 +215,7 @@ export default function HedgeClient() {
       <Panel
         title="Tokenized stocks (xStocks) premium / discount on Solana"
         actions={xs && (
-          <Badge variant={xs.marketOpen ? "success" : "warning"} className="rounded-md">
+          <Badge variant={xs.marketOpen ? "success" : "warning"}>
             <Clock aria-hidden />{xs.marketOpen ? "US session open" : "US session closed"}
           </Badge>
         )}
@@ -249,7 +249,7 @@ export default function HedgeClient() {
                 Hide tokens with pool liquidity under $50k ({(xs.rows.length - xRows.length) > 0 ? `${xs.rows.length - xRows.length} hidden` : "none hidden"})
               </Label>
             </div>
-            <div className="mt-3 max-h-[28rem] overflow-auto rounded-md border">
+            <div className="mt-3 max-h-[28rem] overflow-auto rounded-2xl border">
               <Table className="text-xs">
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>

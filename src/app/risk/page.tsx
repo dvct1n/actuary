@@ -238,15 +238,15 @@ export default function RiskPage() {
 
             <Panel title="Swap" attribution={false} actions={verdict && <VerdictBadge verdict={verdict} />}>
               <RadioGroup value={mode} onValueChange={(v) => setMode(v as "paper" | "real")} className="grid gap-2 sm:grid-cols-2" aria-label="Swap mode">
-                <Label htmlFor="mode-paper" className="flex items-center gap-2 rounded-md border p-2.5 text-sm font-normal has-data-[state=checked]:border-primary/60 has-data-[state=checked]:bg-primary/5">
+                <Label htmlFor="mode-paper" className="flex items-center gap-2 rounded-2xl border p-2.5 text-sm font-normal has-data-[state=checked]:border-primary/60 has-data-[state=checked]:bg-primary/5">
                   <RadioGroupItem id="mode-paper" value="paper" />Paper trade (default)
                 </Label>
-                <Label htmlFor="mode-real" className="flex items-center gap-2 rounded-md border p-2.5 text-sm font-normal has-data-[state=checked]:border-primary/60 has-data-[state=checked]:bg-primary/5">
+                <Label htmlFor="mode-real" className="flex items-center gap-2 rounded-2xl border p-2.5 text-sm font-normal has-data-[state=checked]:border-primary/60 has-data-[state=checked]:bg-primary/5">
                   <RadioGroupItem id="mode-real" value="real" />Real swap
                 </Label>
               </RadioGroup>
               {verdict === "block" && (
-                <div className="mt-3 flex items-start gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-2.5">
+                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-destructive/50 bg-destructive/10 p-2.5">
                   <Checkbox id="override" checked={override} onCheckedChange={(c) => setOverride(c === true)} className="mt-0.5" />
                   <Label htmlFor="override" className="text-sm leading-snug font-normal text-danger">Verdict is BLOCK. I explicitly override and accept the death risk.</Label>
                 </div>
@@ -277,7 +277,7 @@ export default function RiskPage() {
                 <Button variant="outline" onClick={() => copyBlink("dial")}><Link2 aria-hidden />Share as Blink (dial.to link)</Button>
                 <Button variant="ghost" onClick={() => copyBlink("raw")}><Copy aria-hidden />Copy raw action URL</Button>
               </div>
-              {blinkMsg && <p className="num mt-3 rounded-md border bg-background/50 p-2 text-[11px] break-all text-foreground/90">{blinkMsg}</p>}
+              {blinkMsg && <p className="num mt-3 rounded-2xl border bg-surface p-2 text-[11px] break-all text-foreground/90">{blinkMsg}</p>}
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
                 The Blink shows this card (death probabilities, slippage, verdict) and builds a devnet Memo receipt for the wallet to sign. Base URL: <span className="num text-foreground/90">{siteUrl}</span> (set NEXT_PUBLIC_SITE_URL).
                 Blinks only render inline on X for domains registered with the Blinks directory and served over HTTPS; dial.to works for testing, and a localhost URL only works from a browser on this machine.
@@ -289,7 +289,7 @@ export default function RiskPage() {
 
       {trades.length > 0 && (
         <Panel title="Paper trades (local)" attribution={false} description="Stored in this browser only.">
-          <div className="max-h-80 overflow-auto rounded-md border">
+          <div className="max-h-80 overflow-auto rounded-2xl border">
             <Table className="text-xs">
               <TableHeader className="sticky top-0 bg-card">
                 <TableRow><TableHead>Time (UTC)</TableHead><TableHead>Mint</TableHead><TableHead className="text-right">SOL in</TableHead><TableHead>Verdict</TableHead><TableHead>Override</TableHead></TableRow>

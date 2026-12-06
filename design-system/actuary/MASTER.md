@@ -17,35 +17,54 @@
 
 ### Color Palette
 
-> Revised 2026-12-06 (visual refresh). Source of truth: CSS variables in `src/app/globals.css`.
+> Revised 2026-12-06 (two themes, violet primary). Source of truth: CSS variables in `src/app/globals.css`.
+> One identity, two expressions: **dark** (default, `.dark`) is precise and restrained (zinc canvas, hairline
+> translucent borders, one soft violet glow); **light** (`:root`, `.light`) is lavender with white glassy cards, soft
+> violet shadows and a violet-to-pink accent. Theme is chosen in the header (Light / Dark / System) via next-themes,
+> stored in `localStorage["actuary-theme"]`, applied as a class on `<html>` before paint.
 
-| Role | Hex | CSS Variable | Meaning |
-|------|-----|--------------|---------|
-| Background | `#050705` | `--background` | near-black canvas |
-| Surface | `#0A0D0A` | `--surface` | tiles inside cards |
-| Card | `#0E120E` | `--card` | card surface, 1px `--border` |
-| Border | `#1E271E` | `--border` | low-contrast hairline |
-| Foreground | `#F1F5EF` | `--foreground` | text |
-| Muted Foreground | `#9BA89B` | `--muted-foreground` | secondary text (>= 4.5:1 on card) |
-| Primary | `#3FD13F` | `--primary` | alive / survival / good; CTAs (black text) |
-| Destructive | `#FF5C7A` | `--destructive` | dead / graveyard / risk |
-| Success text | `#5FE35F` | `--success` | positive numbers |
-| Danger text | `#FF6B86` | `--danger` | negative numbers |
-| Warning | `#FBBF24` | `--warning` | caution only |
-| Violet / Teal | `#A78BFA` / `#2DD4BF` | `--violet` / `--teal` | category accents |
-| Charts 1-5 | `#3FD13F #A78BFA #2DD4BF #FF5C7A #F5B83D` | `--chart-1..5` | adjacent pairs pass CVD separation; series also differ by dash |
+| Role | Dark | Light | CSS variable | Use |
+|------|------|-------|--------------|-----|
+| Background | `#09090B` | `#FAF5FF` | `--background` | canvas |
+| Surface | `#111113` | `#F7F3FD` | `--surface` | tiles inside cards, stat tiles |
+| Card / Popover | `#111113` / `#18181B` | `#FFFFFF` / `#FFFFFF` | `--card`, `--popover` | cards (hairline border + `--shadow-sm`) |
+| Border | `rgba(255,255,255,.08)` | `#EBE1FB` | `--border` | hairlines everywhere |
+| Border strong | `rgba(255,255,255,.18)` | `#D8C8F5` | `--border-strong`, `--input` | hover borders, inputs |
+| Foreground | `#FAFAFA` | `#0F172A` | `--foreground` | text |
+| Muted text | `#A1A1AA` (7.4:1) | `#475569` (7.1:1) | `--muted-foreground` | secondary text |
+| Primary (fill) | `#7C3AED` → `#6D28D9` | `#7C3AED` → `#6D28D9` | `--primary`, `--primary-2` | buttons, active pills, logo; white text 5.7:1+ (`.bg-primary-gradient`) |
+| Brand (text/lines) | `#A78BFA` (7.3:1) | `#6D28D9` (6.6:1) | `--brand` | links, eyebrows, active icons, highlighted column |
+| Brand 2 | `#C4B5FD` | `#DB2777` | `--brand-2` | second stop of `.text-gradient` (headline line 2) |
+| Ring | `#A78BFA` | `#7C3AED` | `--ring` | focus |
+| Success = alive / good | `#22C55E` (8.7:1) | `#15803D` (4.7:1) | `--success` | alive %, positive numbers, OK verdict, devnet badge |
+| Danger = dead / risk | `#F87171` (7.2:1) | `#BE123C` (5.9:1) | `--danger` (`--destructive` for fills) | deaths, negative numbers, BLOCK |
+| Warning = caution | `#FBBF24` | `#B45309` (4.7:1) | `--warning` | CAUTION, placeholder data |
+| Category accents | `#F472B6` `#818CF8` `#2DD4BF` | `#BE185D` `#4F46E5` `#0F766E` | `--pink`, `--indigo`, `--teal` | module icon tiles only (never status) |
+| Charts 1-5 | `#A78BFA #F472B6 #38BDF8 #2DD4BF #FBBF24` | `#7C3AED #DB2777 #0284C7 #0D9488 #B45309` | `--chart-1..5` | violet, pink, sky, teal, amber; every series >= 3:1 on the canvas and also differs by dash |
+| Chart grid | `rgba(255,255,255,.08)` | `#E7DCF9` | `--chart-grid` | gridlines, axis |
+
+Contrast ratios are text on the page background (all text tokens also pass 4.5:1 on card and surface).
+Violet is the brand; it never means alive or dead. Alive/dead keep green/red in both themes.
 
 ### Typography
 
-- **Display / UI:** Fredoka (`--font-heading`, `.font-display`): headings, buttons, nav, pills
-- **Body:** Nunito (`--font-sans`)
-- **Numbers:** JetBrains Mono with tabular figures (`.num`)
+- **UI and body:** Inter (`--font-sans`), 13.5px/500 for buttons and nav.
+- **Headings and display labels:** Plus Jakarta Sans (`--font-heading`, `.font-display`), 700-800, tight tracking
+  (h1 up to 68px / -0.03em, section h2 40px / 800). Same families in both themes.
+- **Numbers:** JetBrains Mono with tabular figures (`.num`).
+- **Eyebrows:** 12px, 600, uppercase, 0.14em tracking, `--brand`.
 
 ### Shape and motion
 
-- Radius base 0.75rem; cards `rounded-2xl`/`rounded-3xl`; buttons, badges, tabs and segmented controls are pills.
-- Tinted tiles: green for good, coral for bad, amber for caution, neutral surface otherwise.
-- Motion: chart draw-in, hero float, marquee, scroll reveal. All disabled under `prefers-reduced-motion`.
+- Radius base `--radius`: 10px dark / 14px light; cards `rounded-2xl` (12 / 17px). Buttons `--radius-btn` (8px dark /
+  12px light). Badges, chips, segmented controls and tabs are pills.
+- Landing: centered hero with a pill badge, two-line headline (line 2 `.text-gradient`), dark top radial glow or light
+  blurred blobs, app-window card (traffic-light dots) with the real KM curve, gradient stat row, eyebrow + h2 section
+  titles, feature grid as one bordered container split by hairlines, highlighted card with `.ring-glow`.
+- Motion: one curve, `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` (`--ease-in-out` for loops); 200ms for hover,
+  600-700ms for hero rise / scroll reveal, chart draw-in. Everything is off under `prefers-reduced-motion`.
+- Theme switch has no transition (`disableTransitionOnChange`), no flash (next-themes inline script) and the toggle icon
+  renders after mount (no hydration mismatch). Sonner toasts and the wallet-adapter button/modal follow the theme.
 
 ### Spacing Variables
 
@@ -63,104 +82,29 @@
 
 ### Shadow Depths
 
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+| Level | Dark | Light | Usage |
+|-------|------|-------|-------|
+| `--shadow-sm` (`.shadow-card`) | `0 1px 2px rgba(0,0,0,.4)` | `0 2px 8px rgba(124,58,237,.08)` | cards, chips |
+| `--shadow-md` (`.shadow-card-lg`) | `0 8px 24px rgba(0,0,0,.35)` | `0 8px 32px rgba(124,58,237,.12)` | hero window, tooltips |
+| `--shadow-lg` | `0 24px 64px rgba(0,0,0,.5)` | `0 20px 60px rgba(124,58,237,.18)` | modals, dropdowns |
+| `--glow` | `rgba(167,139,250,.15)` | `rgba(124,58,237,.12)` | hero glow, `.ring-glow` |
 
 ---
 
 ## Component Specs
 
-### Buttons
+- **Primary button:** `bg-primary-gradient` (#7C3AED → #6D28D9), white 13.5px/500 text, `--radius-btn`, inset top
+  highlight; hover brightens and adds a violet shadow. The wallet-adapter trigger uses the same recipe.
+- **Secondary button (outline):** dark: transparent with hairline border, hover `--border-strong`; light: white with
+  `--border-strong` and `--shadow-sm`, hover lavender.
+- **Cards:** `bg-card`, 1px `--border`, `rounded-2xl`, `.shadow-card`. Data panels end with the CoinGecko attribution.
+- **Stat tiles:** neutral `bg-surface`; tinted only by status (success / danger / warning at ~6% fill, 25% border).
+- **Inputs:** 40px, `--input` border, `--ring` focus ring.
+- **Header:** sticky, `bg-background/75` + blur, hairline bottom border; active nav item = foreground text with a 1px
+  `--brand` underline on the header border; theme menu (Light / Dark / System), devnet badge, wallet button.
+- **Charts:** colors only through CSS variables; main series `--chart-1` with gradient area and (dark) soft glow
+  (`--chart-glow`), 95% CI band, `--chart-grid` dashed grid, pill legend chips, tooltip card on `--popover`.
 
-```css
-/* Primary Button */
-.btn-primary {
-  background: #8B5CF6;
-  color: #000000;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #F59E0B;
-  border: 2px solid #F59E0B;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-```
-
-### Cards
-
-```css
-.card {
-  background: #0F172A;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-```
-
-### Inputs
-
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
-
-.input:focus {
-  border-color: #F59E0B;
-  outline: none;
-  box-shadow: 0 0 0 3px #F59E0B20;
-}
-```
-
-### Modals
-
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
-```
-
----
 
 ## Style Guidelines
 
@@ -186,7 +130,9 @@
 
 - ❌ Playful design
 - ❌ Unclear fees
-- ❌ AI purple/pink gradients
+- ❌ Violet or pink to signal status (alive/dead stay green/red; violet is the brand only)
+- ❌ Hard-coded hex colors in components (use the tokens above)
+
 
 ### Additional Forbidden Patterns
 

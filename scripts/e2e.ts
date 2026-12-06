@@ -3,12 +3,13 @@
  * collects console errors and failed requests, and asserts that results rendered and the CoinGecko attribution shows.
  *
  *   npm run build && npm start -- -p 3200      # in another terminal
- *   npx tsx scripts/e2e.ts [--base=http://localhost:3200] [--shots=docs/screenshots]
+ *   npx tsx scripts/e2e.ts [--base=http://localhost:3200] [--shots=docs/screenshots] [--theme=light|dark]
  *
  * Needs `playwright` (global or local) and Google Chrome (CHROME_PATH, default /usr/bin/google-chrome).
  * Behind a TLS-intercepting proxy, set HTTPS_PROXY (picked up for the browser) and trust the CA for Chrome.
  * It calls live CoinGecko-backed endpoints (autopsy takes 10-25 s), so it needs a COINGECKO_API_KEY on the server.
- * With --shots it also writes 1440x900 screenshots.
+ * With --shots it also writes 1440x900 screenshots (dark theme) and a full-page light-theme landing (00-landing-light.png).
+ * The theme check toggles Light / System / Dark from the header menu and asserts the <html> class and that it survives a reload.
  */
 import { execSync } from "node:child_process";
 import fs from "node:fs";
@@ -42,6 +43,9 @@ async function main() {
     args: proxy ? [`--proxy-server=${proxy}`] : [],
   });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // --theme=light|dark forces a theme on every page (for screenshots); the theme check itself then is skipped.
+  const THEME = args.theme;
+  if (THEME) await ctx.addInitScript((t: string) => localStorage.setItem("actuary-theme", t), THEME);
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
   async function run(name: string, route: string, flow: (p: Page, check: (label: string, ok: boolean) => void, snap: (file: string) => Promise<void>) => Promise<void>, shot?: string) {
@@ -92,6 +96,40 @@ async function main() {
     await p.evaluate(() => window.scrollTo(0, 0));
     await p.waitForTimeout(600);
   }, "01-landing-survival.png");
+
+  if (!THEME) await run("theme", "/", async (p, c) => {
+    const cls = () => p.evaluate(() => document.documentElement.className);
+    const toggle = p.getByRole("button", { name: "Change color theme" });
+    await toggle.waitFor(T);
+    c("default theme is dark", /\bdark\b/.test(await cls()));
+    await toggle.click();
+    await p.getByRole("menuitem", { name: /Light/ }).click();
+    await p.waitForFunction(() => document.documentElement.classList.contains("light"), undefined, T);
+    c("toggle switches <html> to light", /\blight\b/.test(await cls()) && !/\bdark\b/.test(await cls()));
+    c("choice saved in localStorage", (await p.evaluate(() => localStorage.getItem("actuary-theme"))) === "light");
+    await p.reload({ waitUntil: "domcontentloaded" });
+    // next-themes sets the class from an inline script before paint, so it is right on first read after reload.
+    c("light theme persists after reload", /\blight\b/.test(await cls()));
+    await p.getByText("Survival curve S(t)").waitFor(T);
+    if (SHOTS) {
+      await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } window.scrollTo(0, 0); });
+      await p.waitForTimeout(1500);
+      await p.screenshot({ path: path.join(SHOTS, "00-landing-light.png"), fullPage: true });
+    }
+    // Keyboard: open the menu with Enter, pick System with the arrow keys, then go back to Dark for the other pages.
+    await toggle.focus();
+    await p.keyboard.press("Enter");
+    await p.getByRole("menu").waitFor(T);
+    // Radix focuses the first item on keyboard open; three steps land on System either way (the list does not wrap).
+    for (let i = 0; i < 3; i++) { await p.keyboard.press("ArrowDown"); await p.waitForTimeout(150); }
+    await p.keyboard.press("Enter");
+    await p.waitForTimeout(200);
+    c("System option selectable by keyboard", (await p.evaluate(() => localStorage.getItem("actuary-theme"))) === "system");
+    await toggle.click();
+    await p.getByRole("menuitem", { name: /Dark/ }).click();
+    await p.waitForFunction(() => document.documentElement.classList.contains("dark"), undefined, T);
+    c("toggle switches back to dark", /\bdark\b/.test(await cls()));
+  });
 
   await run("backtest", "/backtest", async (p, c) => {
     await p.getByRole("button", { name: "Run backtest" }).click();

@@ -1,23 +1,25 @@
 import type { LucideIcon } from "lucide-react";
 import { Loader2 } from "lucide-react";
+import { NAV, TINT_TILE } from "@/components/nav";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 /** Page title + one-line description, the same on every page. */
 export function PageHeader({ title, description, icon: Icon, actions }: { title: string; description?: React.ReactNode; icon?: LucideIcon; actions?: React.ReactNode }) {
+  const tint = NAV.find((n) => n.title === title || n.icon === Icon)?.tint ?? "green";
   return (
-    <div className="flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="relative flex flex-col gap-4 pb-2 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight sm:text-2xl">
+        <div className="flex items-center gap-4">
           {Icon && (
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-card text-primary">
-              <Icon className="size-4" aria-hidden />
+            <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl border sm:size-14", TINT_TILE[tint])}>
+              <Icon className="size-6 sm:size-7" aria-hidden />
             </span>
           )}
-          {title}
-        </h1>
-        {description && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{description}</p>}
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-[2.6rem] sm:leading-tight">{title}</h1>
+        </div>
+        {description && <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
@@ -35,7 +37,16 @@ export const TONE: Record<Tone, string> = {
 /** Tone for a signed number: negative red, positive green, zero/missing neutral. */
 export const signTone = (x: number | null | undefined): Tone => (x == null || x === 0 ? "default" : x < 0 ? "negative" : "positive");
 
-/** KPI tile: small label, big mono number, optional hint line. */
+/** Tinted surface per tone: green for good, coral for bad, amber for caution. */
+export const TILE: Record<Tone, string> = {
+  default: "border-border bg-surface",
+  positive: "border-primary/25 bg-primary/[0.06]",
+  negative: "border-destructive/30 bg-destructive/[0.07]",
+  warning: "border-warning/30 bg-warning/[0.07]",
+  muted: "border-border bg-surface",
+};
+
+/** KPI tile: small label, big mono number, optional hint line. Tinted by tone. */
 export function Stat({
   label,
   value,
@@ -54,12 +65,12 @@ export function Stat({
   className?: string;
 }) {
   return (
-    <div className={cn("min-w-0 rounded-md border bg-background/40 p-3", emphasis && "border-primary/50 bg-primary/5", className)}>
-      <div className="flex items-start gap-1.5 text-xs font-medium text-muted-foreground">
+    <div className={cn("min-w-0 rounded-2xl border p-4", emphasis && tone === "default" ? "border-foreground/20 bg-muted/70" : TILE[tone], className)}>
+      <div className="flex items-start gap-1.5 font-display text-xs font-medium text-muted-foreground">
         {Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}
         <span className="leading-tight">{label}</span>
       </div>
-      <div className={cn("num mt-1.5 text-lg leading-tight font-semibold break-words", TONE[tone])}>{value}</div>
+      <div className={cn("num mt-2 leading-tight font-semibold tracking-tight break-words", emphasis ? "text-2xl" : "text-xl", TONE[tone])}>{value}</div>
       {hint && <div className="mt-1 text-xs leading-snug text-muted-foreground">{hint}</div>}
     </div>
   );
@@ -111,4 +122,14 @@ export function ActionButton({
 /** Small mono metadata line (data/model version etc.). */
 export function MetaLine({ children, className }: { children: React.ReactNode; className?: string }) {
   return <p className={cn("num text-[11px] leading-relaxed break-all text-muted-foreground", className)}>{children}</p>;
+}
+
+/** Pill chip for verdicts and states, tinted by tone. */
+export function Pill({ tone = "default", icon: Icon, children, className }: { tone?: Tone; icon?: LucideIcon; children: React.ReactNode; className?: string }) {
+  return (
+    <span className={cn("inline-flex h-7 w-fit items-center gap-1.5 rounded-full border px-3 font-display text-xs font-semibold", TILE[tone], TONE[tone], className)}>
+      {Icon && <Icon className="size-3.5" aria-hidden />}
+      {children}
+    </span>
+  );
 }

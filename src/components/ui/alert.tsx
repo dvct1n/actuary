@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-xl border px-3.5 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -14,7 +14,7 @@ const alertVariants = cva(
           "border-warning/40 bg-warning/10 text-warning *:data-[slot=alert-description]:text-foreground/85 *:[svg]:text-current",
         success:
           "border-success/40 bg-success/10 text-success *:data-[slot=alert-description]:text-foreground/85 *:[svg]:text-current",
-        info: "border-border bg-muted/50 text-foreground *:[svg]:text-muted-foreground",
+        info: "border-teal/25 bg-teal/5 text-foreground *:[svg]:text-teal",
       },
     },
     defaultVariants: {

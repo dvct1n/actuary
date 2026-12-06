@@ -5,14 +5,18 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Actuary design system (design-system/actuary/MASTER.md): dark, high-contrast neutral surfaces,
- * 1px borders, amber primary, semantic status colors. Dark is the only theme; :root and .dark carry the same
- * values so components render correctly whether or not the class is present.
+ * Actuary design system (design-system/actuary/MASTER.md): near-black canvas, quiet card surfaces with 1px low-contrast
+ * borders, large radii, pill controls. Neon green = alive / survival / good; coral pink = dead / graveyard / risk;
+ * violet and teal are category accents; amber is reserved for caution. Dark is the only theme; :root and .dark carry
+ * the same values so components render correctly whether or not the class is present.
  */
 @theme inline {
-  --font-sans: var(--font-fira-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-fira-code), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-fira-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-fredoka), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --color-violet: var(--violet);
+  --color-teal: var(--teal);
+  --color-surface: var(--surface);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -60,44 +64,47 @@
 :root,
 .dark {
   color-scheme: dark;
-  --radius: 0.5rem;
-  --background: #0f172a;
-  --foreground: #f8fafc;
-  --card: #222735;
-  --card-foreground: #f8fafc;
-  --popover: #222735;
-  --popover-foreground: #f8fafc;
-  --primary: #f59e0b;
-  --primary-foreground: #0f172a;
-  --secondary: #272f42;
-  --secondary-foreground: #f8fafc;
-  --muted: #272f42;
-  --muted-foreground: #94a3b8;
-  --accent: #272f42;
-  --accent-foreground: #f8fafc;
-  --destructive: #ef4444;
-  --border: #334155;
-  --input: #334155;
-  --ring: #f59e0b;
+  --radius: 0.75rem;
+  --background: #050705;
+  --foreground: #f1f5ef;
+  --surface: #0a0d0a;
+  --card: #0e120e;
+  --card-foreground: #f1f5ef;
+  --popover: #111611;
+  --popover-foreground: #f1f5ef;
+  --primary: #3fd13f;
+  --primary-foreground: #031003;
+  --secondary: #161d16;
+  --secondary-foreground: #f1f5ef;
+  --muted: #151b15;
+  --muted-foreground: #9ba89b;
+  --accent: #172017;
+  --accent-foreground: #f1f5ef;
+  --destructive: #ff5c7a;
+  --border: #1e271e;
+  --input: #263126;
+  --ring: #3fd13f;
   /* Semantic status tints for text and icons (each >= 4.5:1 on card and background). */
-  --success: #4ade80;
+  --success: #5fe35f;
   --warning: #fbbf24;
-  --danger: #f87171;
-  /* Charts: amber, sky, green, pink, slate. Series also differ by dash pattern, never hue alone. */
-  --chart-1: #f59e0b;
-  --chart-2: #38bdf8;
-  --chart-3: #4ade80;
-  --chart-4: #f472b6;
-  --chart-5: #cbd5e1;
-  --chart-grid: #2e3a50;
-  --sidebar: #222735;
-  --sidebar-foreground: #f8fafc;
-  --sidebar-primary: #f59e0b;
-  --sidebar-primary-foreground: #0f172a;
-  --sidebar-accent: #272f42;
-  --sidebar-accent-foreground: #f8fafc;
-  --sidebar-border: #334155;
-  --sidebar-ring: #f59e0b;
+  --danger: #ff6b86;
+  --violet: #a78bfa;
+  --teal: #2dd4bf;
+  /* Charts: green, violet, teal, coral, amber (adjacent pairs pass CVD separation; series also differ by dash). */
+  --chart-1: #3fd13f;
+  --chart-2: #a78bfa;
+  --chart-3: #2dd4bf;
+  --chart-4: #ff5c7a;
+  --chart-5: #f5b83d;
+  --chart-grid: #222c22;
+  --sidebar: #0e120e;
+  --sidebar-foreground: #f1f5ef;
+  --sidebar-primary: #3fd13f;
+  --sidebar-primary-foreground: #031003;
+  --sidebar-accent: #161d16;
+  --sidebar-accent-foreground: #f1f5ef;
+  --sidebar-border: #1e271e;
+  --sidebar-ring: #3fd13f;
 }
 
 @layer base {
@@ -116,11 +123,21 @@
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
   }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
   a:focus-visible,
   summary:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 6px;
   }
 }
 
@@ -130,6 +147,70 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+  /* Display face for UI labels (buttons, nav, pills). */
+  .font-display {
+    font-family: var(--font-heading);
+  }
+  /* Soft surface glow behind hero visuals. */
+  .glow-primary {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 18%, transparent), 0 24px 80px -24px color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+}
+
+/* ---- Motion. Everything below is switched off under prefers-reduced-motion. ---- */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 48s linear infinite;
+}
+.marquee-pause:hover .animate-marquee,
+.marquee-pause:focus-within .animate-marquee {
+  animation-play-state: paused;
+}
+@keyframes float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -14px, 0); }
+}
+.animate-float {
+  animation: float 9s ease-in-out infinite;
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+/* A path with pathLength="1" draws itself in. */
+.animate-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade {
+  opacity: 0;
+  animation: fade-in 0.8s ease-out 0.5s forwards;
+}
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 60%, transparent); }
+  50% { box-shadow: 0 0 0 5px transparent; }
+}
+.animate-pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+/* Scroll reveal: Reveal (kit.tsx) adds data-shown when the element enters the viewport. Without JS nothing is hidden. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js [data-reveal][data-shown] {
+  opacity: 1;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -141,26 +222,42 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .animate-marquee,
+  .animate-float,
+  .animate-pulse-dot {
+    animation: none !important;
+  }
+  .animate-draw {
+    stroke-dashoffset: 0 !important;
+  }
+  .animate-fade {
+    opacity: 1 !important;
+  }
+  .js [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* ---- Solana wallet-adapter UI restyled to the theme. Its CSS is unlayered and loads after this file, so every rule here
    carries at least one extra selector ("html ...") to win on specificity. ---- */
 html .wallet-adapter-button {
-  font-family: var(--font-sans);
-  font-size: 13px;
+  font-family: var(--font-heading);
+  font-size: 14px;
   font-weight: 600;
-  height: 2rem;
-  line-height: 2rem;
-  padding: 0 0.75rem;
-  border-radius: var(--radius-md);
-  transition: background-color 150ms ease, color 150ms ease;
+  height: 2.25rem;
+  line-height: 2.25rem;
+  padding: 0 1rem;
+  border-radius: 9999px;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 .wallet-adapter-button.wallet-adapter-button-trigger {
   background-color: var(--primary);
   color: var(--primary-foreground);
 }
 .wallet-adapter-button.wallet-adapter-button-trigger:not([disabled]):hover {
-  background-color: #fbbf24;
+  background-color: #5fe35f;
+  box-shadow: 0 0 24px -6px color-mix(in oklab, var(--primary) 70%, transparent);
 }
 html .wallet-adapter-button:not([disabled]):focus-visible {
   outline: 2px solid var(--foreground);
@@ -177,8 +274,8 @@ html .wallet-adapter-button:not([disabled]):focus-visible {
 html .wallet-adapter-dropdown-list {
   background: var(--popover);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  font-family: var(--font-sans);
+  border-radius: var(--radius-xl);
+  font-family: var(--font-heading);
   box-shadow: 0 10px 15px rgba(0, 0, 0, 0.35);
 }
 .wallet-adapter-dropdown-list .wallet-adapter-dropdown-list-item {
@@ -192,8 +289,8 @@ html .wallet-adapter-dropdown-list {
 .wallet-adapter-modal .wallet-adapter-modal-wrapper {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  font-family: var(--font-sans);
+  border-radius: var(--radius-3xl);
+  font-family: var(--font-heading);
 }
 .wallet-adapter-modal .wallet-adapter-modal-title {
   font-size: 18px;
@@ -210,5 +307,5 @@ html .wallet-adapter-dropdown-list {
   background-color: var(--muted);
 }
 html .wallet-adapter-modal-overlay {
-  background: rgba(2, 6, 23, 0.72);
+  background: rgba(2, 4, 2, 0.78);
 }

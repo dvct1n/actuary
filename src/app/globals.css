@@ -8,6 +8,7 @@
  * Actuary design system (design-system/actuary/MASTER.md). One identity, two themes, violet primary.
  *  - .dark  : precise near-black (zinc) canvas, hairline translucent borders, violet #a78bfa / #7c3aed accent with a soft glow.
  *  - :root  : light lavender canvas (#FAF5FF), white glassy cards with soft violet shadows, violet #7C3AED + pink #EC4899.
+ * DAY / NIGHT scene: --scene-* tokens drive the Fuji + sakura backdrop (FujiScene.tsx); --sakura is decorative only.
  * Semantics are the same in both: success (green) = alive / good, danger (red) = dead / graveyard / risk, warning (amber) =
  * caution. --primary is the solid fill for buttons and controls (white text >= 5.7:1); --brand is violet for text, icons and
  * lines (>= 4.5:1 on every surface). Theme is switched by next-themes (class on <html>), default dark.
@@ -19,6 +20,7 @@
   --color-brand: var(--brand);
   --color-border-strong: var(--border-strong);
   --color-pink: var(--pink);
+  --color-sakura: var(--sakura);
   --color-indigo: var(--indigo);
   --color-teal: var(--teal);
   --color-surface: var(--surface);
@@ -124,6 +126,36 @@
   --sidebar-accent-foreground: #0f172a;
   --sidebar-border: #ebe1fb;
   --sidebar-ring: #7c3aed;
+  /* Decorative sakura accent (petals, blossom divider). Never used on data, never means dead. */
+  --sakura: #f472b6;
+  /* Scene (FujiScene, DAY): pale blue to lavender to warm pink sky, sun, blue-violet Fuji with a white cap, pink blossoms. */
+  --scene-sky-1: #b9cdf5;
+  --scene-sky-2: #ddd7f8;
+  --scene-sky-3: #fbdde8;
+  --scene-glow: transparent;
+  --scene-sun: #ffe3c2;
+  --scene-sun-glow: rgba(255, 196, 150, 0.45);
+  --scene-moon: #f4efe1;
+  --scene-moon-glow: transparent;
+  --scene-star: transparent;
+  --scene-cloud: rgba(255, 255, 255, 0.85);
+  --scene-mtn: #a3a8e2;
+  --scene-mtn-shade: #8d90d3;
+  --scene-snow: #ffffff;
+  --scene-snow-shade: #dfe2f6;
+  --scene-far: #c9c4ee;
+  --scene-near: #ad9fdc;
+  --scene-pagoda: #8a79c8;
+  --scene-lantern: transparent;
+  --scene-mist: #f6eefc;
+  --scene-branch: #6b4357;
+  --scene-blossom: #f7a8c4;
+  --scene-blossom-2: #fcd2e0;
+  --scene-blossom-core: #d9467a;
+  --scene-blossom-glow: transparent;
+  --scene-petal: #f7a8c4;
+  --scene-petal-2: #fde3ec;
+  --scene-scrim: rgba(250, 245, 255, 0.72);
 }
 
 .dark {
@@ -180,6 +212,36 @@
   --sidebar-accent-foreground: #fafafa;
   --sidebar-border: rgba(255, 255, 255, 0.08);
   --sidebar-ring: #a78bfa;
+  --sakura: #e8a4c2;
+  /* Scene (NIGHT): indigo-black sky with a violet glow on the horizon, crescent moon, stars, dark Fuji with a moonlit cap,
+     dusky blossoms that glow softly, warm lanterns in the pagoda. */
+  --scene-sky-1: #050510;
+  --scene-sky-2: #0c0a1f;
+  --scene-sky-3: #1a1336;
+  --scene-glow: rgba(124, 58, 237, 0.28);
+  --scene-sun: transparent;
+  --scene-sun-glow: transparent;
+  --scene-moon: #f3eedf;
+  --scene-moon-glow: rgba(196, 181, 253, 0.28);
+  --scene-star: #e9e6ff;
+  --scene-cloud: transparent;
+  --scene-mtn: #221f45;
+  --scene-mtn-shade: #191636;
+  --scene-snow: #a3a7cf;
+  --scene-snow-shade: #62679a;
+  --scene-far: #17142e;
+  --scene-near: #0f0d20;
+  --scene-pagoda: #0b0a17;
+  --scene-lantern: #fbbf72;
+  --scene-mist: #0e0c1c;
+  --scene-branch: #33223a;
+  --scene-blossom: #c78aa8;
+  --scene-blossom-2: #e2b9cc;
+  --scene-blossom-core: #8e3d66;
+  --scene-blossom-glow: rgba(236, 168, 205, 0.45);
+  --scene-petal: #d49ab6;
+  --scene-petal-2: #f0d0de;
+  --scene-scrim: rgba(9, 9, 11, 0.6);
 }
 
 @layer base {
@@ -248,7 +310,7 @@
   .shadow-card-lg {
     box-shadow: var(--shadow-md);
   }
-  /* Glass card (light theme: translucent white over the blobs; dark: near-opaque surface). */
+  /* Glass card (light theme: translucent white over the backdrop; dark: near-opaque surface). */
   .glass {
     background: var(--glass);
     -webkit-backdrop-filter: blur(16px);
@@ -310,6 +372,94 @@
   transform: none;
 }
 
+/* ---- Scene (FujiScene): DAY / NIGHT layers and sakura petals. Tokens --scene-* are defined per theme above. ---- */
+.fuji-scene :is(path, circle, rect, use, stop) {
+  transition: fill 0.7s var(--ease-in-out), stroke 0.7s var(--ease-in-out), stop-color 0.7s var(--ease-in-out);
+}
+.fuji-scene div {
+  transition: background-color 0.7s var(--ease-in-out);
+}
+.scene-day,
+.scene-night {
+  transition: opacity 0.7s var(--ease-in-out);
+}
+.scene-night,
+.dark .scene-day {
+  opacity: 0;
+}
+.dark .scene-night {
+  opacity: 1;
+}
+.dark .scene-blooms {
+  filter: drop-shadow(0 0 3px var(--scene-blossom-glow));
+}
+/* Below 1200px the hero headline reaches the top-left corner, so the branch drops its hanging twigs there. */
+@media (max-width: 1199.98px) {
+  .scene-branch-hero .scene-hang {
+    display: none;
+  }
+}
+@keyframes scene-twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+.scene-twinkle {
+  animation: scene-twinkle 3.6s var(--ease-in-out) infinite;
+}
+@keyframes scene-drift {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(18px); }
+}
+.scene-drift {
+  animation: scene-drift 24s var(--ease-in-out) infinite alternate;
+}
+.scene-drift-slow {
+  animation: scene-drift 34s var(--ease-in-out) infinite alternate-reverse;
+}
+/* Petals: outer span falls (linear), middle sways side to side, inner tumbles. Negative delays start them mid-fall. */
+.scene-petal {
+  position: absolute;
+  top: -24px;
+  animation-name: petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+[data-scene="hero"] .scene-petal { --fall: 860px; }
+[data-scene="band"] .scene-petal { --fall: 300px; }
+.scene-petal-sway {
+  display: block;
+  animation-name: petal-sway;
+  animation-timing-function: var(--ease-in-out);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.scene-petal-leaf {
+  display: block;
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, var(--scene-petal) 10%, var(--scene-petal-2) 90%);
+  box-shadow: 0 1px 2px rgba(120, 40, 80, 0.12);
+  animation: petal-tumble 4s linear infinite;
+}
+.dark .scene-petal-leaf {
+  box-shadow: 0 0 6px var(--scene-blossom-glow);
+  opacity: 0.85;
+}
+@keyframes petal-fall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  8% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate3d(var(--drift, 40px), var(--fall, 600px), 0); opacity: 0; }
+}
+@keyframes petal-sway {
+  from { transform: translateX(calc(var(--sway, 30px) * -1)) rotate(-25deg); }
+  to { transform: translateX(var(--sway, 30px)) rotate(35deg); }
+}
+@keyframes petal-tumble {
+  0% { transform: rotate3d(1, 0.4, 0, 0deg); }
+  100% { transform: rotate3d(1, 0.4, 0, 360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -333,6 +483,15 @@
   .js [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
+  }
+  /* No falling petals, twinkling or drifting clouds; the scene stays as a still picture. */
+  .scene-petals {
+    display: none !important;
+  }
+  .scene-twinkle,
+  .scene-drift,
+  .scene-drift-slow {
+    animation: none !important;
   }
 }
 

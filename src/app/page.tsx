@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import SurvivalPanel from "@/components/SurvivalPanel";
 import RevealObserver from "@/components/home/RevealObserver";
+import { FujiScene, SakuraDivider } from "@/components/scene/FujiScene";
 import { NAV, TINT_TILE } from "@/components/nav";
 import { Button } from "@/components/ui/button";
 import { getHomeStats, type HomeStats, type Ledger } from "@/lib/server/home-stats";
@@ -55,19 +56,9 @@ function sparkPath(vals: readonly number[], upto: number, w: number, h: number, 
 
 /* ---------- sections ---------- */
 
-/** Hero backdrop. Dark: one soft violet radial glow from the top. Light: blurred violet / pink / indigo blobs. */
+/** Hero backdrop: the Fuji + sakura scene (DAY in light, NIGHT in dark), from the very top of the page under the header. */
 function Backdrop() {
-  return (
-    <div className="pointer-events-none absolute -top-10 left-1/2 -z-10 h-[780px] w-screen -translate-x-1/2 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent)]" aria-hidden>
-      <div className="absolute inset-0 hidden bg-[radial-gradient(ellipse_60%_55%_at_50%_0%,color-mix(in_oklab,var(--primary)_26%,transparent),transparent_70%)] dark:block" />
-      <div className="absolute inset-0 hidden bg-[linear-gradient(to_right,rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_55%_50%_at_50%_10%,#000,transparent_75%)] dark:block" />
-      <div className="dark:hidden">
-        <div className="absolute -top-28 left-[6%] size-[460px] rounded-full bg-primary/[0.16] blur-[110px]" />
-        <div className="absolute top-48 right-[4%] size-[420px] rounded-full bg-chart-2/[0.14] blur-[120px]" />
-        <div className="absolute top-10 left-[45%] size-[300px] rounded-full bg-indigo/[0.10] blur-[110px]" />
-      </div>
-    </div>
-  );
+  return <FujiScene variant="hero" className="absolute -top-24 left-1/2 -z-10 h-[1040px] w-screen -translate-x-1/2 md:-top-26 md:h-[900px]" />;
 }
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
@@ -88,9 +79,9 @@ function HeroWindow({ km, snapshot }: { km: NonNullable<HomeStats["km"]>; snapsh
     { k: "Median life", v: `${Math.round(km.medianDays ?? 0)} days`, c: "text-danger" },
   ];
   return (
-    <div className="animate-rise relative mx-auto mt-16 max-w-5xl text-left [--rise-delay:240ms]">
+    <div className="animate-rise relative mx-auto mt-36 max-w-5xl md:mt-16 text-left [--rise-delay:240ms]">
       <div className="absolute -inset-x-10 -top-10 -bottom-6 -z-10 rounded-[40px] bg-[radial-gradient(ellipse_at_center,var(--glow),transparent_70%)] blur-2xl" aria-hidden />
-      <div className="glass overflow-hidden rounded-2xl border shadow-card-lg dark:bg-card dark:shadow-[0_0_0_1px_rgba(255,255,255,0.02),0_30px_80px_-20px_rgba(0,0,0,0.8)]">
+      <div className="overflow-hidden rounded-2xl border bg-card/90 shadow-card-lg backdrop-blur-xl dark:bg-card dark:shadow-[0_0_0_1px_rgba(255,255,255,0.02),0_30px_80px_-20px_rgba(0,0,0,0.8)]">
         <div className="flex items-center gap-3 border-b px-4 py-3">
           <span className="flex gap-1.5" aria-hidden>
             <span className="size-2.5 rounded-full bg-danger/80" />
@@ -170,7 +161,7 @@ function Hero({ s }: { s: HomeStats }) {
         href="https://www.coingecko.com"
         target="_blank"
         rel="noopener noreferrer"
-        className="animate-rise inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/[0.08] py-1 pr-3 pl-2.5 text-xs font-medium text-brand shadow-card transition-colors duration-200 hover:border-brand/50 dark:shadow-none"
+        className="animate-rise inline-flex items-center gap-2 rounded-full border border-brand/25 bg-[color-mix(in_oklab,var(--brand)_8%,var(--background))] py-1 pr-3 pl-2.5 text-xs font-medium text-brand shadow-card transition-colors duration-200 hover:border-brand/50 dark:shadow-none"
       >
         <span className="animate-pulse-dot size-1.5 rounded-full bg-current" aria-hidden />
         Live on Solana devnet · Data by CoinGecko
@@ -235,6 +226,7 @@ function StatRow({ s }: { s: HomeStats }) {
 function SectionTitle({ eyebrow, title, children, id }: { eyebrow: string; title: React.ReactNode; children?: React.ReactNode; id: string }) {
   return (
     <div className="mx-auto max-w-2xl text-center" data-reveal>
+      <SakuraDivider className="mb-5" />
       <Eyebrow>{eyebrow}</Eyebrow>
       <h2 id={id} className="mt-3 text-3xl font-extrabold tracking-[-0.03em] text-balance sm:text-[2.5rem] sm:leading-[1.1]">{title}</h2>
       {children && <p className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">{children}</p>}

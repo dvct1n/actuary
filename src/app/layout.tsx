@@ -44,7 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ThemeProvider>
           <WalletProviders>
             <TooltipProvider delayDuration={200}>
-              <div className="flex min-h-dvh flex-col overflow-x-clip">
+              <div className="relative isolate flex min-h-dvh flex-col overflow-x-clip">
                 <Header />
                 <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 md:px-6 md:py-10">
                   {children}

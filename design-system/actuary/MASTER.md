@@ -20,7 +20,7 @@
 > Revised 2026-12-06 (two themes, violet primary). Source of truth: CSS variables in `src/app/globals.css`.
 > One identity, two expressions: **dark** (default, `.dark`) is precise and restrained (zinc canvas, hairline
 > translucent borders, one soft violet glow); **light** (`:root`, `.light`) is lavender with white glassy cards, soft
-> violet shadows and a violet-to-pink accent. Theme is chosen in the header (Light / Dark / System) via next-themes,
+> violet shadows and a violet-to-pink accent. Theme is chosen in the header (Day / Night / System, i.e. light / dark / system) via next-themes,
 > stored in `localStorage["actuary-theme"]`, applied as a class on `<html>` before paint.
 
 | Role | Dark | Light | CSS variable | Use |
@@ -58,13 +58,49 @@ Violet is the brand; it never means alive or dead. Alive/dead keep green/red in 
 
 - Radius base `--radius`: 10px dark / 14px light; cards `rounded-2xl` (12 / 17px). Buttons `--radius-btn` (8px dark /
   12px light). Badges, chips, segmented controls and tabs are pills.
-- Landing: centered hero with a pill badge, two-line headline (line 2 `.text-gradient`), dark top radial glow or light
-  blurred blobs, app-window card (traffic-light dots) with the real KM curve, gradient stat row, eyebrow + h2 section
+- Landing: centered hero with a pill badge, two-line headline (line 2 `.text-gradient`) over the Fuji scene (see Motif), app-window card (traffic-light dots) with the real KM curve, gradient stat row, eyebrow + h2 section
   titles, feature grid as one bordered container split by hairlines, highlighted card with `.ring-glow`.
 - Motion: one curve, `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` (`--ease-in-out` for loops); 200ms for hover,
   600-700ms for hero rise / scroll reveal, chart draw-in. Everything is off under `prefers-reduced-motion`.
-- Theme switch has no transition (`disableTransitionOnChange`), no flash (next-themes inline script) and the toggle icon
-  renders after mount (no hydration mismatch). Sonner toasts and the wallet-adapter button/modal follow the theme.
+- Theme switch: no flash (next-themes inline script). Transitions stay on during a switch so the Fuji scene cross-fades
+  (0.7s); the toggle's sun/moon morph is pure CSS on `.dark` (no hydration mismatch). Sonner toasts and the wallet-adapter button/modal follow the theme.
+
+### Motif: Mount Fuji and sakura (DAY / NIGHT)
+
+> Added 2026-12-06. Light is **DAY**, dark is **NIGHT**. Component: `src/components/scene/FujiScene.tsx` (original inline
+> SVG, no images). `variant="hero"` is the homepage hero backdrop; `variant="band"` is a slim horizon strip rendered by
+> `PageHeader` (kit.tsx) behind every other page title. ~7 KB / ~5 KB gzipped.
+
+| Token | DAY (`:root`) | NIGHT (`.dark`) | Use |
+|-------|---------------|-----------------|-----|
+| `--scene-sky-1/2/3` | `#B9CDF5` `#DDD7F8` `#FBDDE8` | `#050510` `#0C0A1F` `#1A1336` | sky gradient, top to horizon |
+| `--scene-glow` | none | violet `rgba(124,58,237,.28)` | brand glow on the night horizon |
+| `--scene-sun` / `--scene-moon` (+ `-glow`) | warm sun disc | crescent moon `#F3EEDF` | one spot, upper right |
+| `--scene-star` / `--scene-cloud` | clouds | stars (a few twinkle) | theme-only sky details |
+| `--scene-mtn`, `--scene-mtn-shade` | `#A3A8E2` / `#8D90D3` | `#221F45` / `#191636` | Fuji, lit right face / shaded left face |
+| `--scene-snow`, `--scene-snow-shade` | `#FFFFFF` / `#DFE2F6` | moonlit `#A3A7CF` / `#62679A` | jagged snow cap |
+| `--scene-far`, `--scene-near`, `--scene-mist` | lavender hills, pale mist | near-black hills | hills and haze, fade into `--background` |
+| `--scene-pagoda`, `--scene-lantern` | lavender silhouette | dark silhouette + warm `#FBBF72` lanterns | small pagoda, hero only, md+ |
+| `--scene-branch`, `--scene-blossom(-2)`, `--scene-blossom-core` | plum branch, pink blossoms | dusky desaturated pinks with soft glow | sakura branch |
+| `--scene-petal(-2)` | pink | dusky pink | falling petals |
+| `--scene-scrim` | `rgba(250,245,255,.72)` | `rgba(9,9,11,.6)` | soft scrim behind hero / page-title text |
+| `--sakura` (`text-sakura`) | `#F472B6` | `#E8A4C2` | decorative accent: petals, `SakuraDivider` above section titles |
+
+Rules:
+- **Decorative only.** Sakura pink never appears on data, charts, numbers or status; red still means dead, green alive,
+  amber caution. The scene is `aria-hidden`, `pointer-events: none`, behind content (`-z-10`).
+- **Readability first.** Text never sits on the snow cap: Fuji goes to the right of the hero copy on md+ (peak below the
+  paragraph), centred between the disclaimer and the app window on mobile; in the band it sits right of the title. Stars
+  are kept out of the text column, the branch drops its hanging twigs below 1200px, and a soft scrim sits behind the text.
+  Measured (text pixels hidden, worst background pixel under each text line, 390 / 768 / 1024 / 1440 px, both themes):
+  body copy and page titles >= 4.5:1 everywhere; headline gradient line >= 3:1 (large text).
+- **No hydration risk.** Nothing reads the theme in JS: shared shapes use `--scene-*` fills (with a 0.7s fill transition),
+  theme-only pieces live in `.scene-day` / `.scene-night` layers toggled by opacity under `.dark`. Geometry is computed
+  once from fixed seeds.
+- **Motion.** 18 petals (9 below `sm`), CSS only (fall + sway + tumble), stars twinkle, clouds drift. All of it is off under
+  `prefers-reduced-motion` (petals hidden, scene becomes a still picture).
+- **Theme toggle.** Header menu reads Day (sun) / Night (moon) / System; stored values stay `light` / `dark` / `system`.
+  The button morphs sun to moon (rotate + scale, 500ms) via CSS.
 
 ### Spacing Variables
 

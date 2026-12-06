@@ -4,12 +4,15 @@ import { NAV, TINT_TILE } from "@/components/nav";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
+import { FujiScene } from "@/components/scene/FujiScene";
 
 /** Page title + one-line description, the same on every page. */
 export function PageHeader({ title, description, icon: Icon, actions }: { title: string; description?: React.ReactNode; icon?: LucideIcon; actions?: React.ReactNode }) {
   const tint = NAV.find((n) => n.title === title || n.icon === Icon)?.tint ?? "violet";
   return (
     <div className="relative flex flex-col gap-4 pb-2 sm:flex-row sm:items-end sm:justify-between">
+      {/* Slim Fuji horizon from the very top of the page (under the translucent header) behind the title. */}
+      <FujiScene variant="band" className="absolute -top-24 left-1/2 -z-10 h-[260px] w-screen -translate-x-1/2 sm:h-[300px] md:-top-26" />
       <div className="min-w-0">
         <div className="flex items-center gap-4">
           {Icon && (

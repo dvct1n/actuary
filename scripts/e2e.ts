@@ -9,7 +9,7 @@
  * Behind a TLS-intercepting proxy, set HTTPS_PROXY (picked up for the browser) and trust the CA for Chrome.
  * It calls live CoinGecko-backed endpoints (autopsy takes 10-25 s), so it needs a COINGECKO_API_KEY on the server.
  * With --shots it also writes 1440x900 screenshots (dark theme) and a full-page light-theme landing (00-landing-light.png).
- * The theme check toggles Light / System / Dark from the header menu and asserts the <html> class and that it survives a reload.
+ * The theme check toggles Day (light) / System / Night (dark) from the header menu and asserts the <html> class and that it survives a reload.
  */
 import { execSync } from "node:child_process";
 import fs from "node:fs";
@@ -103,7 +103,7 @@ async function main() {
     await toggle.waitFor(T);
     c("default theme is dark", /\bdark\b/.test(await cls()));
     await toggle.click();
-    await p.getByRole("menuitem", { name: /Light/ }).click();
+    await p.getByRole("menuitem", { name: /Day/ }).click();
     await p.waitForFunction(() => document.documentElement.classList.contains("light"), undefined, T);
     c("toggle switches <html> to light", /\blight\b/.test(await cls()) && !/\bdark\b/.test(await cls()));
     c("choice saved in localStorage", (await p.evaluate(() => localStorage.getItem("actuary-theme"))) === "light");
@@ -126,7 +126,7 @@ async function main() {
     await p.waitForTimeout(200);
     c("System option selectable by keyboard", (await p.evaluate(() => localStorage.getItem("actuary-theme"))) === "system");
     await toggle.click();
-    await p.getByRole("menuitem", { name: /Dark/ }).click();
+    await p.getByRole("menuitem", { name: /Night/ }).click();
     await p.waitForFunction(() => document.documentElement.classList.contains("dark"), undefined, T);
     c("toggle switches back to dark", /\bdark\b/.test(await cls()));
   });

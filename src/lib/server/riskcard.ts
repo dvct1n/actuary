@@ -1,10 +1,11 @@
 // Risk card assembly (server-side). Pure thresholds live in RISK_THRESHOLDS.
-import { CLMM_CAVEAT, DEFAULT_FEE_PCT, currentFeatures, deathAwareKellySize, predictDeath, swapCost } from "@/lib/core";
+import { CLMM_CAVEAT, DEFAULT_FEE_PCT, computeFeatures, deathAwareKellySize, predictDeath, swapCost } from "@/lib/core";
 import type { SurvivalModel } from "@/lib/core";
 import { CoinGeckoError, indexIncluded, mapPool } from "@/lib/coingecko";
 import { getTokenPools } from "@/lib/coingecko/token-pools";
 import type { PoolRecord, RiskCard } from "@/lib/types";
 import { getClient } from "./coingecko";
+import { prepareCandles } from "./dataset";
 
 export const NETWORK = "solana";
 
@@ -112,10 +113,11 @@ export async function buildLiveRiskCard(
     }),
     client.getSecurity(NETWORK, target.address).catch(() => undefined),
   ]);
-  const rec: PoolRecord = { ...pool, candles: ohlcv.candles, ...(security ? { security } : {}) };
-  if (!rec.candles.length) throw new NotFoundError(`Pool ${pool.address} has no OHLCV data`);
+  // Same convention as training: bar open -> bar close (+1 day), still-open bar dropped.
+  const rec: PoolRecord = { ...pool, candles: prepareCandles(ohlcv.candles, now), ...(security ? { security } : {}) };
+  if (!rec.candles.length) throw new NotFoundError(`Pool ${pool.address} has no closed daily candles`);
 
-  const features = currentFeatures(rec);
+  const features = computeFeatures(rec, now);
   const death = predictDeath(model, features);
   const fee = rec.feeTierPct ?? DEFAULT_FEE_PCT;
   const cost = swapCost(sizeUsd, rec.reserveUsd, fee);
@@ -145,6 +147,7 @@ export async function buildLiveRiskCard(
   };
   const caveats = [CLMM_CAVEAT];
   if (!security) caveats.push("Token security data was unavailable; holder concentration and authority flags use model defaults.");
+  if (STABLE_OR_SOL.has(target.address)) caveats.push("This token is a major (SOL/stablecoin): the model was trained on risky tokens only, so its death probabilities are not meaningful here.");
   if (rec.candles.length < 8) caveats.push("Fewer than 8 daily candles: return and volatility features are weak.");
   return {
     card,
@@ -156,6 +159,6 @@ export async function buildLiveRiskCard(
     assumptions: KELLY_ASSUMPTIONS,
     thresholds: RISK_THRESHOLDS,
     caveats,
-    live: { candles: rec.candles.length, asOf: rec.candles[rec.candles.length - 1].t },
+    live: { candles: rec.candles.length, asOf: now },
   };
 }

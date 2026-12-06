@@ -2,14 +2,13 @@ import { NextResponse } from "next/server";
 import {
   runBacktest,
   sweepBacktest,
-  timeSplit,
   type BacktestOptions,
   type ParamGrid,
   type StrategyParams,
-  type TimeSplit,
   type Trade,
 } from "@/lib/core";
-import { errorResponse, getDataset } from "@/lib/server/dataset";
+import { errorResponse, getDataset, getModelFile, getUniverse, type Universe } from "@/lib/server/dataset";
+import { DEATH_CFG, makeSplit, type BacktestSplit } from "@/lib/server/split";
 import type { BacktestResult } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -17,19 +16,15 @@ export const maxDuration = 60;
 
 const MAX_SWEEP = 36; // grid points per request
 const MAX_TRADES = 150; // trades returned per ledger
-const TRAIN_FRAC = 0.6;
 
-/** Split-model cache: the model is trained only on data <= splitT, so it can be reused across requests. */
-const splitCache = new Map<string, TimeSplit>();
-function getSplit(dsVersion: string, pools: Parameters<typeof timeSplit>[0]): TimeSplit {
-  const key = `${dsVersion}:${TRAIN_FRAC}`;
-  let s = splitCache.get(key);
-  if (!s) {
-    s = timeSplit(pools, { trainFrac: TRAIN_FRAC });
-    splitCache.clear();
-    splitCache.set(key, s);
-  }
-  return s;
+/** Split-model cache: trained only on data <= splitT, so it can be reused across requests. */
+let splitCache: { key: string; split: BacktestSplit } | null = null;
+async function getSplit(dsVersion: string, u: Universe): Promise<BacktestSplit> {
+  if (splitCache?.key === dsVersion) return splitCache.split;
+  const masked = ((await getModelFile().catch(() => null))?.maskedFeatures as string[] | undefined) ?? ["logLiquidityUsd", "volToLiq"];
+  const split = makeSplit(u.pools, u.asOf, masked);
+  splitCache = { key: dsVersion, split };
+  return split;
 }
 
 type Num = number | undefined;
@@ -101,16 +96,17 @@ export async function POST(req: Request) {
   try {
     const t0 = Date.now();
     const ds = await getDataset();
+    const uni = await getUniverse();
     const base = toStrategy(ui);
-    let opts: BacktestOptions = {};
-    let split: { splitT: number; modelVersion: string; trainedOn: number } | null = null;
+    let opts: BacktestOptions = { endT: uni.asOf, deathConfig: DEATH_CFG };
+    let split: { splitT: number; modelVersion: string; trainedOn: number; maskedFeatures: string[] } | null = null;
     if (base.maxP7d !== undefined) {
-      const sp = getSplit(ds.dataVersion, ds.pools);
-      opts = sp.backtestOptions; // model trained on data <= splitT; entries only at/after splitT
-      split = { splitT: sp.splitT, modelVersion: sp.model.modelVersion, trainedOn: sp.model.nObservations };
+      const sp = await getSplit(ds.dataVersion, uni);
+      opts = sp.options; // model trained on data <= splitT; entries only at/after splitT
+      split = { splitT: sp.splitT, modelVersion: sp.model.modelVersion, trainedOn: sp.model.nObservations, maskedFeatures: sp.maskedFeatures };
     }
 
-    const common = { dataVersion: ds.dataVersion, snapshot: ds.file, modelVersion: split?.modelVersion ?? null, split };
+    const common = { dataVersion: ds.dataVersion, snapshot: ds.file, universe: { pools: uni.pools.length, excluded: uni.excluded }, asOf: uni.asOf, modelVersion: split?.modelVersion ?? null, split };
 
     if (sw) {
       const grid: ParamGrid = {};
@@ -122,7 +118,7 @@ export async function POST(req: Request) {
       if (n > MAX_SWEEP) {
         return NextResponse.json({ error: `sweep too large: ${n} combinations (max ${MAX_SWEEP})` }, { status: 400 });
       }
-      const results: BacktestResult[] = sweepBacktest(ds.pools, base, grid, opts);
+      const results: BacktestResult[] = sweepBacktest(uni.pools, base, grid, opts);
       // equity curves are dropped from sweep rows to keep the payload small
       const slim = results.map((r) => ({
         ...r,
@@ -132,14 +128,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ results: slim, ...common, elapsedMs: Date.now() - t0 });
     }
 
-    const run = runBacktest(ds.pools, base, opts);
+    const run = runBacktest(uni.pools, base, opts);
     const { trades, ...result } = run;
     // With the survival filter on, also run the same window unfiltered so the effect is comparable.
     let baseline: BacktestResult | undefined;
     if (base.maxP7d !== undefined) {
       const { maxP7d: _m, ...unfiltered } = base;
       void _m;
-      const { trades: _t, ...b } = runBacktest(ds.pools, unfiltered, { startT: opts.startT, deathConfig: opts.deathConfig });
+      const { trades: _t, ...b } = runBacktest(uni.pools, unfiltered, { startT: opts.startT, endT: opts.endT, deathConfig: opts.deathConfig });
       void _t;
       baseline = b;
     }

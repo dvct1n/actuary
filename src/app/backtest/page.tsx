@@ -1,12 +1,24 @@
 "use client";
 import { useState } from "react";
+import { FlaskConical, Grid3x3, Info, Play, Skull, TriangleAlert } from "lucide-react";
 import type { BacktestResult, BacktestSummary } from "@/lib/types";
 import { Panel } from "@/components/Attribution";
 import { EquityChart } from "@/components/Charts";
 import ReceiptButton from "@/components/ReceiptButton";
+import { ActionButton, FormField, MetaLine, PageHeader, TONE, signTone } from "@/components/kit";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
 // Defaults = the representative setting of scripts/graveyard-story.ts (data/models/story-latest.json).
 const DEFAULTS = { minVolume24hUsd: 50000, entryAgeDays: 2, holdDays: 30, tpPct: 0, slPct: 0, survivalFilter: false, survivalThreshold: 0.9 };
+const MAX_SWEEP = 36;
 const list = (s: string) => s.split(",").map((x) => Number(x.trim())).filter((n) => Number.isFinite(n));
 
 interface TradeRow { name: string; entryT: number; exitT: number; returnPct: number; exitReason: string; poolDied: boolean; poolDeadByEnd?: boolean }
@@ -29,24 +41,55 @@ async function post<T>(body: unknown): Promise<T> {
 }
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const summary = ({ equity: _e, ...rest }: BacktestSummary) => { void _e; return rest; };
+const p1 = (x: number) => `${x.toFixed(1)}%`;
 
-function Col({ title, s }: { title: string; s: BacktestSummary }) {
+function LedgerCard({ title, subtitle, s, accent }: { title: string; subtitle: string; s: BacktestSummary; accent: "naive" | "honest" }) {
   const rows: [string, string][] = [
-    ["Total return", `${s.totalReturnPct.toFixed(1)}%`],
-    ["Max drawdown", `${s.maxDrawdownPct.toFixed(1)}%`],
-    ["CVaR 95", `${s.cvar95Pct.toFixed(1)}%`],
-    ["Win rate", `${s.winRatePct.toFixed(1)}%`],
-    ["Trades in pools dead by end of data", `${(s.graveyardTradesPct ?? 0).toFixed(1)}%`],
-    ["Trades where the pool died before exit", `${s.deadTradesPct.toFixed(1)}%`],
-    ["Average trade", `${(s.avgTradeReturnPct ?? 0).toFixed(1)}%`],
+    ["Max drawdown", p1(s.maxDrawdownPct)],
+    ["CVaR 95", p1(s.cvar95Pct)],
+    ["Win rate", p1(s.winRatePct)],
+    ["Trades in pools dead by end of data", p1(s.graveyardTradesPct ?? 0)],
+    ["Trades where the pool died before exit", p1(s.deadTradesPct)],
+    ["Average trade", p1(s.avgTradeReturnPct ?? 0)],
     ["Trades", String(s.trades)],
   ];
   return (
-    <div>
-      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
-      <table className="w-full text-sm"><tbody>
-        {rows.map(([k, v]) => (<tr key={k} className="border-t border-zinc-800"><td className="py-1 text-zinc-400">{k}</td><td className="py-1 text-right font-mono">{v}</td></tr>))}
-      </tbody></table>
+    <div className={cn("min-w-0 rounded-md border bg-background/40", accent === "honest" && "border-primary/50")}>
+      <div className="flex items-center gap-2 border-b px-3 py-2">
+        <svg width={18} height={8} aria-hidden className="shrink-0">
+          <line x1={1} x2={17} y1={4} y2={4} stroke={accent === "honest" ? "var(--chart-1)" : "var(--chart-2)"} strokeWidth={2} strokeDasharray={accent === "honest" ? undefined : "6 4"} />
+        </svg>
+        <h3 className="text-sm font-semibold">{title}</h3>
+      </div>
+      <div className="px-3 pt-3">
+        <div className="text-xs text-muted-foreground">Total return · {subtitle}</div>
+        <div className={cn("num mt-1 text-3xl font-semibold tracking-tight", TONE[signTone(s.totalReturnPct)])}>{p1(s.totalReturnPct)}</div>
+      </div>
+      <dl className="mt-2 px-3 pb-2 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3 border-t py-1.5 first:border-t-0">
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="num text-right">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function GapTile({ naive, honest }: { naive: number; honest: number }) {
+  const gap = naive - honest;
+  return (
+    <div className="flex flex-col justify-center rounded-md border border-warning/50 bg-warning/10 p-3 text-center" role="group" aria-label="Graveyard effect">
+      <div className="flex items-center justify-center gap-1.5 text-xs font-semibold tracking-wide text-warning uppercase">
+        <Skull className="size-3.5" aria-hidden /> Graveyard effect
+      </div>
+      <div className="num mt-2 text-3xl font-semibold text-foreground">{gap >= 0 ? "+" : "−"}{Math.abs(gap).toFixed(1)}<span className="ml-1 text-base text-muted-foreground">pp</span></div>
+      <p className="mt-2 text-xs leading-snug text-foreground/80">
+        {gap >= 0
+          ? `Counting only survivors and ignoring costs overstates the return by ${gap.toFixed(1)} percentage points.`
+          : `The honest ledger beats the naive one by ${(-gap).toFixed(1)} percentage points here.`}
+      </p>
     </div>
   );
 }
@@ -57,24 +100,29 @@ export default function BacktestPage() {
   const [res, setRes] = useState<RunResp | null>(null);
   const [grid, setGrid] = useState<SweepResp | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<null | "run" | "sweep">(null);
+  const [tab, setTab] = useState("single");
 
-  const num = (k: keyof typeof DEFAULTS) => (
-    <input type="number" value={Number(p[k])} onChange={(e) => setP({ ...p, [k]: Number(e.target.value) })} />
+  const num = (k: keyof typeof DEFAULTS, opts: { step?: number; min?: number; max?: number } = {}) => (
+    <Input id={`bt-${k}`} className="num" type="number" inputMode="decimal" {...opts} value={Number(p[k])} onChange={(e) => setP({ ...p, [k]: Number(e.target.value) })} />
   );
 
+  const combos = list(sweep.tp).length * list(sweep.sl).length * list(sweep.hold).length;
+  const sweepErr = combos === 0 ? "Each list needs at least one number." : combos > MAX_SWEEP ? `${combos} combinations; the maximum is ${MAX_SWEEP}.` : null;
+
   async function go() {
-    setBusy(true); setErr(null);
+    setBusy("run"); setErr(null);
     try { setRes(await post<RunResp>(p)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
-    setBusy(false);
+    setBusy(null);
   }
   async function goSweep() {
-    setBusy(true); setErr(null);
+    if (sweepErr) return;
+    setBusy("sweep"); setErr(null);
     try {
       setGrid(await post<SweepResp>({ ...p, sweep: { tpPct: list(sweep.tp), slPct: list(sweep.sl), holdDays: list(sweep.hold) } }));
       setRes(await post<RunResp>(p));
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
-    setBusy(false);
+    setBusy(null);
   }
 
   const receipt = () => ({
@@ -91,87 +139,172 @@ export default function BacktestPage() {
     modelVersion: grid!.modelVersion ?? "none (no survival filter)",
     result: grid!.results.map((r) => ({ params: r.params, naive: summary(r.naive), honest: summary(r.honest) })),
   });
+  const bestHonest = grid ? Math.max(...grid.results.map((g) => g.honest.totalReturnPct)) : null;
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Graveyard Backtester</h1>
-      <Panel title="Strategy parameters">
+      <PageHeader
+        icon={FlaskConical}
+        title="Graveyard Backtester"
+        description="Same strategy, two ledgers: one that only sees pools that survived and pays no costs, and an honest one that includes the graveyard, fees and price impact."
+      />
+
+      <Panel title="Strategy parameters" attribution={false} description="Buy new Solana pools at a given age and volume, hold, exit on take profit, stop loss or time.">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <label>Min 24h volume at entry (USD){num("minVolume24hUsd")}</label>
-          <label>Entry age (days){num("entryAgeDays")}</label>
-          <label>Hold (days){num("holdDays")}</label>
-          <label>Take profit (%, 0 = off){num("tpPct")}</label>
-          <label>Stop loss (%, 0 = off){num("slPct")}</label>
-          <label className="flex items-end gap-2 pb-1"><input type="checkbox" className="!w-auto" checked={p.survivalFilter} onChange={(e) => setP({ ...p, survivalFilter: e.target.checked })} />Survival filter</label>
-          <label>Min 7d survival (0-1){num("survivalThreshold")}</label>
+          <FormField id="bt-minVolume24hUsd" label="Min 24h volume at entry (USD)">{num("minVolume24hUsd", { min: 0, step: 1000 })}</FormField>
+          <FormField id="bt-entryAgeDays" label="Entry age (days)">{num("entryAgeDays", { min: 0 })}</FormField>
+          <FormField id="bt-holdDays" label="Hold (days)">{num("holdDays", { min: 1 })}</FormField>
+          <FormField id="bt-tpPct" label="Take profit (%)" hint="0 = off">{num("tpPct", { min: 0 })}</FormField>
+          <FormField id="bt-slPct" label="Stop loss (%)" hint="0 = off">{num("slPct", { min: 0 })}</FormField>
+          <FormField id="bt-survivalThreshold" label="Min 7d survival (0-1)" hint="Used when the filter is on">{num("survivalThreshold", { min: 0, max: 1, step: 0.05 })}</FormField>
+          <div className="col-span-2 flex items-start gap-3 rounded-md border bg-background/40 p-2.5">
+            <Switch id="survival-filter" checked={p.survivalFilter} onCheckedChange={(c) => setP({ ...p, survivalFilter: c })} className="mt-0.5" />
+            <div className="min-w-0">
+              <Label htmlFor="survival-filter" className="text-sm">Survival filter</Label>
+              <p className="mt-0.5 text-xs text-muted-foreground">Skip entries whose model 7-day survival is below the threshold. Trains on the first 70% of the timeline only.</p>
+            </div>
+          </div>
         </div>
-        <p className="mt-2 text-xs text-zinc-500">
-          Each trade uses 10% of current equity; honest mode pays the pool fee and constant-product price impact on entry and exit.
-          With the survival filter on, the model is trained only on the first 70% of the data timeline and trades start after that
-          split (no lookahead), so results cover a shorter window. A same-window unfiltered baseline is shown for comparison.
-          Fewer trades also means fewer costs: compare against a random filter of the same size before crediting the model
-          (scripts/graveyard-story.ts does).
-        </p>
-        <h3 className="mt-4 text-xs uppercase text-zinc-500">Parameter sweep (comma-separated, max 36 combinations)</h3>
-        <div className="mt-1 grid grid-cols-3 gap-3">
-          <label>TP %<input value={sweep.tp} onChange={(e) => setSweep({ ...sweep, tp: e.target.value })} /></label>
-          <label>SL %<input value={sweep.sl} onChange={(e) => setSweep({ ...sweep, sl: e.target.value })} /></label>
-          <label>Hold days<input value={sweep.hold} onChange={(e) => setSweep({ ...sweep, hold: e.target.value })} /></label>
-        </div>
-        <div className="mt-4 flex gap-3">
-          <button className="btn" disabled={busy} onClick={go}>Run backtest</button>
-          <button className="btn-alt" disabled={busy} onClick={goSweep}>Run sweep</button>
-        </div>
-        {busy && <p className="mt-2 text-sm text-zinc-400">Running…</p>}
-        {err && <p className="mt-2 text-sm text-red-400">{err}</p>}
+
+        <Alert variant="info" className="mt-4">
+          <Info aria-hidden />
+          <AlertDescription className="text-xs">
+            Each trade uses 10% of current equity; honest mode pays the pool fee and constant-product price impact on entry and exit.
+            With the survival filter on, the model is trained only on the first 70% of the data timeline and trades start after that
+            split (no lookahead), so results cover a shorter window. A same-window unfiltered baseline is shown for comparison.
+            Fewer trades also means fewer costs: compare against a random filter of the same size before crediting the model
+            (scripts/graveyard-story.ts does).
+          </AlertDescription>
+        </Alert>
+
+        <Tabs value={tab} onValueChange={setTab} className="mt-4">
+          <TabsList>
+            <TabsTrigger value="single"><Play aria-hidden />Single run</TabsTrigger>
+            <TabsTrigger value="sweep"><Grid3x3 aria-hidden />Parameter sweep</TabsTrigger>
+          </TabsList>
+          <TabsContent value="single" className="pt-2">
+            <ActionButton size="lg" busy={busy === "run"} busyLabel="Running…" disabled={busy !== null} onClick={go} icon={Play}>Run backtest</ActionButton>
+          </TabsContent>
+          <TabsContent value="sweep" className="space-y-3 pt-2">
+            <p className="text-xs text-muted-foreground">Comma-separated values; every combination runs (max {MAX_SWEEP}). Other parameters come from above.</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <FormField id="sw-tp" label="Take profit %"><Input id="sw-tp" className="num" value={sweep.tp} onChange={(e) => setSweep({ ...sweep, tp: e.target.value })} aria-invalid={!!sweepErr} /></FormField>
+              <FormField id="sw-sl" label="Stop loss %"><Input id="sw-sl" className="num" value={sweep.sl} onChange={(e) => setSweep({ ...sweep, sl: e.target.value })} aria-invalid={!!sweepErr} /></FormField>
+              <FormField id="sw-hold" label="Hold days"><Input id="sw-hold" className="num" value={sweep.hold} onChange={(e) => setSweep({ ...sweep, hold: e.target.value })} aria-invalid={!!sweepErr} /></FormField>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <ActionButton size="lg" busy={busy === "sweep"} busyLabel="Sweeping…" disabled={busy !== null || !!sweepErr} onClick={goSweep} icon={Grid3x3}>Run sweep</ActionButton>
+              <span className={cn("text-xs", sweepErr ? "text-danger" : "text-muted-foreground")} role={sweepErr ? "alert" : undefined}>
+                {sweepErr ?? `${combos} combination${combos === 1 ? "" : "s"}`}
+              </span>
+            </div>
+          </TabsContent>
+        </Tabs>
+        {err && (
+          <Alert variant="destructive" className="mt-3">
+            <TriangleAlert aria-hidden />
+            <AlertTitle>Backtest failed</AlertTitle>
+            <AlertDescription>{err}</AlertDescription>
+          </Alert>
+        )}
       </Panel>
 
+      {busy && !res && (
+        <div className="space-y-3" aria-busy="true" aria-label="Running backtest">
+          <div className="grid gap-3 lg:grid-cols-[1fr_220px_1fr]"><Skeleton className="h-72" /><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
+          <Skeleton className="h-72" />
+        </div>
+      )}
+
       {res && (
-        <Panel title="Naive vs Honest">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Col title="Naive (survivors only, no costs)" s={res.result.naive} />
-            <Col title="Honest (with graveyard + costs)" s={res.result.honest} />
-          </div>
-          <div className="mt-4">
+        <Panel title="Naive vs Honest" description="Equity starts at 1.00; each ledger runs the same entries.">
+          <div className={cn("space-y-4 transition-opacity", busy && "opacity-60")}>
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_minmax(0,1fr)]">
+              <LedgerCard title="Naive (survivors only, no costs)" subtitle="what most backtests report" s={res.result.naive} accent="naive" />
+              <GapTile naive={res.result.naive.totalReturnPct} honest={res.result.honest.totalReturnPct} />
+              <LedgerCard title="Honest (with graveyard + costs)" subtitle="what you would have earned" s={res.result.honest} accent="honest" />
+            </div>
             <EquityChart series={[
-              { name: "Naive", color: "#fbbf24", data: res.result.naive.equity.map((e) => ({ t: e.t, v: e.v / 10_000 })) },
-              { name: "Honest", color: "#34d399", data: res.result.honest.equity.map((e) => ({ t: e.t, v: e.v / 10_000 })) },
+              { name: "Naive", color: "var(--chart-2)", dash: "6 4", data: res.result.naive.equity.map((e) => ({ t: e.t, v: e.v / 10_000 })) },
+              { name: "Honest", color: "var(--chart-1)", dash: "", data: res.result.honest.equity.map((e) => ({ t: e.t, v: e.v / 10_000 })) },
             ]} />
+            {(res.baseline || res.split) && (
+              <Alert variant="info">
+                <Info aria-hidden />
+                <AlertDescription className="space-y-1 text-xs">
+                  {res.baseline && (
+                    <p>
+                      Same window without the survival filter: honest {res.baseline.honest.totalReturnPct.toFixed(1)}% over {res.baseline.honest.trades} trades,
+                      {" "}{(res.baseline.honest.graveyardTradesPct ?? 0).toFixed(1)}% in pools dead by end of data. With the filter: honest {res.result.honest.totalReturnPct.toFixed(1)}% over {res.result.honest.trades} trades.
+                    </p>
+                  )}
+                  {res.split && <p>Model trained on data up to {day(res.split.splitT)} ({res.split.trainedOn} observations); trades start after it.</p>}
+                </AlertDescription>
+              </Alert>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <MetaLine>data version: {res.dataVersion}{res.modelVersion ? ` · model: ${res.modelVersion}` : ""} · {res.elapsedMs} ms</MetaLine>
+              <ReceiptButton build={receipt} />
+            </div>
           </div>
-          {res.baseline && (
-            <p className="mt-2 text-xs text-zinc-400">
-              Same window without the survival filter: honest {res.baseline.honest.totalReturnPct.toFixed(1)}% over {res.baseline.honest.trades} trades,
-              {" "}{(res.baseline.honest.graveyardTradesPct ?? 0).toFixed(1)}% in pools dead by end of data. With the filter: honest {res.result.honest.totalReturnPct.toFixed(1)}% over {res.result.honest.trades} trades.
-            </p>
-          )}
-          {res.split && <p className="mt-1 text-xs text-zinc-500">Model trained on data up to {day(res.split.splitT)} ({res.split.trainedOn} observations); trades start after it.</p>}
-          <p className="mt-2 font-mono text-xs text-zinc-500">
-            data version: {res.dataVersion}{res.modelVersion ? ` · model: ${res.modelVersion}` : ""} · {res.elapsedMs} ms
-          </p>
-          <div className="mt-3"><ReceiptButton build={receipt} /></div>
         </Panel>
       )}
+
       {res && res.trades.honest.shown.length > 0 && (
-        <Panel title={`Honest trades (${res.trades.honest.shown.length} of ${res.trades.honest.total} shown)`}>
-          <div className="max-h-72 overflow-auto">
-            <table className="w-full text-xs">
-              <thead><tr className="text-left text-zinc-500"><th>Pool</th><th>Entry</th><th>Exit</th><th>Reason</th><th>Died in trade</th><th>Dead by end</th><th className="text-right">Return %</th></tr></thead>
-              <tbody>{[...res.trades.honest.shown].sort((a, b) => a.returnPct - b.returnPct).map((t, i) => (
-                <tr key={i} className="border-t border-zinc-800 font-mono"><td>{t.name}</td><td>{day(t.entryT)}</td><td>{day(t.exitT)}</td><td>{t.exitReason}</td><td>{t.poolDied ? "yes" : ""}</td><td>{t.poolDeadByEnd ? "yes" : ""}</td><td className="text-right">{t.returnPct.toFixed(1)}</td></tr>
-              ))}</tbody>
-            </table>
+        <Panel title={`Honest trades (${res.trades.honest.shown.length} of ${res.trades.honest.total} shown)`} description="Sorted worst first.">
+          <div className="max-h-96 overflow-auto rounded-md border">
+            <Table className="text-xs">
+              <TableHeader className="sticky top-0 z-10 bg-card">
+                <TableRow>
+                  <TableHead>Pool</TableHead><TableHead>Entry</TableHead><TableHead>Exit</TableHead><TableHead>Reason</TableHead>
+                  <TableHead>Died in trade</TableHead><TableHead>Dead by end</TableHead><TableHead className="text-right">Return %</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[...res.trades.honest.shown].sort((a, b) => a.returnPct - b.returnPct).map((t, i) => (
+                  <TableRow key={i}>
+                    <TableCell className="max-w-56 truncate font-medium" title={t.name}>{t.name}</TableCell>
+                    <TableCell className="num">{day(t.entryT)}</TableCell>
+                    <TableCell className="num">{day(t.exitT)}</TableCell>
+                    <TableCell className="text-muted-foreground">{t.exitReason}</TableCell>
+                    <TableCell>{t.poolDied ? <Badge variant="danger" className="rounded-md"><Skull aria-hidden />yes</Badge> : <span className="text-muted-foreground">-</span>}</TableCell>
+                    <TableCell>{t.poolDeadByEnd ? <Badge variant="warning" className="rounded-md">yes</Badge> : <span className="text-muted-foreground">-</span>}</TableCell>
+                    <TableCell className={cn("num text-right font-medium", TONE[signTone(t.returnPct)])}>{t.returnPct.toFixed(1)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </Panel>
       )}
+
       {grid && (
-        <Panel title="Sweep results (total return %)">
-          <table className="w-full text-sm">
-            <thead><tr className="text-left text-zinc-500"><th>Params</th><th className="text-right">Naive</th><th className="text-right">Honest</th><th className="text-right">Trades</th></tr></thead>
-            <tbody>{grid.results.map((g, i) => (
-              <tr key={i} className="border-t border-zinc-800"><td className="py-1 font-mono">TP {String(g.params.takeProfitPct ?? "off")}% / SL {String(g.params.stopLossPct ?? "off")}% / hold {String(g.params.holdDays)}d</td><td className="text-right font-mono">{g.naive.totalReturnPct.toFixed(1)}</td><td className="text-right font-mono">{g.honest.totalReturnPct.toFixed(1)}</td><td className="text-right font-mono">{g.honest.trades}</td></tr>
-            ))}</tbody>
-          </table>
-          <div className="mt-3"><ReceiptButton build={sweepReceipt} label="Write sweep receipt" /></div>
+        <Panel title="Sweep results (total return %)" description="Best honest result is marked. Gap = naive minus honest, in percentage points.">
+          <div className="overflow-auto rounded-md border">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow><TableHead>Params</TableHead><TableHead className="text-right">Naive</TableHead><TableHead className="text-right">Honest</TableHead><TableHead className="text-right">Gap</TableHead><TableHead className="text-right">Trades</TableHead></TableRow>
+              </TableHeader>
+              <TableBody>
+                {grid.results.map((g, i) => {
+                  const best = g.honest.totalReturnPct === bestHonest;
+                  return (
+                    <TableRow key={i} className={cn(best && "bg-primary/5")}>
+                      <TableCell className="num">
+                        TP {String(g.params.takeProfitPct ?? "off")}% / SL {String(g.params.stopLossPct ?? "off")}% / hold {String(g.params.holdDays)}d
+                        {best && <Badge variant="outline" className="ml-2 rounded-md border-primary/50 text-primary">best honest</Badge>}
+                      </TableCell>
+                      <TableCell className={cn("num text-right", TONE[signTone(g.naive.totalReturnPct)])}>{g.naive.totalReturnPct.toFixed(1)}</TableCell>
+                      <TableCell className={cn("num text-right font-medium", TONE[signTone(g.honest.totalReturnPct)])}>{g.honest.totalReturnPct.toFixed(1)}</TableCell>
+                      <TableCell className="num text-right text-muted-foreground">{(g.naive.totalReturnPct - g.honest.totalReturnPct).toFixed(1)}</TableCell>
+                      <TableCell className="num text-right">{g.honest.trades}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="mt-3 flex justify-end"><ReceiptButton build={sweepReceipt} label="Write sweep receipt" /></div>
         </Panel>
       )}
     </div>

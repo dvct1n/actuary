@@ -1,23 +1,23 @@
 "use client";
 import { useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { Info, Play, ScanSearch, Skull, TriangleAlert, Wallet } from "lucide-react";
 import { Panel } from "@/components/Attribution";
 import ReceiptButton from "@/components/ReceiptButton";
+import { ActionButton, FormField, MetaLine, PageHeader, Stat, TONE } from "@/components/kit";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import type { AutopsyResult } from "@/lib/server/autopsy";
 
 const usd = (x: number, d = 2) => `${x < 0 ? "-" : ""}$${Math.abs(x).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d })}`;
 const pct = (x: number | null, d = 1) => (x == null ? "n/a" : `${x.toFixed(d)}%`);
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
-
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="rounded border border-zinc-800 p-3">
-      <div className="text-xs uppercase text-zinc-500">{label}</div>
-      <div className="mt-1 font-mono text-lg">{value}</div>
-      {sub && <div className="mt-1 text-xs text-zinc-500">{sub}</div>}
-    </div>
-  );
-}
 
 export default function Page() {
   const { publicKey } = useWallet();
@@ -44,48 +44,85 @@ export default function Page() {
   }
 
   const s = r?.summary;
+  const useConnected = (
+    <Button
+      type="button"
+      variant="outline"
+      size="lg"
+      disabled={!publicKey || busy}
+      onClick={() => {
+        const a = publicKey!.toBase58();
+        setV(a);
+        run(a);
+      }}
+    >
+      <Wallet aria-hidden />
+      Use connected wallet
+    </Button>
+  );
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Wallet Autopsy</h1>
-      <p className="max-w-3xl text-sm text-zinc-400">
-        What did a wallet&apos;s recent Solana swaps cost versus the market, and how much of its capital went into pools that later died? Live CoinGecko onchain data; a request takes 10 to 25 seconds.
-      </p>
-      <Panel title="Input">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-72 flex-1">Wallet address<input value={v} onChange={(e) => setV(e.target.value)} placeholder="Solana address" /></label>
-          <label>Days (max 30)<input type="number" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value) || 30)} className="w-24" /></label>
-          <button className="btn" disabled={!v.trim() || busy} onClick={() => run(v)}>{busy ? "Analyzing…" : "Run"}</button>
-          <button
-            className="btn-alt"
-            disabled={!publicKey || busy}
-            title={publicKey ? "" : "Connect a wallet in the header first"}
-            onClick={() => {
-              const a = publicKey!.toBase58();
-              setV(a);
-              run(a);
-            }}
-          >
-            Use connected wallet
-          </button>
-        </div>
-        {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
+      <PageHeader
+        icon={ScanSearch}
+        title="Wallet Autopsy"
+        description="What did a wallet's recent Solana swaps cost versus the market, and how much of its capital went into pools that later died? Live CoinGecko onchain data; a request takes 10 to 25 seconds."
+      />
+      <Panel title="Input" attribution={false}>
+        <form
+          className="flex flex-wrap items-start gap-3"
+          onSubmit={(e) => { e.preventDefault(); if (v.trim() && !busy) run(v); }}
+        >
+          <FormField id="wallet" label="Wallet address" hint="Any Solana address; only its swaps are read." className="min-w-0 flex-1 basis-72">
+            <Input id="wallet" className="num" value={v} onChange={(e) => setV(e.target.value)} placeholder="Solana address" autoComplete="off" spellCheck={false} />
+          </FormField>
+          <FormField id="days" label="Days (max 30)" className="w-28">
+            <Input id="days" className="num" type="number" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value) || 30)} />
+          </FormField>
+          <div className="flex flex-wrap gap-2 sm:pt-[22px]">
+            <ActionButton type="submit" size="lg" busy={busy} busyLabel="Analyzing…" disabled={!v.trim()} icon={Play}>Run</ActionButton>
+            {publicKey ? useConnected : (
+              <Tooltip>
+                <TooltipTrigger asChild><span tabIndex={0} className="inline-flex rounded-lg">{useConnected}</span></TooltipTrigger>
+                <TooltipContent>Connect a wallet in the header first</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        </form>
+        {err && (
+          <Alert variant="destructive" className="mt-3">
+            <TriangleAlert aria-hidden />
+            <AlertTitle>Autopsy failed</AlertTitle>
+            <AlertDescription>{err}</AlertDescription>
+          </Alert>
+        )}
       </Panel>
+
+      {busy && (
+        <div className="space-y-3" aria-busy="true" aria-label="Analyzing wallet">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
+          <Skeleton className="h-64" />
+          <p className="text-xs text-muted-foreground">Fetching swaps and pool histories from CoinGecko; this takes 10 to 25 seconds.</p>
+        </div>
+      )}
 
       {r && s && (
         <>
-          <Panel title="Summary">
-            <p className="mb-3 text-sm text-amber-300">{r.coverage.note}</p>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <Stat label="Swaps fetched / analyzed" value={`${r.coverage.fetched} / ${s.swapsAnalyzed}`} sub={`${r.coverage.poolsEvaluated} of ${r.coverage.poolsTotal} pools death-checked`} />
+          <Panel title="Summary" description={`Wallet ${short(r.wallet)} · last ${r.days} days`}>
+            <Alert variant="info" className="mb-3">
+              <Info aria-hidden />
+              <AlertDescription className="text-xs text-foreground/85">{r.coverage.note}</AlertDescription>
+            </Alert>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              <Stat label="Swaps fetched / analyzed" value={`${r.coverage.fetched} / ${s.swapsAnalyzed}`} hint={`${r.coverage.poolsEvaluated} of ${r.coverage.poolsTotal} pools death-checked`} />
               <Stat label="Analyzed volume" value={usd(s.volumeUsd, 0)} />
-              <Stat label="Net cost vs market" value={usd(s.totalCostUsd)} sub={`${s.costBps.toFixed(0)} bps; median ${pct(s.medianCostPct, 2)} per trade`} />
-              <Stat label="Adverse / favorable" value={`${usd(s.adverseCostUsd)} / ${usd(s.favorableUsd)}`} sub="trades that cost vs beat the reference" />
+              <Stat label="Net cost vs market" value={usd(s.totalCostUsd)} hint={`${s.costBps.toFixed(0)} bps; median ${pct(s.medianCostPct, 2)} per trade`} tone={s.totalCostUsd > 0 ? "negative" : "default"} emphasis />
+              <Stat label="Adverse / favorable" value={`${usd(s.adverseCostUsd)} / ${usd(s.favorableUsd)}`} hint="trades that cost vs beat the reference" />
               <Stat label="Capital bought" value={usd(s.capitalBoughtUsd, 0)} />
-              <Stat label="Into pools that died" value={pct(s.pctCapitalIntoDeadPools)} sub={usd(s.capitalIntoDeadPoolsUsd, 0)} />
-              <Stat label="Open position value" value={usd(s.openValueUsd, 0)} sub="window flows, dead pools at 0" />
-              <Stat label="Open-weighted p7d" value={pct(s.openWeightedP7d == null ? null : s.openWeightedP7d * 100)} sub="model death prob., 7 days" />
+              <Stat label="Into pools that died" value={pct(s.pctCapitalIntoDeadPools)} hint={usd(s.capitalIntoDeadPoolsUsd, 0)} tone={(s.pctCapitalIntoDeadPools ?? 0) > 0 ? "negative" : "default"} icon={Skull} emphasis />
+              <Stat label="Open position value" value={usd(s.openValueUsd, 0)} hint="window flows, dead pools at 0" />
+              <Stat label="Open-weighted p7d" value={pct(s.openWeightedP7d == null ? null : s.openWeightedP7d * 100)} hint="model death prob., 7 days" />
             </div>
-            <div className="mt-3">
+            <div className="mt-3 flex justify-end">
               <ReceiptButton
                 build={() => ({
                   kind: "autopsy",
@@ -98,58 +135,79 @@ export default function Page() {
             </div>
           </Panel>
 
-          <Panel title="Worst trades vs market">
+          <Panel title="Worst trades vs market" description="Execution price vs the CoinGecko market price at the same time; positive cost = worse than market.">
             {s.worst.length === 0 ? (
-              <p className="text-sm text-zinc-400">No priced trades.</p>
+              <p className="text-sm text-muted-foreground">No priced trades.</p>
             ) : (
-              <table className="w-full text-left font-mono text-xs">
-                <thead className="text-zinc-500"><tr><th>Time (UTC)</th><th>Side</th><th>Token</th><th>Size</th><th>Exec</th><th>Market</th><th>Cost</th></tr></thead>
-                <tbody>
-                  {s.worst.map((w) => (
-                    <tr key={w.txHash} className="border-t border-zinc-800">
-                      <td>{new Date(w.t * 1000).toISOString().slice(0, 16).replace("T", " ")}</td>
-                      <td>{w.side}</td>
-                      <td>{r.tokens.find((t) => t.token === w.token)?.symbol ?? short(w.token)}</td>
-                      <td>{usd(w.usd)}</td>
-                      <td>{w.execPriceUsd.toPrecision(4)}</td>
-                      <td>{w.refPriceUsd.toPrecision(4)}</td>
-                      <td className={w.costUsd > 0 ? "text-red-400" : ""}>{usd(w.costUsd)} ({w.costPct.toFixed(2)}%)</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="overflow-auto rounded-md border">
+                <Table className="text-xs">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Time (UTC)</TableHead><TableHead>Side</TableHead><TableHead>Token</TableHead><TableHead className="text-right">Size</TableHead>
+                      <TableHead className="text-right">Exec</TableHead><TableHead className="text-right">Market</TableHead><TableHead className="text-right">Cost</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {s.worst.map((w) => (
+                      <TableRow key={w.txHash}>
+                        <TableCell className="num">{new Date(w.t * 1000).toISOString().slice(0, 16).replace("T", " ")}</TableCell>
+                        <TableCell><Badge variant="outline" className="rounded-md uppercase">{w.side}</Badge></TableCell>
+                        <TableCell className="font-medium">{r.tokens.find((t) => t.token === w.token)?.symbol ?? short(w.token)}</TableCell>
+                        <TableCell className="num text-right">{usd(w.usd)}</TableCell>
+                        <TableCell className="num text-right">{w.execPriceUsd.toPrecision(4)}</TableCell>
+                        <TableCell className="num text-right">{w.refPriceUsd.toPrecision(4)}</TableCell>
+                        <TableCell className={cn("num text-right font-medium", w.costUsd > 0 ? TONE.negative : "")}>{usd(w.costUsd)} ({w.costPct.toFixed(2)}%)</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </Panel>
 
-          <Panel title="Per-token exposure">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left font-mono text-xs">
-                <thead className="text-zinc-500"><tr><th>Token</th><th>DEX</th><th>Buys / sells</th><th>Bought</th><th>Sold</th><th>Cost (priced)</th><th>Pool status</th><th>p7d</th><th>p30d</th><th>Open</th></tr></thead>
-                <tbody>
+          <Panel title="Per-token exposure" description={r.tokens.length > 40 ? `Top 40 of ${r.tokens.length} tokens` : undefined}>
+            <div className="max-h-[28rem] overflow-auto rounded-md border">
+              <Table className="text-xs">
+                <TableHeader className="sticky top-0 z-10 bg-card">
+                  <TableRow>
+                    <TableHead>Token</TableHead><TableHead>DEX</TableHead><TableHead className="text-right">Buys / sells</TableHead><TableHead className="text-right">Bought</TableHead>
+                    <TableHead className="text-right">Sold</TableHead><TableHead className="text-right">Cost (priced)</TableHead><TableHead>Pool status</TableHead>
+                    <TableHead className="text-right">p7d</TableHead><TableHead className="text-right">p30d</TableHead><TableHead className="text-right">Open</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {r.tokens.slice(0, 40).map((t) => (
-                    <tr key={`${t.pool}${t.token}`} className="border-t border-zinc-800">
-                      <td title={t.token}>{t.symbol}</td>
-                      <td>{t.dex}</td>
-                      <td>{t.buys} / {t.sells}</td>
-                      <td>{usd(t.boughtUsd, 0)}</td>
-                      <td>{usd(t.soldUsd, 0)}</td>
-                      <td>{t.costUsd ? usd(t.costUsd) : "-"}</td>
-                      <td className={t.died ? "text-red-400" : ""}>{t.died == null ? "not checked" : t.died ? `dead (${t.deathCause})` : "alive"}</td>
-                      <td>{t.p7d == null ? "-" : pct(t.p7d * 100)}</td>
-                      <td>{t.p30d == null ? "-" : pct(t.p30d * 100)}</td>
-                      <td>{t.openValueUsd > 0.5 ? usd(t.openValueUsd, 0) : "-"}</td>
-                    </tr>
+                    <TableRow key={`${t.pool}${t.token}`}>
+                      <TableCell className="font-medium" title={t.token}>{t.symbol}</TableCell>
+                      <TableCell className="text-muted-foreground">{t.dex}</TableCell>
+                      <TableCell className="num text-right">{t.buys} / {t.sells}</TableCell>
+                      <TableCell className="num text-right">{usd(t.boughtUsd, 0)}</TableCell>
+                      <TableCell className="num text-right">{usd(t.soldUsd, 0)}</TableCell>
+                      <TableCell className="num text-right">{t.costUsd ? usd(t.costUsd) : "-"}</TableCell>
+                      <TableCell>
+                        {t.died == null ? <span className="text-muted-foreground">not checked</span>
+                          : t.died ? <Badge variant="danger" className="rounded-md"><Skull aria-hidden />dead ({t.deathCause})</Badge>
+                          : <Badge variant="success" className="rounded-md">alive</Badge>}
+                      </TableCell>
+                      <TableCell className="num text-right">{t.p7d == null ? "-" : pct(t.p7d * 100)}</TableCell>
+                      <TableCell className="num text-right">{t.p30d == null ? "-" : pct(t.p30d * 100)}</TableCell>
+                      <TableCell className="num text-right">{t.openValueUsd > 0.5 ? usd(t.openValueUsd, 0) : "-"}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </Panel>
 
           <Panel title="Method and caveats">
-            <ul className="list-disc space-y-1 pl-5 text-xs text-zinc-400">
-              {r.caveats.map((c) => <li key={c}>{c}</li>)}
-            </ul>
-            <p className="mt-2 text-xs text-zinc-500">Source: {r.source}. Model {r.modelVersion}.</p>
+            <Alert variant="warning">
+              <TriangleAlert aria-hidden />
+              <AlertTitle>Read before trusting the numbers</AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc space-y-1 pl-4 text-xs">{r.caveats.map((c) => <li key={c}>{c}</li>)}</ul>
+              </AlertDescription>
+            </Alert>
+            <MetaLine className="mt-2">Source: {r.source}. Model {r.modelVersion}.</MetaLine>
           </Panel>
         </>
       )}

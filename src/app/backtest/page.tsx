@@ -5,10 +5,11 @@ import { Panel } from "@/components/Attribution";
 import { EquityChart } from "@/components/Charts";
 import ReceiptButton from "@/components/ReceiptButton";
 
-const DEFAULTS = { minReserveUsd: 50000, entryAgeDays: 7, holdDays: 14, tpPct: 50, slPct: 20, survivalFilter: false, survivalThreshold: 0.8 };
+// Defaults = the representative setting of scripts/graveyard-story.ts (data/models/story-latest.json).
+const DEFAULTS = { minVolume24hUsd: 50000, entryAgeDays: 2, holdDays: 30, tpPct: 0, slPct: 0, survivalFilter: false, survivalThreshold: 0.9 };
 const list = (s: string) => s.split(",").map((x) => Number(x.trim())).filter((n) => Number.isFinite(n));
 
-interface TradeRow { name: string; entryT: number; exitT: number; returnPct: number; exitReason: string; poolDied: boolean }
+interface TradeRow { name: string; entryT: number; exitT: number; returnPct: number; exitReason: string; poolDied: boolean; poolDeadByEnd?: boolean }
 interface RunResp {
   result: BacktestResult;
   baseline?: BacktestResult;
@@ -35,7 +36,9 @@ function Col({ title, s }: { title: string; s: BacktestSummary }) {
     ["Max drawdown", `${s.maxDrawdownPct.toFixed(1)}%`],
     ["CVaR 95", `${s.cvar95Pct.toFixed(1)}%`],
     ["Win rate", `${s.winRatePct.toFixed(1)}%`],
-    ["% trades in dead pools", `${s.deadTradesPct.toFixed(1)}%`],
+    ["Trades in pools dead by end of data", `${(s.graveyardTradesPct ?? 0).toFixed(1)}%`],
+    ["Trades where the pool died before exit", `${s.deadTradesPct.toFixed(1)}%`],
+    ["Average trade", `${(s.avgTradeReturnPct ?? 0).toFixed(1)}%`],
     ["Trades", String(s.trades)],
   ];
   return (
@@ -94,7 +97,7 @@ export default function BacktestPage() {
       <h1 className="text-2xl font-bold">Graveyard Backtester</h1>
       <Panel title="Strategy parameters">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <label>Min reserve (USD){num("minReserveUsd")}</label>
+          <label>Min 24h volume at entry (USD){num("minVolume24hUsd")}</label>
           <label>Entry age (days){num("entryAgeDays")}</label>
           <label>Hold (days){num("holdDays")}</label>
           <label>Take profit (%, 0 = off){num("tpPct")}</label>
@@ -103,8 +106,11 @@ export default function BacktestPage() {
           <label>Min 7d survival (0-1){num("survivalThreshold")}</label>
         </div>
         <p className="mt-2 text-xs text-zinc-500">
-          With the survival filter on, the model is trained only on the first 60% of the data timeline and trades start after that
+          Each trade uses 10% of current equity; honest mode pays the pool fee and constant-product price impact on entry and exit.
+          With the survival filter on, the model is trained only on the first 70% of the data timeline and trades start after that
           split (no lookahead), so results cover a shorter window. A same-window unfiltered baseline is shown for comparison.
+          Fewer trades also means fewer costs: compare against a random filter of the same size before crediting the model
+          (scripts/graveyard-story.ts does).
         </p>
         <h3 className="mt-4 text-xs uppercase text-zinc-500">Parameter sweep (comma-separated, max 36 combinations)</h3>
         <div className="mt-1 grid grid-cols-3 gap-3">
@@ -135,7 +141,7 @@ export default function BacktestPage() {
           {res.baseline && (
             <p className="mt-2 text-xs text-zinc-400">
               Same window without the survival filter: honest {res.baseline.honest.totalReturnPct.toFixed(1)}% over {res.baseline.honest.trades} trades,
-              {" "}{res.baseline.honest.deadTradesPct.toFixed(1)}% in dead pools. With the filter: honest {res.result.honest.totalReturnPct.toFixed(1)}% over {res.result.honest.trades} trades.
+              {" "}{(res.baseline.honest.graveyardTradesPct ?? 0).toFixed(1)}% in pools dead by end of data. With the filter: honest {res.result.honest.totalReturnPct.toFixed(1)}% over {res.result.honest.trades} trades.
             </p>
           )}
           {res.split && <p className="mt-1 text-xs text-zinc-500">Model trained on data up to {day(res.split.splitT)} ({res.split.trainedOn} observations); trades start after it.</p>}
@@ -149,9 +155,9 @@ export default function BacktestPage() {
         <Panel title={`Honest trades (${res.trades.honest.shown.length} of ${res.trades.honest.total} shown)`}>
           <div className="max-h-72 overflow-auto">
             <table className="w-full text-xs">
-              <thead><tr className="text-left text-zinc-500"><th>Pool</th><th>Entry</th><th>Exit</th><th>Reason</th><th>Died</th><th className="text-right">Return %</th></tr></thead>
+              <thead><tr className="text-left text-zinc-500"><th>Pool</th><th>Entry</th><th>Exit</th><th>Reason</th><th>Died in trade</th><th>Dead by end</th><th className="text-right">Return %</th></tr></thead>
               <tbody>{[...res.trades.honest.shown].sort((a, b) => a.returnPct - b.returnPct).map((t, i) => (
-                <tr key={i} className="border-t border-zinc-800 font-mono"><td>{t.name}</td><td>{day(t.entryT)}</td><td>{day(t.exitT)}</td><td>{t.exitReason}</td><td>{t.poolDied ? "yes" : ""}</td><td className="text-right">{t.returnPct.toFixed(1)}</td></tr>
+                <tr key={i} className="border-t border-zinc-800 font-mono"><td>{t.name}</td><td>{day(t.entryT)}</td><td>{day(t.exitT)}</td><td>{t.exitReason}</td><td>{t.poolDied ? "yes" : ""}</td><td>{t.poolDeadByEnd ? "yes" : ""}</td><td className="text-right">{t.returnPct.toFixed(1)}</td></tr>
               ))}</tbody>
             </table>
           </div>

@@ -37,6 +37,9 @@ const list = (v: unknown): number[] =>
   Array.isArray(v) ? v.map(Number).filter((n) => Number.isFinite(n)) : [];
 
 interface UiParams {
+  /** Entry filter on trailing 24h volume at entry (lookahead-free). Default 50,000. */
+  minVolume24hUsd?: number;
+  /** Legacy entry filter on the snapshot-anchored TVL proxy (leaks the future; see docs/METHODOLOGY.md). Off unless given. */
   minReserveUsd?: number;
   entryAgeDays?: number;
   holdDays?: number;
@@ -46,19 +49,25 @@ interface UiParams {
   /** Minimum 7-day survival probability required at entry (maxP7d = 1 - threshold). */
   survivalThreshold?: number;
   positionUsd?: number;
+  /** Share of current equity per trade (default 0.1) when positionUsd is not given. */
+  positionFrac?: number;
   sweep?: { tpPct?: number[]; slPct?: number[]; holdDays?: number[] };
 }
 
 /** UI params -> core StrategyParams. tp/sl <= 0 disable that exit. */
 function toStrategy(u: UiParams): StrategyParams {
   const s: StrategyParams = {
-    entryAgeDays: u.entryAgeDays ?? 7,
-    minReserveUsd: u.minReserveUsd ?? 50_000,
-    holdDays: u.holdDays ?? 14,
+    entryAgeDays: u.entryAgeDays ?? 2,
+    holdDays: u.holdDays ?? 30,
   };
+  if (u.minReserveUsd !== undefined && u.minReserveUsd > 0) s.minReserveUsd = u.minReserveUsd;
+  if (u.minVolume24hUsd !== undefined) {
+    if (u.minVolume24hUsd > 0) s.minVolume24hUsd = u.minVolume24hUsd;
+  } else if (s.minReserveUsd === undefined) s.minVolume24hUsd = 50_000;
   if (u.tpPct !== undefined && u.tpPct > 0) s.takeProfitPct = u.tpPct;
   if (u.slPct !== undefined && u.slPct > 0) s.stopLossPct = u.slPct;
   if (u.positionUsd !== undefined && u.positionUsd > 0) s.positionUsd = u.positionUsd;
+  else if (u.positionFrac !== undefined && u.positionFrac > 0 && u.positionFrac <= 1) s.positionFrac = u.positionFrac;
   if (u.survivalFilter) {
     const thr = Math.min(1, Math.max(0, u.survivalThreshold ?? 0.8));
     s.maxP7d = Math.round((1 - thr) * 1e6) / 1e6;
@@ -82,6 +91,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
   }
   const ui: UiParams = {
+    minVolume24hUsd: num(body.minVolume24hUsd),
     minReserveUsd: num(body.minReserveUsd),
     entryAgeDays: num(body.entryAgeDays),
     holdDays: num(body.holdDays),
@@ -90,6 +100,7 @@ export async function POST(req: Request) {
     survivalFilter: body.survivalFilter === true,
     survivalThreshold: num(body.survivalThreshold),
     positionUsd: num(body.positionUsd),
+    positionFrac: num(body.positionFrac),
   };
   const sw = (body.sweep ?? null) as Record<string, unknown> | null;
 

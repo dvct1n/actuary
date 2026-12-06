@@ -15,6 +15,7 @@ const NAV = [
   ["/risk", "Risk Card"],
   ["/autopsy", "Wallet Autopsy"],
   ["/lp", "LP Lab"],
+  ["/hedge", "Hedge & RWA"],
   ["/receipts", "Receipts"],
 ] as const;
 

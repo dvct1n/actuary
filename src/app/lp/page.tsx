@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { Panel } from "@/components/Attribution";
 import ReceiptButton from "@/components/ReceiptButton";
 import type { LpResponse } from "@/lib/server/lp";
@@ -15,6 +16,12 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
       {sub && <div className="mt-1 text-xs text-zinc-500">{sub}</div>}
     </div>
   );
+}
+
+/** Volatile side of a pool name like "JUP / SOL" for the hedge link (first non-SOL/stable symbol, else the first). */
+function hedgeToken(name: string): string {
+  const parts = name.split("/").map((s) => s.trim().toUpperCase());
+  return parts.find((s) => !["SOL", "WSOL", "USDC", "USDT"].includes(s)) ?? parts[0] ?? "SOL";
 }
 
 export default function Page() {
@@ -82,6 +89,12 @@ export default function Page() {
             </div>
             <p className="mt-3 text-sm text-zinc-300">
               Break-even horizon: {h.breakEvenDays == null ? "never within 365 days" : `${h.breakEvenDays} days`} (fees outgrow expected IL and death loss).
+            </p>
+            <p className="mt-2 text-sm">
+              <Link className="underline text-emerald-400 hover:text-emerald-300" href={`/hedge?token=${encodeURIComponent(hedgeToken(r.pool.name))}&notional=${Math.round(r.inputs.positionUsd / 2)}&days=${r.inputs.days}&lpPositionUsd=${r.inputs.positionUsd}`}>
+                Hedge this LP&apos;s price exposure with perps
+              </Link>
+              <span className="text-xs text-zinc-500"> (about half the position, {usd(r.inputs.positionUsd / 2)}, is long the volatile token)</span>
             </p>
             <div className="mt-3">
               <ReceiptButton

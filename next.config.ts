@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
     "/api/survival": ["./data/snapshots/**", "./data/models/**"],
     "/api/backtest": ["./data/snapshots/**", "./data/models/**"],
     "/api/riskcard": ["./data/snapshots/**", "./data/models/**"],
+    "/api/actions/riskcard": ["./data/snapshots/**", "./data/models/**"],
+    "/api/og/riskcard": ["./data/snapshots/**", "./data/models/**"],
   },
   outputFileTracingExcludes: {
     "*": ["./data/cache/**", "./data/probe/**"],

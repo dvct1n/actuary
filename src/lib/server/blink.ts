@@ -1,0 +1,113 @@
+// Solana Actions / Blink support for the Risk Card (server only). Devnet only.
+import { PublicKey, Transaction } from "@solana/web3.js";
+import { createActionHeaders } from "@solana/actions";
+import { receiptHash } from "@/lib/core";
+import type { ReceiptPayload } from "@/lib/types";
+import { buildReceiptTx, memoText } from "@/lib/solana/receipt-client";
+import { getDataset, getModel } from "./dataset";
+import { buildLiveRiskCard, type RiskCardResponse } from "./riskcard";
+
+export const DEVNET_RPC = process.env.ACTIONS_DEVNET_RPC_URL || "https://api.devnet.solana.com";
+export const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+export const DEFAULT_SIZE_USD = 100;
+export const DEFAULT_BANKROLL_USD = 1000;
+
+/** Public base URL for absolute links in Action responses. */
+export function siteUrl(req?: Request): string {
+  const env = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (env) return env.replace(/\/+$/, "");
+  if (req) return new URL(req.url).origin;
+  return "http://localhost:3000";
+}
+
+/** CORS + X-Action-Version / X-Blockchain-Ids (devnet). Superset of ACTIONS_CORS_HEADERS. */
+export const blinkHeaders = createActionHeaders({ chainId: "devnet", actionVersion: "2.4" });
+
+export interface CardQuery {
+  pool: string;
+  sizeUsd: number;
+  bankrollUsd: number;
+}
+
+export function parseCardQuery(u: URL): CardQuery | { error: string } {
+  const pool = u.searchParams.get("pool")?.trim() ?? "";
+  if (!BASE58_RE.test(pool)) return { error: "Missing or invalid ?pool= (a Solana pool address or token mint)." };
+  const sizeUsd = Number(u.searchParams.get("sizeUsd") ?? DEFAULT_SIZE_USD);
+  const bankrollUsd = Number(u.searchParams.get("bankrollUsd") ?? DEFAULT_BANKROLL_USD);
+  if (!(sizeUsd > 0 && sizeUsd <= 1e9)) return { error: "sizeUsd must be > 0" };
+  if (!(bankrollUsd > 0 && bankrollUsd <= 1e12)) return { error: "bankrollUsd must be > 0" };
+  return { pool, sizeUsd, bankrollUsd };
+}
+
+const cache = new Map<string, { at: number; v: Promise<RiskCardResponse> }>();
+const TTL_MS = 60_000;
+
+/** Risk card with a 60s cache so GET + icon + POST of one Blink view share one set of CoinGecko calls. */
+export function getCard(q: CardQuery): Promise<RiskCardResponse> {
+  const key = `${q.pool}|${q.sizeUsd}|${q.bankrollUsd}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
+  const v = (async () => {
+    const [model, ds] = await Promise.all([getModel(), getDataset()]);
+    return buildLiveRiskCard(q.pool, q.sizeUsd, q.bankrollUsd, model, ds.dataVersion);
+  })();
+  cache.set(key, { at: Date.now(), v });
+  v.catch(() => cache.delete(key));
+  if (cache.size > 200) cache.delete(cache.keys().next().value as string);
+  return v;
+}
+
+/** Same payload shape the /risk page hands to the receipts page. createdAt is injected by the caller. */
+export function riskCardReceiptPayload(q: CardQuery, r: RiskCardResponse, createdAt: number): ReceiptPayload {
+  return {
+    kind: "riskcard",
+    params: {
+      pool: q.pool,
+      sizeUsd: r.sizeUsd,
+      bankrollUsd: r.bankrollUsd,
+      resolvedPool: r.card.pool.address,
+      baseToken: r.baseToken.address,
+      assumptions: r.assumptions,
+      thresholds: r.thresholds,
+    },
+    dataVersion: r.card.dataVersion,
+    modelVersion: r.card.modelVersion,
+    result: { card: r.card, kelly: r.kelly },
+    createdAt,
+  };
+}
+
+/** Latest devnet blockhash via plain JSON-RPC over global fetch (honors the proxy env; no web3.js socket stack). */
+export async function devnetBlockhash(): Promise<{ blockhash: string; lastValidBlockHeight: number }> {
+  const res = await fetch(DEVNET_RPC, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestBlockhash", params: [{ commitment: "finalized" }] }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`devnet RPC HTTP ${res.status}`);
+  const j = (await res.json()) as { result?: { value?: { blockhash: string; lastValidBlockHeight: number } }; error?: { message: string } };
+  const v = j.result?.value;
+  if (!v) throw new Error(`devnet RPC error: ${j.error?.message ?? "no blockhash"}`);
+  return v;
+}
+
+export interface ReceiptTx {
+  tx: Transaction;
+  memo: string;
+  hash: string;
+  payload: ReceiptPayload;
+}
+
+export async function buildReceiptTransaction(q: CardQuery, r: RiskCardResponse, payer: PublicKey): Promise<ReceiptTx> {
+  const payload = riskCardReceiptPayload(q, r, Math.floor(Date.now() / 1000));
+  const hash = receiptHash(payload);
+  const tx = buildReceiptTx(payer, "riskcard", hash);
+  const bh = await devnetBlockhash();
+  tx.feePayer = payer;
+  tx.recentBlockhash = bh.blockhash;
+  tx.lastValidBlockHeight = bh.lastValidBlockHeight;
+  return { tx, memo: memoText("riskcard", hash), hash, payload };
+}
+
+export const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;

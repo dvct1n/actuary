@@ -38,6 +38,9 @@ export default function RiskPage() {
   const [mode, setMode] = useState<"paper" | "real">("paper");
   const [trades, setTrades] = useState<PaperTrade[]>([]);
   useEffect(() => { try { setTrades(JSON.parse(localStorage.getItem(KEY) ?? "[]")); } catch {} }, []);
+  // /risk?pool=<address> (from a Blink "Open full risk card" link) prefills the input.
+  useEffect(() => { const p = new URLSearchParams(window.location.search).get("pool"); if (p) setInput(p); }, []);
+  const [blinkMsg, setBlinkMsg] = useState<string | null>(null);
 
   async function analyze() {
     setMsg(null); setCard(null); setQuote(null); setOverride(false);
@@ -83,6 +86,14 @@ export default function RiskPage() {
   }
   void connection;
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+  async function copyBlink(kind: "dial" | "raw") {
+    if (!card) return;
+    const actionUrl = `${siteUrl}/api/actions/riskcard?pool=${encodeURIComponent(card.card.pool.address)}&sizeUsd=${card.sizeUsd}&bankrollUsd=${card.bankrollUsd}`;
+    const text = kind === "raw" ? actionUrl : `https://dial.to/?action=solana-action:${encodeURIComponent(actionUrl)}`;
+    try { await navigator.clipboard.writeText(text); setBlinkMsg(`Copied: ${text}`); } catch { setBlinkMsg(`Copy failed; here it is: ${text}`); }
+  }
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Risk Card</h1>
@@ -116,6 +127,18 @@ export default function RiskPage() {
               modelVersion: card.card.modelVersion,
               result: { card: card.card, kelly: card.kelly },
             })} />
+          </div>
+          <div className="mt-4 rounded border border-zinc-800 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs uppercase text-zinc-500">Solana Blink</span>
+              <button className="btn-alt" onClick={() => copyBlink("dial")}>Share as Blink (dial.to link)</button>
+              <button className="btn-alt" onClick={() => copyBlink("raw")}>Copy raw action URL</button>
+            </div>
+            {blinkMsg && <p className="mt-2 break-all font-mono text-xs text-zinc-300">{blinkMsg}</p>}
+            <p className="mt-2 text-xs text-zinc-500">
+              The Blink shows this card (death probabilities, slippage, verdict) and builds a devnet Memo receipt for the wallet to sign. Base URL: <span className="font-mono">{siteUrl}</span> (set NEXT_PUBLIC_SITE_URL).
+              Blinks only render inline on X for domains registered with the Blinks directory and served over HTTPS; dial.to works for testing, and a localhost URL only works from a browser on this machine.
+            </p>
           </div>
           {quote && (
             <div className="mt-4 rounded border border-zinc-800 p-3 font-mono text-xs text-zinc-300">

@@ -1,5 +1,7 @@
 # Actuary: life tables for Solana pools
 
+**Live demo:** https://actuary-six.vercel.app (Solana devnet for receipts; data from CoinGecko)
+
 Insurers price death with **life tables**: out of a cohort born together, how many are still alive at each age?
 Actuary does the same for Solana liquidity pools. A pool "dies" when it goes silent, or its price falls more than 95% and
 never recovers. From CoinGecko onchain data (3,160 Solana pools with full daily history) we estimate survival curves and a

@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "../../types";
-import { expandGrid, runBacktest, sweepBacktest, timeSplit, type StrategyParams } from "../backtest";
+import {
+  BACKTEST_VERSION,
+  HONEST_VARIANT,
+  NAIVE_VARIANT,
+  expandGrid,
+  preparePools,
+  runBacktest,
+  runVariant,
+  sweepBacktest,
+  timeSplit,
+  type StrategyParams,
+} from "../backtest";
 import { swapCost } from "../cost";
 import { trainSurvivalModel, buildTrainingSet } from "../survival";
 import { generateSyntheticPools } from "../synthetic";
-import { DAY, type PoolWithHistory } from "../util";
+import { DAY, MAX_DAILY_TURNOVER, liquidityEstimate, reserveAt, trailingVolumeUsd, type PoolWithHistory } from "../util";
 
 const T0 = 1_700_006_400;
 const series = (closes: number[]): Candle[] => closes.map((c, i) => ({ t: T0 + i * DAY, o: c, h: c, l: c, c, v: 1000 }));
@@ -133,5 +144,91 @@ describe("backtest - synthetic universe with deaths", () => {
       [14, 50_000],
     ]);
     for (const r of results) expect(r.honest.totalReturnPct).toBeLessThanOrEqual(r.naive.totalReturnPct);
+  });
+});
+
+describe("backtest v2 methodology (bt2)", () => {
+  const params: StrategyParams = { entryAgeDays: 1, holdDays: 3, initialCapitalUsd: 10_000 };
+
+  it("liquidity estimate: sqrt proxy floored at trailing volume / MAX_DAILY_TURNOVER; a reserve history wins", () => {
+    // Pumped 100x after day 1: proxy at day 1 = 1e6 * sqrt(1/100) = $100k... make it tiny instead: $10k snapshot -> $1k.
+    const p = pool("PUMP", [1, 1, 100], 10_000);
+    p.candles[1].v = 50_000; // $50k traded in the 24h up to day 1
+    const t = T0 + DAY;
+    expect(reserveAt(p, t)).toBeCloseTo(1_000, 9);
+    expect(trailingVolumeUsd(p, t)).toBe(50_000);
+    expect(liquidityEstimate(p, t)).toBeCloseTo(50_000 / MAX_DAILY_TURNOVER, 9);
+    // floor never lowers the proxy
+    expect(liquidityEstimate(p, T0 + 2 * DAY)).toBeCloseTo(10_000, 9);
+    const withHist = { ...p, reserveHistory: [{ t: T0, reserveUsd: 777 }] };
+    expect(liquidityEstimate(withHist, t)).toBe(777);
+  });
+
+  it("volume entry filter only uses volume known at entry (no lookahead)", () => {
+    const late = pool("LATE", [1, 1, 1, 1, 1], 1e6);
+    for (const c of late.candles) c.v = 100;
+    late.candles[3].v = 1e7; // huge volume AFTER the day-1 entry
+    expect(runBacktest([late], { ...params, minVolume24hUsd: 10_000 }).honest.trades).toBe(0);
+    late.candles[1].v = 20_000; // volume of the day that closes at the entry time
+    expect(runBacktest([late], { ...params, minVolume24hUsd: 10_000 }).honest.trades).toBe(1);
+  });
+
+  it("default sizing is 10% of marked-to-market equity, so a loss shrinks the next position", () => {
+    // A: entry day 1 at 1, falls to 0.5 by day 4 (exit). B: created 4 days later, enters after A's exit.
+    const a = pool("A", [1, 1, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 1e12);
+    const b = pool("B", [1, 1, 1, 1, 1], 1e12);
+    b.createdAt = T0 + 4 * DAY;
+    b.candles = b.candles.map((c, i) => ({ ...c, t: T0 + (4 + i) * DAY }));
+    const r = runBacktest([a, b], params);
+    const [ta, tb] = r.trades.naive;
+    expect(ta.entryUsd).toBeCloseTo(1_000, 9);
+    expect(ta.exitUsd).toBeCloseTo(500, 9);
+    expect(tb.entryT).toBeGreaterThanOrEqual(ta.exitT);
+    expect(tb.entryUsd).toBeCloseTo(0.1 * 9_500, 9);
+    expect(r.params.positionFrac).toBe(0.1);
+    expect(r.params.backtestVersion).toBe(BACKTEST_VERSION);
+    // fixed sizing is still available
+    expect(runBacktest([a, b], { ...params, positionUsd: 1_000 }).trades.naive[1].entryUsd).toBe(1_000);
+  });
+
+  it("graveyard share counts pools dead by end of data even when they died after the exit", () => {
+    // Entered day 1, exits day 4 at the horizon; crashes for good on day 7.
+    const later = pool("LATER", [1, 1, 1, 1, 1, 1, 1, 0.001, 0.001, 0.001], 1_000);
+    const r = runBacktest([later], { ...params, positionUsd: 1_000 });
+    expect(r.naive.trades).toBe(0);
+    expect(r.honest.trades).toBe(1);
+    expect(r.trades.honest[0].exitReason).toBe("time");
+    expect(r.honest.deadTradesPct).toBe(0);
+    expect(r.honest.graveyardTradesPct).toBe(100);
+  });
+
+  it("naive and honest share entry signals; the difference is only universe, costs and death exits", () => {
+    const { pools, endT } = generateSyntheticPools({ n: 200, seed: 11, days: 120 });
+    const p: StrategyParams = { entryAgeDays: 2, minVolume24hUsd: 0, holdDays: 10, takeProfitPct: 80, stopLossPct: 40 };
+    const pre = preparePools(pools, { endT });
+    const n = runVariant(pools, p, { endT }, NAIVE_VARIANT, pre).candidates;
+    const h = runVariant(pools, p, { endT }, HONEST_VARIANT, pre).candidates;
+    const g = runVariant(pools, p, { endT }, { universe: "all", costs: false, deathExits: false }, pre).candidates;
+    const hb = new Map(h.map((x) => [x.address, x]));
+    expect(n.length).toBeGreaterThan(5);
+    for (const t of n) {
+      const x = hb.get(t.address)!;
+      expect([x.entryT, x.entryPrice, x.exitT, x.exitPrice]).toEqual([t.entryT, t.entryPrice, t.exitT, t.exitPrice]);
+    }
+    expect(g.map((x) => x.address)).toEqual(h.map((x) => x.address)); // same signals with or without costs/death
+    for (const x of h) if (!n.some((t) => t.address === x.address)) expect(x.poolDeadByEnd).toBe(true);
+    // preparePools only caches; results are identical without it
+    expect(runVariant(pools, p, { endT }, HONEST_VARIANT).summary).toEqual(runVariant(pools, p, { endT }, HONEST_VARIANT, pre).summary);
+  });
+
+  it("final equity equals start capital plus the sum of trade P&L", () => {
+    const { pools, endT } = generateSyntheticPools({ n: 150, seed: 3, days: 120 });
+    const r = runBacktest(pools, { entryAgeDays: 2, minVolume24hUsd: 0, holdDays: 14, stopLossPct: 30 }, { endT });
+    for (const m of ["naive", "honest"] as const) {
+      const s = r[m];
+      const pnl = r.trades[m].reduce((a, t) => a + t.exitUsd - t.entryUsd, 0);
+      expect(s.equity[s.equity.length - 1].v).toBeCloseTo(10_000 + pnl, 6);
+      expect(s.totalReturnPct).toBeCloseTo((pnl / 10_000) * 100, 6);
+    }
   });
 });

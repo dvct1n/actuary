@@ -141,3 +141,34 @@ export function poolStartT(pool: PoolRecord): UnixSec {
   if (Number.isFinite(pool.createdAt) && pool.createdAt > 0) return Math.min(pool.createdAt, first);
   return first;
 }
+
+/** Sum of candle volume (USD) with t - days*DAY < candle.t <= t. Uses only data known at t. */
+export function trailingVolumeUsd(pool: PoolRecord, t: UnixSec, days = 1): number {
+  let v = 0;
+  for (const c of pool.candles) if (c.t <= t && c.t > t - days * DAY && Number.isFinite(c.v) && c.v > 0) v += c.v;
+  return v;
+}
+
+/**
+ * Upper bound on daily turnover (24h volume / TVL) used to floor the liquidity proxy.
+ * Calibrated on the 2026-12-06 CoinGecko snapshot cross-section (295 Solana pools with TVL > $1k and
+ * 24h volume > $100): turnover p50 0.06, p90 0.58, p95 1.9, p99 6.2. 5 sits between p95 and p99, so the
+ * floor binds only when the sqrt-price proxy is implausibly small for the volume that actually traded.
+ * It is one global constant (no per-pool future information).
+ */
+export const MAX_DAILY_TURNOVER = 5;
+
+/**
+ * Liquidity (USD TVL) used for execution costs at time t.
+ * - With a reserve history: that history (reserveAt).
+ * - Otherwise the sqrt-price proxy (reserveAt), floored at trailing-24h volume / MAX_DAILY_TURNOVER.
+ *   The proxy assumes constant k anchored at the snapshot reserve. For a pool that later pumped it gives a
+ *   tiny historical TVL (exact only if no liquidity was ever added); the floor stops that from producing
+ *   absurd slippage on a pool that demonstrably traded large volume. The floor only ever RAISES the
+ *   estimate, i.e. it can only make honest-mode costs smaller (it never inflates the graveyard effect).
+ */
+export function liquidityEstimate(pool: PoolWithHistory, t: UnixSec): number {
+  const r = reserveAt(pool, t);
+  if (pool.reserveHistory && pool.reserveHistory.length > 0) return r;
+  return Math.max(r, trailingVolumeUsd(pool, t, 1) / MAX_DAILY_TURNOVER);
+}

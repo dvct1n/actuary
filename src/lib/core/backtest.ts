@@ -1,5 +1,6 @@
 // Event-driven backtester contrasting the usual survivorship-biased backtest ("naive")
 // with one that includes the graveyard and realistic AMM costs ("honest").
+// Methodology and its known limits: docs/METHODOLOGY.md.
 import type { BacktestResult, BacktestSummary, Candle, PoolRecord, UnixSec } from "../types";
 import { DEFAULT_FEE_PCT, swapCost } from "./cost";
 import { poolDeath, type DeathConfig, type DeathResult } from "./death";
@@ -7,24 +8,57 @@ import { computeFeatures } from "./features";
 import { dataVersion } from "./receipt";
 import { historicalVarCvar, maxDrawdown } from "./risk";
 import { buildTrainingSet, predictDeath, trainSurvivalModel, truncatePoolsAt, type SurvivalModel } from "./survival";
-import { DAY, lastIndexAtOrBefore, poolStartT, reserveAt, toDailyBars, type PoolWithHistory } from "./util";
+import {
+  DAY,
+  lastIndexAtOrBefore,
+  liquidityEstimate,
+  poolStartT,
+  reserveAt,
+  toDailyBars,
+  trailingVolumeUsd,
+  type PoolWithHistory,
+} from "./util";
+
+/**
+ * Version of the backtest methodology. Recorded in every result's params (and so in receipts).
+ * bt2: lookahead-free volume entry filter, liquidity proxy floored by volume, fraction-of-equity sizing,
+ *      graveyard share reported. (bt1 = the original engine: snapshot-anchored reserve filter, fixed $ sizing.)
+ */
+export const BACKTEST_VERSION = "bt2";
+
+/** Default share of current (marked-to-market) equity put into each new position. */
+export const DEFAULT_POSITION_FRAC = 0.1;
 
 export interface StrategyParams {
   /** Buy at the first daily bar where pool age >= entryAgeDays (and < entryAgeDays + entryWindowDays). */
   entryAgeDays: number;
-  /** Only buy if pool TVL at entry >= this (USD). */
-  minReserveUsd: number;
+  /**
+   * Only buy if the pool traded at least this much (USD) in the 24h before entry. Lookahead-free:
+   * computed from candles at or before the entry time.
+   */
+  minVolume24hUsd?: number;
+  /**
+   * Only buy if the estimated TVL at entry >= this (USD). CAUTION: without a reserve history the estimate
+   * is the sqrt-price proxy anchored at the END-of-data reserve, so the filter leaks the future (pools
+   * whose LP was later pulled look illiquid at entry and are silently dropped). Prefer minVolume24hUsd.
+   */
+  minReserveUsd?: number;
   /** Max holding period, days. */
   holdDays: number;
-  /** Exit when close >= entry * (1 + TP/100). Omit to disable. */
+  /** Take-profit limit at entry * (1 + TP/100), filled intrabar at that price (or a gapped-up open). */
   takeProfitPct?: number;
-  /** Exit when close <= entry * (1 - SL/100). Omit to disable. */
+  /** Stop at entry * (1 - SL/100), filled intrabar at that price (or a gapped-down open). */
   stopLossPct?: number;
   /** Skip the trade if the survival model's p7d at entry exceeds this. Requires opts.model. */
   maxP7d?: number;
-  /** USD per trade (default 1,000). */
+  /**
+   * Fixed USD per trade. If omitted, each trade is positionFrac of current marked-to-market equity.
+   * Fixed sizing on a shrinking account silently raises leverage, so fractional sizing is the default.
+   */
   positionUsd?: number;
-  /** Starting cash (default 10,000). A trade is skipped if cash < positionUsd. */
+  /** Share of current equity per trade when positionUsd is not set (default 0.1). */
+  positionFrac?: number;
+  /** Starting cash (default 10,000). A trade is skipped if cash < its size. */
   initialCapitalUsd?: number;
   /** Entry tolerance in days (default 1): no bar in [A, A+w) days of age -> no trade. */
   entryWindowDays?: number;
@@ -40,6 +74,11 @@ export interface BacktestOptions {
   deathConfig?: Partial<DeathConfig>;
   /** Escape hatch for demos: allow a model trained on data after startT. Default false (throws). */
   allowLookahead?: boolean;
+  /**
+   * Liquidity used for execution costs: "estimate" (default; util.liquidityEstimate, proxy floored by
+   * trailing volume) or "sqrtProxy" (raw util.reserveAt, the bt1 behaviour; kept for diagnostics).
+   */
+  costLiquidity?: "estimate" | "sqrtProxy";
 }
 
 export type ExitReason = "tp" | "sl" | "time" | "death" | "endOfData";
@@ -53,16 +92,23 @@ export interface Trade {
   exitPrice: number;
   /** Cash paid. */
   entryUsd: number;
-  /** Mid-price value of the tokens received at entry (entryUsd minus entry costs; = entryUsd in naive mode). */
+  /** Mid-price value of the tokens received at entry (entryUsd minus entry costs; = entryUsd without costs). */
   entryValueUsd: number;
-  /** Cash received at exit (after exit slippage in honest mode). */
+  /** Cash received at exit (after exit fee + impact when costs apply). */
   exitUsd: number;
   returnPct: number;
   entryCostPct: number;
   exitCostPct: number;
+  /** Liquidity (USD TVL) assumed for the entry / exit swaps. */
+  entryLiqUsd: number;
+  exitLiqUsd: number;
+  /** Trailing 24h volume at entry (USD). */
+  entryVolume24hUsd: number;
   exitReason: ExitReason;
   /** The pool died at or before exitT ("stuck in a dead pool"). */
   poolDied: boolean;
+  /** The pool is dead by the end of the data (it is in the graveyard), whenever it died. */
+  poolDeadByEnd: boolean;
   p7d?: number;
 }
 
@@ -70,9 +116,23 @@ export interface BacktestRun extends BacktestResult {
   trades: { naive: Trade[]; honest: Trade[] };
 }
 
-type Mode = "naive" | "honest";
+/**
+ * One way of running the strategy. The naive and honest backtests differ ONLY in these three switches;
+ * entry signals, exit rules and the portfolio are identical.
+ */
+export interface Variant {
+  /** "survivors": only pools alive at the end of data (survivorship bias); "all": graveyard included. */
+  universe: "survivors" | "all";
+  /** Pay pool fee + constant-product price impact at entry and exit. */
+  costs: boolean;
+  /** Force an exit when the pool dies (at the death-day close / last traded price). */
+  deathExits: boolean;
+}
 
-interface PoolCtx {
+export const NAIVE_VARIANT: Variant = { universe: "survivors", costs: false, deathExits: false };
+export const HONEST_VARIANT: Variant = { universe: "all", costs: true, deathExits: true };
+
+export interface PoolCtx {
   pool: PoolWithHistory;
   bars: Candle[];
   death: DeathResult;
@@ -80,7 +140,25 @@ interface PoolCtx {
   fee: number;
 }
 
-function simulateTrade(ctx: PoolCtx, p: StrategyParams, mode: Mode, opts: BacktestOptions, startT: UnixSec, endT: UnixSec): Trade | null {
+/** A trade's price path (independent of its size). */
+export interface TradePath {
+  address: string;
+  name: string;
+  entryT: UnixSec;
+  exitT: UnixSec;
+  entryPrice: number;
+  exitPrice: number;
+  exitReason: ExitReason;
+  entryLiqUsd: number;
+  exitLiqUsd: number;
+  entryVolume24hUsd: number;
+  feePct: number;
+  poolDied: boolean;
+  poolDeadByEnd: boolean;
+  p7d?: number;
+}
+
+function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOptions, startT: UnixSec, endT: UnixSec): TradePath | null {
   const { pool, bars, death, start } = ctx;
   const A = p.entryAgeDays;
   const w = p.entryWindowDays ?? 1;
@@ -89,21 +167,17 @@ function simulateTrade(ctx: PoolCtx, p: StrategyParams, mode: Mode, opts: Backte
   const entryBar = bars[ei];
   if (entryBar.t - start >= (A + w) * DAY) return null;
   if (entryBar.t < startT || entryBar.t > endT) return null;
-  const entryReserve = reserveAt(pool, entryBar.t);
-  if (entryReserve < p.minReserveUsd) return null;
+  const vol24 = trailingVolumeUsd(pool, entryBar.t, 1);
+  if (p.minVolume24hUsd !== undefined && vol24 < p.minVolume24hUsd) return null;
+  if (p.minReserveUsd !== undefined && reserveAt(pool, entryBar.t) < p.minReserveUsd) return null;
   let p7d: number | undefined;
   if (p.maxP7d !== undefined && opts.model) {
     p7d = predictDeath(opts.model, computeFeatures(pool, entryBar.t)).p7d;
     if (p7d > p.maxP7d) return null;
   }
-  const positionUsd = p.positionUsd ?? 1_000;
   const entryPrice = entryBar.c;
-  const honest = mode === "honest";
-  const entry = honest ? swapCost(positionUsd, entryReserve, ctx.fee) : null;
-  const entryValueUsd = entry ? entry.receivedUsd : positionUsd;
-
   const horizonT = entryBar.t + p.holdDays * DAY;
-  const deathT = honest ? death.deathT : null;
+  const deathT = v.deathExits ? death.deathT : null;
   let exitBar: Candle | null = null;
   let reason: ExitReason | null = null;
   let lastSeen = entryBar;
@@ -111,6 +185,8 @@ function simulateTrade(ctx: PoolCtx, p: StrategyParams, mode: Mode, opts: Backte
   for (let j = ei + 1; j < bars.length && bars[j].t <= horizonT; j++) {
     const b = bars[j];
     lastSeen = b;
+    // Death is checked before the stop: a rug happens in one block, so a resting stop does not fill at
+    // its level on the death day; the position is marked at the death-day close instead.
     if (deathT !== null && b.t >= deathT) {
       exitBar = b;
       reason = "death";
@@ -154,15 +230,7 @@ function simulateTrade(ctx: PoolCtx, p: StrategyParams, mode: Mode, opts: Backte
     exitT = lastSeen.t;
     exitPrice = lastSeen.c;
   }
-  const valueAtMid = entryValueUsd * (exitPrice / entryPrice);
-  let exitUsd = valueAtMid;
-  let exitCostPct = 0;
-  if (honest) {
-    const exitReserve = reserveAt(pool, exitT);
-    const c = swapCost(valueAtMid, exitReserve, ctx.fee);
-    exitUsd = c.receivedUsd;
-    exitCostPct = c.slippagePct;
-  }
+  const liq = opts.costLiquidity === "sqrtProxy" ? reserveAt : liquidityEstimate;
   return {
     address: pool.address,
     name: pool.name,
@@ -170,15 +238,34 @@ function simulateTrade(ctx: PoolCtx, p: StrategyParams, mode: Mode, opts: Backte
     exitT,
     entryPrice,
     exitPrice,
-    entryUsd: positionUsd,
+    exitReason: reason,
+    entryLiqUsd: liq(pool, entryBar.t),
+    exitLiqUsd: liq(pool, exitT),
+    entryVolume24hUsd: vol24,
+    feePct: ctx.fee,
+    poolDied: death.deathT !== null && death.deathT <= exitT,
+    poolDeadByEnd: death.died,
+    p7d,
+  };
+}
+
+/** Economics of a path at a given size. Pure; costs only when `costs` is true. */
+export function costTrade(path: TradePath, sizeUsd: number, costs: boolean): Trade {
+  const entry = costs ? swapCost(sizeUsd, path.entryLiqUsd, path.feePct) : null;
+  const entryValueUsd = entry ? entry.receivedUsd : sizeUsd;
+  const valueAtMid = entryValueUsd * (path.exitPrice / path.entryPrice);
+  const exit = costs ? swapCost(valueAtMid, path.exitLiqUsd, path.feePct) : null;
+  const exitUsd = exit ? exit.receivedUsd : valueAtMid;
+  const { feePct: _f, ...rest } = path;
+  void _f;
+  return {
+    ...rest,
+    entryUsd: sizeUsd,
     entryValueUsd,
     exitUsd,
-    returnPct: (exitUsd / positionUsd - 1) * 100,
+    returnPct: sizeUsd > 0 ? (exitUsd / sizeUsd - 1) * 100 : 0,
     entryCostPct: entry ? entry.slippagePct : 0,
-    exitCostPct,
-    exitReason: reason,
-    poolDied: death.deathT !== null && death.deathT <= exitT,
-    p7d,
+    exitCostPct: exit ? exit.slippagePct : 0,
   };
 }
 
@@ -187,23 +274,42 @@ interface PortfolioOut {
   summary: BacktestSummary;
 }
 
-/** Cash-constrained portfolio: process entries chronologically, release cash at exits. */
-function runPortfolio(cands: Trade[], ctxByAddr: Map<string, PoolCtx>, p: StrategyParams): PortfolioOut {
+function markPx(ctx: PoolCtx | undefined, t: UnixSec, fallback: number): number {
+  if (!ctx) return fallback;
+  const i = lastIndexAtOrBefore(ctx.bars, t);
+  return i >= 0 ? ctx.bars[i].c : fallback;
+}
+
+/**
+ * Cash-constrained portfolio: process entries chronologically, release cash at exits.
+ * Size = positionUsd if set, else positionFrac * equity (cash + open positions marked at the latest close).
+ * A trade is skipped when cash < size (so at most ~1/positionFrac positions are open at once).
+ */
+function runPortfolio(paths: TradePath[], ctxByAddr: Map<string, PoolCtx>, p: StrategyParams, costs: boolean): PortfolioOut {
   const initial = p.initialCapitalUsd ?? 10_000;
-  const sorted = [...cands].sort((a, b) => a.entryT - b.entryT || (a.address < b.address ? -1 : a.address > b.address ? 1 : 0));
+  const frac = p.positionFrac ?? DEFAULT_POSITION_FRAC;
+  const sorted = [...paths].sort((a, b) => a.entryT - b.entryT || (a.address < b.address ? -1 : a.address > b.address ? 1 : 0));
   let cash = initial;
   const open: Trade[] = [];
   const taken: Trade[] = [];
-  for (const tr of sorted) {
+  for (const path of sorted) {
     // Release positions that exited at or before this entry.
     for (let k = open.length - 1; k >= 0; k--) {
-      if (open[k].exitT <= tr.entryT) {
+      if (open[k].exitT <= path.entryT) {
         cash += open[k].exitUsd;
         open.splice(k, 1);
       }
     }
-    if (cash + 1e-9 < tr.entryUsd) continue;
-    cash -= tr.entryUsd;
+    let size: number;
+    if (p.positionUsd !== undefined) size = p.positionUsd;
+    else {
+      let equity = cash;
+      for (const o of open) equity += o.entryValueUsd * (markPx(ctxByAddr.get(o.address), path.entryT, o.entryPrice) / o.entryPrice);
+      size = frac * equity;
+    }
+    if (!(size > 0) || cash + 1e-9 < size) continue;
+    const tr = costTrade(path, size, costs);
+    cash -= size;
     open.push(tr);
     taken.push(tr);
   }
@@ -225,12 +331,7 @@ function runPortfolio(cands: Trade[], ctxByAddr: Map<string, PoolCtx>, p: Strate
         if (tr.entryT > t) continue;
         v -= tr.entryUsd;
         if (tr.exitT <= t) v += tr.exitUsd;
-        else {
-          const ctx = ctxByAddr.get(tr.address)!;
-          const i = lastIndexAtOrBefore(ctx.bars, t);
-          const px = i >= 0 ? ctx.bars[i].c : tr.entryPrice;
-          v += tr.entryValueUsd * (px / tr.entryPrice); // marked to the latest (possibly crashed) close
-        }
+        else v += tr.entryValueUsd * (markPx(ctxByAddr.get(tr.address), t, tr.entryPrice) / tr.entryPrice); // marked to the latest (possibly crashed) close
       }
       equity.push({ t, v });
     }
@@ -238,14 +339,17 @@ function runPortfolio(cands: Trade[], ctxByAddr: Map<string, PoolCtx>, p: Strate
   const finalV = equity[equity.length - 1].v;
   const spanDays = (equity[equity.length - 1].t - equity[0].t) / DAY;
   const rets = taken.map((t) => t.returnPct / 100);
+  const n = taken.length;
   const summary: BacktestSummary = {
-    trades: taken.length,
+    trades: n,
     totalReturnPct: (finalV / initial - 1) * 100,
     cagrPct: spanDays >= 90 && finalV > 0 ? (Math.pow(finalV / initial, 365 / spanDays) - 1) * 100 : undefined,
     maxDrawdownPct: maxDrawdown(equity.map((e) => e.v)).maxDrawdownPct,
-    cvar95Pct: taken.length ? historicalVarCvar(rets, 0.95).cvar * 100 : 0,
-    winRatePct: taken.length ? (taken.filter((t) => t.exitUsd > t.entryUsd).length / taken.length) * 100 : 0,
-    deadTradesPct: taken.length ? (taken.filter((t) => t.poolDied).length / taken.length) * 100 : 0,
+    cvar95Pct: n ? historicalVarCvar(rets, 0.95).cvar * 100 : 0,
+    winRatePct: n ? (taken.filter((t) => t.exitUsd > t.entryUsd).length / n) * 100 : 0,
+    deadTradesPct: n ? (taken.filter((t) => t.poolDied).length / n) * 100 : 0,
+    graveyardTradesPct: n ? (taken.filter((t) => t.poolDeadByEnd).length / n) * 100 : 0,
+    avgTradeReturnPct: n ? (rets.reduce((a, b) => a + b, 0) / n) * 100 : 0,
     equity,
   };
   if (summary.cagrPct === undefined) delete summary.cagrPct;
@@ -254,15 +358,19 @@ function runPortfolio(cands: Trade[], ctxByAddr: Map<string, PoolCtx>, p: Strate
 
 function paramsRecord(p: StrategyParams, opts: BacktestOptions, startT: UnixSec, endT: UnixSec): Record<string, number | string | boolean> {
   const out: Record<string, number | string | boolean> = {
+    backtestVersion: BACKTEST_VERSION,
     entryAgeDays: p.entryAgeDays,
-    minReserveUsd: p.minReserveUsd,
     holdDays: p.holdDays,
-    positionUsd: p.positionUsd ?? 1_000,
     initialCapitalUsd: p.initialCapitalUsd ?? 10_000,
     entryWindowDays: p.entryWindowDays ?? 1,
+    costLiquidity: opts.costLiquidity ?? "estimate",
     startT,
     endT,
   };
+  if (p.positionUsd !== undefined) out.positionUsd = p.positionUsd;
+  else out.positionFrac = p.positionFrac ?? DEFAULT_POSITION_FRAC;
+  if (p.minVolume24hUsd !== undefined) out.minVolume24hUsd = p.minVolume24hUsd;
+  if (p.minReserveUsd !== undefined) out.minReserveUsd = p.minReserveUsd;
   if (p.takeProfitPct !== undefined) out.takeProfitPct = p.takeProfitPct;
   if (p.stopLossPct !== undefined) out.stopLossPct = p.stopLossPct;
   if (p.maxP7d !== undefined) out.maxP7d = p.maxP7d;
@@ -270,28 +378,30 @@ function paramsRecord(p: StrategyParams, opts: BacktestOptions, startT: UnixSec,
   return out;
 }
 
+interface Prepared {
+  ctxs: PoolCtx[];
+  byAddr: Map<string, PoolCtx>;
+  startT: UnixSec;
+  endT: UnixSec;
+}
+
 /**
- * Run the strategy in both modes.
- * - naive: only pools that are alive at the end of data (survivorship bias), no fees, no slippage.
- * - honest: every pool (graveyard included); entry and exit pay fee + constant-product impact
- *   against the pool's TVL at that time; a pool that dies forces an exit at its crashed close,
- *   sold into its (tiny) remaining liquidity.
- * Trade signals use daily closes; TP/SL are checked on closes (no intraday fills).
+ * Per-pool data a backtest needs (daily bars, death as of endT). Depends only on (pools, endT, deathConfig),
+ * so a sweep can build it once and pass it to runVariant. Treat the pools as immutable while it is in use.
  */
-export function runBacktest(pools: PoolWithHistory[], params: StrategyParams, opts: BacktestOptions = {}): BacktestRun {
-  if (params.maxP7d !== undefined && !opts.model) throw new Error("maxP7d filter requires opts.model");
+export interface PreparedPools {
+  readonly endT: UnixSec;
+  readonly ctxs: readonly PoolCtx[];
+}
+
+function resolveEndT(pools: PoolWithHistory[], opts: BacktestOptions): UnixSec {
   let endT = opts.endT ?? Number.NEGATIVE_INFINITY;
   if (opts.endT === undefined) for (const p of pools) for (const c of p.candles) if (c.t > endT) endT = c.t;
-  if (!Number.isFinite(endT)) endT = 0;
-  let startT = opts.startT ?? Number.NEGATIVE_INFINITY;
-  if (opts.model && opts.model.trainedUntil !== null) {
-    if (opts.startT === undefined) startT = opts.model.trainedUntil;
-    else if (opts.startT < opts.model.trainedUntil && !opts.allowLookahead) {
-      throw new Error(
-        `lookahead: model trained on data until ${opts.model.trainedUntil} but backtest starts at ${opts.startT}; use timeSplit()`,
-      );
-    }
-  }
+  return Number.isFinite(endT) ? endT : 0;
+}
+
+export function preparePools(pools: PoolWithHistory[], opts: BacktestOptions = {}): PreparedPools {
+  const endT = resolveEndT(pools, opts);
   const ctxs: PoolCtx[] = [...pools]
     .sort((a, b) => (a.address < b.address ? -1 : a.address > b.address ? 1 : 0))
     .map((pool) => ({
@@ -302,23 +412,67 @@ export function runBacktest(pools: PoolWithHistory[], params: StrategyParams, op
       fee: pool.feeTierPct ?? DEFAULT_FEE_PCT,
     }))
     .filter((c) => c.bars.length > 0);
-  const byAddr = new Map(ctxs.map((c) => [c.pool.address, c]));
-  const st = Number.isFinite(startT) ? startT : Number.NEGATIVE_INFINITY;
+  return { endT, ctxs };
+}
 
-  const naiveCands: Trade[] = [];
-  const honestCands: Trade[] = [];
-  for (const ctx of ctxs) {
-    if (!ctx.death.died) {
-      const t = simulateTrade(ctx, params, "naive", opts, st, endT);
-      if (t) naiveCands.push(t);
+function prepare(pools: PoolWithHistory[], params: StrategyParams, opts: BacktestOptions, pre?: PreparedPools): Prepared {
+  if (params.maxP7d !== undefined && !opts.model) throw new Error("maxP7d filter requires opts.model");
+  const endT = resolveEndT(pools, opts);
+  let startT = opts.startT ?? Number.NEGATIVE_INFINITY;
+  if (opts.model && opts.model.trainedUntil !== null) {
+    if (opts.startT === undefined) startT = opts.model.trainedUntil;
+    else if (opts.startT < opts.model.trainedUntil && !opts.allowLookahead) {
+      throw new Error(
+        `lookahead: model trained on data until ${opts.model.trainedUntil} but backtest starts at ${opts.startT}; use timeSplit()`,
+      );
     }
-    const h = simulateTrade(ctx, params, "honest", opts, st, endT);
-    if (h) honestCands.push(h);
   }
-  const naive = runPortfolio(naiveCands, byAddr, params);
-  const honest = runPortfolio(honestCands, byAddr, params);
+  if (pre && pre.endT !== endT) throw new Error("preparePools() was built for a different endT");
+  const ctxs = pre ? [...pre.ctxs] : preparePools(pools, { ...opts, endT }).ctxs as PoolCtx[];
+  return { ctxs, byAddr: new Map(ctxs.map((c) => [c.pool.address, c])), startT, endT };
+}
+
+function runPrepared(pr: Prepared, params: StrategyParams, opts: BacktestOptions, v: Variant): PortfolioOut & { paths: TradePath[] } {
+  const paths: TradePath[] = [];
+  for (const ctx of pr.ctxs) {
+    if (v.universe === "survivors" && ctx.death.died) continue;
+    const t = tradePath(ctx, params, v, opts, pr.startT, pr.endT);
+    if (t) paths.push(t);
+  }
+  return { ...runPortfolio(paths, pr.byAddr, params, v.costs), paths };
+}
+
+/**
+ * Run the strategy under any Variant (used for the naive/honest decomposition in scripts/diagnose-backtest.ts).
+ * `candidates` holds every signal that passed the entry rules, before the portfolio's cash constraint.
+ * `pre` (from preparePools with the same pools, endT and deathConfig) skips the per-pool preparation.
+ */
+export function runVariant(
+  pools: PoolWithHistory[],
+  params: StrategyParams,
+  opts: BacktestOptions,
+  v: Variant,
+  pre?: PreparedPools,
+): { trades: Trade[]; summary: BacktestSummary; candidates: TradePath[] } {
+  const out = runPrepared(prepare(pools, params, opts, pre), params, opts, v);
+  return { trades: out.trades, summary: out.summary, candidates: out.paths };
+}
+
+/**
+ * Run the strategy in both modes. Same entry signals and exit rules; they differ only in:
+ * - naive: only pools that are alive at the end of data (survivorship bias), no fees, no slippage,
+ *   no death exits (survivors never die).
+ * - honest: every pool (graveyard included); entry and exit pay fee + constant-product impact
+ *   against the estimated TVL at that time (util.liquidityEstimate); a pool that dies forces an exit
+ *   at its death-day close, sold into its remaining liquidity.
+ * Signals use daily bars; TP/SL fill intrabar at their levels (or at a gapped open).
+ */
+export function runBacktest(pools: PoolWithHistory[], params: StrategyParams, opts: BacktestOptions = {}): BacktestRun {
+  const pr = prepare(pools, params, opts);
+  const naive = runPrepared(pr, params, opts, NAIVE_VARIANT);
+  const honest = runPrepared(pr, params, opts, HONEST_VARIANT);
   return {
-    params: paramsRecord(params, opts, Number.isFinite(startT) ? startT : 0, endT),
+    params: paramsRecord(params, opts, Number.isFinite(pr.startT) ? pr.startT : 0, pr.endT),
     naive: naive.summary,
     honest: honest.summary,
     dataVersion: dataVersion(pools),

@@ -82,7 +82,9 @@ export interface BacktestSummary {
   maxDrawdownPct: number;
   cvar95Pct: number;
   winRatePct: number;
-  deadTradesPct: number; // share of trades stuck in pools that died
+  deadTradesPct: number; // share of trades stuck in pools that died (death at or before the exit)
+  graveyardTradesPct?: number; // share of trades in pools that are dead by the end of the data
+  avgTradeReturnPct?: number; // equal-weight mean trade return, %
   equity: { t: UnixSec; v: number }[];
 }
 

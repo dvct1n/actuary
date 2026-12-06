@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FlaskConical, Grid3x3, Info, Play, Skull, TriangleAlert } from "lucide-react";
 import type { BacktestResult, BacktestSummary } from "@/lib/types";
 import { Panel } from "@/components/Attribution";
@@ -8,12 +8,15 @@ import ReceiptButton from "@/components/ReceiptButton";
 import { ActionButton, FormField, MetaLine, PageHeader, TONE, signTone } from "@/components/kit";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BACKTEST_GRID, PRECOMPUTED_NOTE, nearestExit } from "@/lib/backtest-grid";
 import { cn } from "@/lib/utils";
 
 // Defaults = the representative setting of scripts/graveyard-story.ts (data/models/story-latest.json).
@@ -30,8 +33,15 @@ interface RunResp {
   modelVersion: string | null;
   split: { splitT: number; modelVersion: string; trainedOn: number } | null;
   elapsedMs: number;
+  mode?: Mode;
+  snapped?: Snapped;
 }
-interface SweepResp { results: BacktestResult[]; dataVersion: string; modelVersion: string | null }
+interface Snapped { adjusted: string[] }
+interface SweepResp { results: BacktestResult[]; dataVersion: string; modelVersion: string | null; mode?: Mode; snapped?: Snapped }
+type Mode = "live" | "precomputed";
+interface ModeInfo { mode: Mode; note?: string }
+
+const fmtUsd = (n: number) => `$${n >= 1000 ? `${n / 1000}k` : n}`;
 
 async function post<T>(body: unknown): Promise<T> {
   const r = await fetch("/api/backtest", { method: "POST", body: JSON.stringify(body) });
@@ -102,13 +112,30 @@ export default function BacktestPage() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | "run" | "sweep">(null);
   const [tab, setTab] = useState("single");
+  const [mode, setMode] = useState<ModeInfo | null>(null);
+  const [swPre, setSwPre] = useState<{ exits: string[]; hold: number[] }>({ exits: BACKTEST_GRID.exits.map((e) => e.id), hold: [7, 14] });
+  const pre = mode?.mode === "precomputed";
+
+  useEffect(() => {
+    fetch("/api/backtest").then((r) => (r.ok ? r.json() : null)).then((j: ModeInfo | null) => j && setMode(j)).catch(() => {});
+  }, []);
+
+  const sel = (k: "minVolume24hUsd" | "entryAgeDays" | "holdDays", values: readonly number[], fmt: (n: number) => string = String) => (
+    <NativeSelect id={`bt-${k}`} className="num w-full" value={String(p[k])} onChange={(e) => setP({ ...p, [k]: Number(e.target.value) })}>
+      {values.map((v) => <NativeSelectOption key={v} value={v}>{fmt(v)}</NativeSelectOption>)}
+    </NativeSelect>
+  );
+  const exitId = nearestExit(p.tpPct, p.slPct).id;
+  const toggle = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
 
   const num = (k: keyof typeof DEFAULTS, opts: { step?: number; min?: number; max?: number } = {}) => (
     <Input id={`bt-${k}`} className="num" type="number" inputMode="decimal" {...opts} value={Number(p[k])} onChange={(e) => setP({ ...p, [k]: Number(e.target.value) })} />
   );
 
-  const combos = list(sweep.tp).length * list(sweep.sl).length * list(sweep.hold).length;
-  const sweepErr = combos === 0 ? "Each list needs at least one number." : combos > MAX_SWEEP ? `${combos} combinations; the maximum is ${MAX_SWEEP}.` : null;
+  const combos = pre ? swPre.exits.length * swPre.hold.length : list(sweep.tp).length * list(sweep.sl).length * list(sweep.hold).length;
+  const sweepErr = combos === 0
+    ? (pre ? "Pick at least one exit rule and one hold period." : "Each list needs at least one number.")
+    : combos > MAX_SWEEP ? `${combos} combinations; the maximum is ${MAX_SWEEP}.` : null;
 
   async function go() {
     setBusy("run"); setErr(null);
@@ -119,7 +146,8 @@ export default function BacktestPage() {
     if (sweepErr) return;
     setBusy("sweep"); setErr(null);
     try {
-      setGrid(await post<SweepResp>({ ...p, sweep: { tpPct: list(sweep.tp), slPct: list(sweep.sl), holdDays: list(sweep.hold) } }));
+      const spec = pre ? { exits: swPre.exits, holdDays: swPre.hold } : { tpPct: list(sweep.tp), slPct: list(sweep.sl), holdDays: list(sweep.hold) };
+      setGrid(await post<SweepResp>({ ...p, sweep: spec }));
       setRes(await post<RunResp>(p));
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(null);
@@ -134,7 +162,7 @@ export default function BacktestPage() {
   });
   const sweepReceipt = () => ({
     kind: "backtest" as const,
-    params: { ui: p, sweep },
+    params: { ui: p, sweep: pre ? swPre : sweep },
     dataVersion: grid!.dataVersion,
     modelVersion: grid!.modelVersion ?? "none (no survival filter)",
     result: grid!.results.map((r) => ({ params: r.params, naive: summary(r.naive), honest: summary(r.honest) })),
@@ -150,6 +178,44 @@ export default function BacktestPage() {
       />
 
       <Panel title="Strategy parameters" attribution={false} description="Buy new Solana pools at a given age and volume, hold, exit on take profit, stop loss or time.">
+        {pre && (
+          <Alert variant="info" className="mb-4">
+            <Info aria-hidden />
+            <AlertTitle>Hosted mode: fixed parameter grid</AlertTitle>
+            <AlertDescription className="text-xs">
+              {mode?.note ?? PRECOMPUTED_NOTE} Raw CoinGecko price series are not redistributed, so the hosted backtester serves
+              results computed offline for the values below ({BACKTEST_GRID.entryAgeDays.length * BACKTEST_GRID.minVolume24hUsd.length * BACKTEST_GRID.holdDays.length * BACKTEST_GRID.exits.length} settings,
+              with and without the survival filter). Same code and numbers as a local live run.
+            </AlertDescription>
+          </Alert>
+        )}
+        {pre ? (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <FormField id="bt-minVolume24hUsd" label="Min 24h volume at entry (USD)">{sel("minVolume24hUsd", BACKTEST_GRID.minVolume24hUsd, fmtUsd)}</FormField>
+            <FormField id="bt-entryAgeDays" label="Entry age (days)">{sel("entryAgeDays", BACKTEST_GRID.entryAgeDays)}</FormField>
+            <FormField id="bt-holdDays" label="Hold (days)">{sel("holdDays", BACKTEST_GRID.holdDays)}</FormField>
+            <FormField id="bt-exit" label="Exit rule">
+              <NativeSelect id="bt-exit" className="w-full" value={exitId} onChange={(e) => {
+                const x = BACKTEST_GRID.exits.find((g) => g.id === e.target.value)!;
+                setP({ ...p, tpPct: x.tpPct, slPct: x.slPct });
+              }}>
+                {BACKTEST_GRID.exits.map((x) => <NativeSelectOption key={x.id} value={x.id}>{x.label}</NativeSelectOption>)}
+              </NativeSelect>
+            </FormField>
+            <FormField id="bt-survivalThreshold" label="Min 7d survival" hint="Used when the filter is on">
+              <NativeSelect id="bt-survivalThreshold" className="num w-full" value={String(p.survivalThreshold)} onChange={(e) => setP({ ...p, survivalThreshold: Number(e.target.value) })}>
+                {BACKTEST_GRID.survivalThreshold.map((v) => <NativeSelectOption key={v} value={v}>{v}</NativeSelectOption>)}
+              </NativeSelect>
+            </FormField>
+            <div className="col-span-2 md:col-span-3 flex items-start gap-3 rounded-md border bg-background/40 p-2.5">
+              <Switch id="survival-filter" checked={p.survivalFilter} onCheckedChange={(c) => setP({ ...p, survivalFilter: c })} className="mt-0.5" />
+              <div className="min-w-0">
+                <Label htmlFor="survival-filter" className="text-sm">Survival filter</Label>
+                <p className="mt-0.5 text-xs text-muted-foreground">Skip entries whose model 7-day survival is below the threshold. Trains on the first 70% of the timeline only.</p>
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <FormField id="bt-minVolume24hUsd" label="Min 24h volume at entry (USD)">{num("minVolume24hUsd", { min: 0, step: 1000 })}</FormField>
           <FormField id="bt-entryAgeDays" label="Entry age (days)">{num("entryAgeDays", { min: 0 })}</FormField>
@@ -165,6 +231,7 @@ export default function BacktestPage() {
             </div>
           </div>
         </div>
+        )}
 
         <Alert variant="info" className="mt-4">
           <Info aria-hidden />
@@ -186,12 +253,40 @@ export default function BacktestPage() {
             <ActionButton size="lg" busy={busy === "run"} busyLabel="Running…" disabled={busy !== null} onClick={go} icon={Play}>Run backtest</ActionButton>
           </TabsContent>
           <TabsContent value="sweep" className="space-y-3 pt-2">
+            {pre ? (
+              <>
+                <p className="text-xs text-muted-foreground">Every combination of the checked exit rules and hold periods, read from the precomputed grid. Other parameters come from above.</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <fieldset className="space-y-2 rounded-md border p-2.5">
+                    <legend className="px-1 text-xs text-muted-foreground">Exit rules</legend>
+                    {BACKTEST_GRID.exits.map((x) => (
+                      <div key={x.id} className="flex items-center gap-2">
+                        <Checkbox id={`sw-exit-${x.id}`} checked={swPre.exits.includes(x.id)} onCheckedChange={() => setSwPre({ ...swPre, exits: toggle(swPre.exits, x.id) })} />
+                        <Label htmlFor={`sw-exit-${x.id}`} className="text-sm font-normal">{x.label}</Label>
+                      </div>
+                    ))}
+                  </fieldset>
+                  <fieldset className="space-y-2 rounded-md border p-2.5">
+                    <legend className="px-1 text-xs text-muted-foreground">Hold days</legend>
+                    {BACKTEST_GRID.holdDays.map((h) => (
+                      <div key={h} className="flex items-center gap-2">
+                        <Checkbox id={`sw-hold-${h}`} checked={swPre.hold.includes(h)} onCheckedChange={() => setSwPre({ ...swPre, hold: toggle(swPre.hold, h).sort((a, b) => a - b) })} />
+                        <Label htmlFor={`sw-hold-${h}`} className="num text-sm font-normal">{h} days</Label>
+                      </div>
+                    ))}
+                  </fieldset>
+                </div>
+              </>
+            ) : (
+              <>
             <p className="text-xs text-muted-foreground">Comma-separated values; every combination runs (max {MAX_SWEEP}). Other parameters come from above.</p>
             <div className="grid gap-3 sm:grid-cols-3">
               <FormField id="sw-tp" label="Take profit %"><Input id="sw-tp" className="num" value={sweep.tp} onChange={(e) => setSweep({ ...sweep, tp: e.target.value })} aria-invalid={!!sweepErr} /></FormField>
               <FormField id="sw-sl" label="Stop loss %"><Input id="sw-sl" className="num" value={sweep.sl} onChange={(e) => setSweep({ ...sweep, sl: e.target.value })} aria-invalid={!!sweepErr} /></FormField>
               <FormField id="sw-hold" label="Hold days"><Input id="sw-hold" className="num" value={sweep.hold} onChange={(e) => setSweep({ ...sweep, hold: e.target.value })} aria-invalid={!!sweepErr} /></FormField>
             </div>
+              </>
+            )}
             <div className="flex flex-wrap items-center gap-3">
               <ActionButton size="lg" busy={busy === "sweep"} busyLabel="Sweeping…" disabled={busy !== null || !!sweepErr} onClick={goSweep} icon={Grid3x3}>Run sweep</ActionButton>
               <span className={cn("text-xs", sweepErr ? "text-danger" : "text-muted-foreground")} role={sweepErr ? "alert" : undefined}>
@@ -228,6 +323,14 @@ export default function BacktestPage() {
               { name: "Naive", color: "var(--chart-2)", dash: "6 4", data: res.result.naive.equity.map((e) => ({ t: e.t, v: e.v / 10_000 })) },
               { name: "Honest", color: "var(--chart-1)", dash: "", data: res.result.honest.equity.map((e) => ({ t: e.t, v: e.v / 10_000 })) },
             ]} />
+            {res.snapped && res.snapped.adjusted.length > 0 && (
+              <Alert variant="warning">
+                <TriangleAlert aria-hidden />
+                <AlertDescription className="text-xs">
+                  Snapped to the nearest precomputed grid point: {res.snapped.adjusted.join("; ")}. {PRECOMPUTED_NOTE}
+                </AlertDescription>
+              </Alert>
+            )}
             {(res.baseline || res.split) && (
               <Alert variant="info">
                 <Info aria-hidden />
@@ -243,7 +346,9 @@ export default function BacktestPage() {
               </Alert>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <MetaLine>data version: {res.dataVersion}{res.modelVersion ? ` · model: ${res.modelVersion}` : ""} · {res.elapsedMs} ms</MetaLine>
+              <MetaLine>
+                data version: {res.dataVersion}{res.modelVersion ? ` · model: ${res.modelVersion}` : ""} · {res.mode === "precomputed" ? "precomputed grid" : `${res.elapsedMs} ms`}
+              </MetaLine>
               <ReceiptButton build={receipt} />
             </div>
           </div>

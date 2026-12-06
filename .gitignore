@@ -42,10 +42,12 @@ next-env.d.ts
 
 !.env.example
 
-# CoinGecko cache and probe output (generated)
+# CoinGecko cache, probe output and raw snapshots (generated). Raw CoinGecko data is not redistributed:
+# only the manifests (counts) and derived aggregates (data/models, data/precomputed) are committed.
 /data/cache/
 /data/probe/
 /data/snapshots/*.json
+/data/snapshots/*.json.gz
 !/data/snapshots/*.manifest.json
 
 # throwaway devnet payer for scripts/receipt-roundtrip.ts

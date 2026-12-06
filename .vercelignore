@@ -1,0 +1,5 @@
+# Never upload raw CoinGecko data with `vercel deploy` from a local checkout (see README, "Data policy").
+/data/cache/
+/data/probe/
+/data/snapshots/*.json
+/data/snapshots/*.json.gz

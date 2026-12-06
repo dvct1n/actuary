@@ -1,0 +1,27 @@
+{
+  "schema": "actuary.dataset-meta/v1",
+  "generatedAt": "2026-12-06T12:41:57.041Z",
+  "dataVersion": "ee7a2697aec6cc305f7cedd122775d1ca1c451283fe414d0e9e08c982c44c10e",
+  "snapshot": "2026-12-06.json.gz",
+  "pools": 3160,
+  "asOf": 1796548931,
+  "universe": {
+    "pools": 2690,
+    "excluded": {
+      "noCandles": 21,
+      "baseIsMajor": 59,
+      "lateStart": 127,
+      "candleBeforeCreation": 0,
+      "neverActive": 263,
+      "duplicate": 0
+    }
+  },
+  "manifestCounts": {
+    "pools": 3160,
+    "withCandles": 3160,
+    "withFullHistoryFromCreation": 2998,
+    "withSecurity": 3148,
+    "deadLike": 514,
+    "candleRows": 820292
+  }
+}

@@ -1,6 +1,7 @@
 // Server-only data access. Import ONLY from route handlers / server code (uses node:fs).
 // Loads the latest snapshot (data/snapshots), the trained model and the eval report (data/models),
-// caching each in module memory.
+// caching each in module memory. The raw snapshot (CoinGecko OHLCV) is not committed or deployed: without it the
+// app serves derived aggregates from data/precomputed (scripts/precompute.ts), see getDataMeta().
 import { gunzipSync } from "node:zlib";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -11,6 +12,7 @@ import type { Candle, PoolRecord } from "@/lib/types";
 const DATA = process.env.ACTUARY_DATA_DIR ?? path.join(process.cwd(), "data");
 export const SNAPSHOT_DIR = path.join(DATA, "snapshots");
 export const MODEL_DIR = path.join(DATA, "models");
+export const PRECOMPUTED_DIR = path.join(DATA, "precomputed");
 
 /** Thrown when a data file is missing; routes turn it into a 503 with this message. */
 export class DataUnavailableError extends Error {
@@ -78,20 +80,31 @@ async function readIfExists(file: string): Promise<string | null> {
   }
 }
 
+/** Latest raw snapshot file name in data/snapshots (.json or .json.gz), or null. */
+async function latestSnapshotFile(): Promise<string | null> {
+  let names: string[] = [];
+  try {
+    names = await fs.readdir(SNAPSHOT_DIR);
+  } catch {
+    return null;
+  }
+  const snaps = names
+    .filter((n) => /^\d{4}-\d{2}-\d{2}\.json(\.gz)?$/.test(n))
+    .sort((a, b) => a.replace(/\.gz$/, "").localeCompare(b.replace(/\.gz$/, "")) || a.length - b.length);
+  return snaps.length ? snaps[snaps.length - 1] : null;
+}
+
+/** True when a raw snapshot is on disk (local dev after scripts/build-dataset.ts): routes compute live from it. */
+export async function hasRawSnapshot(): Promise<boolean> {
+  return (await latestSnapshotFile()) !== null;
+}
+
 export function getDataset(): Promise<Dataset> {
   return memo(() => datasetP, (p) => (datasetP = p), async () => {
-    let names: string[] = [];
-    try {
-      names = await fs.readdir(SNAPSHOT_DIR);
-    } catch {
-      /* handled below */
-    }
-    // Prefer the raw .json (local dev); the committed copy is .json.gz (GitHub file size limit).
-    const snaps = names.filter((n) => /^\d{4}-\d{2}-\d{2}\.json(\.gz)?$/.test(n)).sort((a, b) => a.replace(/\.gz$/, "").localeCompare(b.replace(/\.gz$/, "")) || a.length - b.length);
-    if (!snaps.length) {
+    const file = await latestSnapshotFile();
+    if (!file) {
       throw new DataUnavailableError("No dataset snapshot found in data/snapshots/. Run scripts/build-dataset.ts first.");
     }
-    const file = snaps[snaps.length - 1];
     const raw = await fs.readFile(path.join(SNAPSHOT_DIR, file));
     const pools = JSON.parse((file.endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf8")) as PoolRecord[];
     const man = await readIfExists(path.join(SNAPSHOT_DIR, file.replace(/\.json(\.gz)?$/, ".manifest.json")));
@@ -195,9 +208,44 @@ export function getEval(): Promise<EvalReport> {
   });
 }
 
-/** Version of the loaded snapshot (core dataVersion()). */
+/** Version of the snapshot (core dataVersion()), from the raw snapshot or the precomputed metadata. */
 export async function dataVersion(): Promise<string> {
-  return (await getDataset()).dataVersion;
+  return (await getDataMeta()).dataVersion;
+}
+
+/** Snapshot metadata without the raw series. Written by scripts/precompute.ts to data/precomputed/dataset-meta.json. */
+export interface DataMeta {
+  dataVersion: string;
+  /** Snapshot file name the numbers come from, e.g. "2026-12-06.json.gz". */
+  snapshot: string;
+  /** Pools in the snapshot. */
+  pools: number;
+  asOf: number;
+  /** Modelling universe (after getUniverse() filters), when known. */
+  universe?: { pools: number; excluded: Record<string, number> };
+  source: "snapshot" | "precomputed";
+}
+
+let metaP: Promise<DataMeta> | null = null;
+/**
+ * Raw snapshot present: its metadata (live). Otherwise data/precomputed/dataset-meta.json.
+ * Not memoized across the two sources, so dropping a snapshot in later switches to it.
+ */
+export async function getDataMeta(): Promise<DataMeta> {
+  if (await hasRawSnapshot()) {
+    const ds = await getDataset();
+    return { dataVersion: ds.dataVersion, snapshot: ds.file, pools: ds.pools.length, asOf: ds.asOf, source: "snapshot" };
+  }
+  return memo(() => metaP, (p) => (metaP = p), async () => {
+    const txt = await readIfExists(path.join(PRECOMPUTED_DIR, "dataset-meta.json"));
+    if (txt === null) {
+      throw new DataUnavailableError(
+        "No snapshot in data/snapshots/ and no data/precomputed/dataset-meta.json. Run scripts/build-dataset.ts, train.ts and precompute.ts.",
+      );
+    }
+    const j = JSON.parse(txt) as Omit<DataMeta, "source">;
+    return { ...j, source: "precomputed" as const };
+  });
 }
 
 /** Map errors to a JSON Response body + status. */

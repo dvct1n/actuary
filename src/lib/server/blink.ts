@@ -4,7 +4,7 @@ import { createActionHeaders } from "@solana/actions";
 import { receiptHash } from "@/lib/core";
 import type { ReceiptPayload } from "@/lib/types";
 import { buildReceiptTx, memoText } from "@/lib/solana/receipt-client";
-import { getDataset, getModel } from "./dataset";
+import { getDataMeta, getModel } from "./dataset";
 import { buildLiveRiskCard, type RiskCardResponse } from "./riskcard";
 
 export const DEVNET_RPC = process.env.ACTIONS_DEVNET_RPC_URL || "https://api.devnet.solana.com";
@@ -48,7 +48,7 @@ export function getCard(q: CardQuery): Promise<RiskCardResponse> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
   const v = (async () => {
-    const [model, ds] = await Promise.all([getModel(), getDataset()]);
+    const [model, ds] = await Promise.all([getModel(), getDataMeta()]);
     return buildLiveRiskCard(q.pool, q.sizeUsd, q.bankrollUsd, model, ds.dataVersion);
   })();
   cache.set(key, { at: Date.now(), v });

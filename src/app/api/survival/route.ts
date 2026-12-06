@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { errorResponse, getDataset, getEval, getModelFile } from "@/lib/server/dataset";
+import { errorResponse, getDataMeta, getEval, getModelFile } from "@/lib/server/dataset";
 
 export const runtime = "nodejs";
 
 /** Kaplan-Meier curves (overall + per stratum) and model metrics, precomputed by scripts/train.ts. */
 export async function GET() {
   try {
-    const [ev, ds, mf] = await Promise.all([getEval(), getDataset(), getModelFile().catch(() => null)]);
+    const [ev, ds, mf] = await Promise.all([getEval(), getDataMeta(), getModelFile().catch(() => null)]);
     const { km, ...rest } = ev;
     // Everything except the (large) KM block is evaluation metadata: data quality, deaths, out-of-sample metrics, ablations.
     const strata: Record<string, Record<string, unknown>> = {};
@@ -27,8 +27,8 @@ export async function GET() {
         featureSet: rest.featureSet ?? mf?.featureSet ?? null,
       },
       dataVersion: ds.dataVersion,
-      snapshot: ds.file,
-      pools: ds.pools.length,
+      snapshot: ds.snapshot,
+      pools: ds.pools,
       modelVersion: mf?.model.modelVersion ?? null,
     });
   } catch (e) {

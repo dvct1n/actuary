@@ -1,0 +1,217 @@
+// Precomputed backtests (data/precomputed/backtest-grid.json.gz, written by scripts/precompute.ts).
+// Used when no raw snapshot is on disk (the hosted app): requests are snapped to the nearest grid point.
+// The file holds only derived numbers: summaries, downsampled equity curves and a trimmed trade list
+// (pool, dates, return, exit reason, death flags). No prices, candles or volumes.
+import { gunzipSync } from "node:zlib";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { BACKTEST_GRID, PRECOMPUTED_NOTE, gridKey, nearest, nearestExit, type GridExit } from "@/lib/backtest-grid";
+import type { BacktestResult } from "@/lib/types";
+import { DataUnavailableError, PRECOMPUTED_DIR } from "./dataset";
+import type { Common, SplitInfo, SweepSpec, UiParams } from "./backtest-live";
+
+export const GRID_FILE = "backtest-grid.json.gz";
+export const GRID_SCHEMA = "actuary.backtest-grid/v1";
+
+/** [poolIndex, entryT, exitT, returnPct, exitReasonIndex, poolDied 0/1, poolDeadByEnd 0/1] */
+export type TradeTuple = [number, number, number, number, number, 0 | 1, 0 | 1];
+
+export interface GridRun {
+  result: BacktestResult;
+  /** Absent for same-window baselines (test window, filter off), which are only shown as summaries. */
+  trades?: { naive: { total: number; shown: TradeTuple[] }; honest: { total: number; shown: TradeTuple[] } };
+}
+
+export interface GridFile {
+  schema: typeof GRID_SCHEMA;
+  generatedAt: string;
+  dataVersion: string;
+  /** Shipped survival model (data/models/survival-latest.json). The filter runs use split.modelVersion. */
+  modelVersion: string;
+  backtestVersion: string;
+  snapshot: string;
+  asOf: number;
+  universe: { pools: number; excluded: Record<string, number> };
+  split: SplitInfo;
+  grid: typeof BACKTEST_GRID;
+  equityPoints: number;
+  maxTradesPerLedger: number;
+  pools: [address: string, name: string][];
+  exitReasons: string[];
+  runs: Record<string, GridRun>;
+}
+
+export interface TradeRow {
+  address: string;
+  name: string;
+  entryT: number;
+  exitT: number;
+  returnPct: number;
+  exitReason: string;
+  poolDied: boolean;
+  poolDeadByEnd: boolean;
+}
+
+let gridP: Promise<GridFile> | null = null;
+export function getGrid(): Promise<GridFile> {
+  if (gridP) return gridP;
+  gridP = (async () => {
+    let raw: Buffer;
+    try {
+      raw = await fs.readFile(path.join(PRECOMPUTED_DIR, GRID_FILE));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+        throw new DataUnavailableError(`No raw snapshot and no data/precomputed/${GRID_FILE}. Run scripts/precompute.ts.`);
+      }
+      throw e;
+    }
+    const j = JSON.parse(gunzipSync(raw).toString("utf8")) as GridFile;
+    if (j.schema !== GRID_SCHEMA) throw new Error(`unexpected ${GRID_FILE} schema ${j.schema}`);
+    return j;
+  })().catch((e) => {
+    gridP = null;
+    throw e;
+  });
+  return gridP;
+}
+
+export function expandTrades(g: GridFile, shown: TradeTuple[]): TradeRow[] {
+  return shown.map(([pi, entryT, exitT, returnPct, ri, died, deadByEnd]) => ({
+    address: g.pools[pi][0],
+    name: g.pools[pi][1],
+    entryT,
+    exitT,
+    returnPct,
+    exitReason: g.exitReasons[ri],
+    poolDied: died === 1,
+    poolDeadByEnd: deadByEnd === 1,
+  }));
+}
+
+export interface SnappedParams {
+  entryAgeDays: number;
+  minVolume24hUsd: number;
+  holdDays: number;
+  exit: GridExit;
+  survivalFilter: boolean;
+  survivalThreshold: number | null;
+}
+
+/** Snap UI params to the grid. `adjusted` lists every change, in words, for the response and the UI. */
+export function snap(ui: UiParams): { used: SnappedParams; adjusted: string[] } {
+  const adjusted: string[] = [];
+  const pick = (label: string, values: readonly number[], x: number) => {
+    const v = nearest(values, x);
+    if (v !== x) adjusted.push(`${label} ${x} -> ${v}`);
+    return v;
+  };
+  const entryAgeDays = pick("entryAgeDays", BACKTEST_GRID.entryAgeDays, ui.entryAgeDays ?? 2);
+  const minVolume24hUsd = pick("minVolume24hUsd", BACKTEST_GRID.minVolume24hUsd, ui.minVolume24hUsd ?? 50_000);
+  const holdDays = pick("holdDays", BACKTEST_GRID.holdDays, ui.holdDays ?? 30);
+  const tp = ui.tpPct ?? 0;
+  const sl = ui.slPct ?? 0;
+  const exit = nearestExit(tp, sl);
+  if (exit.tpPct !== (tp > 0 ? tp : 0) || exit.slPct !== (sl > 0 ? sl : 0)) adjusted.push(`tpPct/slPct ${tp}/${sl} -> ${exit.tpPct}/${exit.slPct}`);
+  const survivalFilter = ui.survivalFilter === true;
+  const survivalThreshold = survivalFilter ? pick("survivalThreshold", BACKTEST_GRID.survivalThreshold, ui.survivalThreshold ?? 0.8) : null;
+  if (ui.minReserveUsd !== undefined && ui.minReserveUsd > 0) adjusted.push("minReserveUsd ignored (not in the grid)");
+  if (ui.positionUsd !== undefined && ui.positionUsd > 0) adjusted.push("positionUsd ignored (grid uses 10% of equity per trade)");
+  else if (ui.positionFrac !== undefined && ui.positionFrac !== 0.1) adjusted.push("positionFrac ignored (grid uses 0.1)");
+  return { used: { entryAgeDays, minVolume24hUsd, holdDays, exit, survivalFilter, survivalThreshold }, adjusted };
+}
+
+function keyFor(p: SnappedParams, window: "full" | "test", filter: "off" | number): string {
+  return gridKey({ entryAgeDays: p.entryAgeDays, minVolume24hUsd: p.minVolume24hUsd, holdDays: p.holdDays, exit: p.exit.id, window, filter });
+}
+
+function run(g: GridFile, key: string): GridRun {
+  const r = g.runs[key];
+  if (!r) throw new Error(`precomputed grid has no run ${key}`);
+  return r;
+}
+
+function common(g: GridFile, filterOn: boolean): Common {
+  return {
+    dataVersion: g.dataVersion,
+    snapshot: g.snapshot,
+    universe: g.universe,
+    asOf: g.asOf,
+    modelVersion: filterOn ? g.split.modelVersion : null,
+    split: filterOn ? g.split : null,
+  };
+}
+
+function precomputedInfo(used: SnappedParams, adjusted: string[]) {
+  return {
+    mode: "precomputed" as const,
+    note: PRECOMPUTED_NOTE,
+    snapped: {
+      used: { ...used, exit: used.exit.id, tpPct: used.exit.tpPct, slPct: used.exit.slPct },
+      adjusted,
+    },
+  };
+}
+
+export async function precomputedSingle(ui: UiParams) {
+  const g = await getGrid();
+  const { used, adjusted } = snap(ui);
+  const on = used.survivalFilter;
+  const r = run(g, keyFor(used, on ? "test" : "full", on ? used.survivalThreshold! : "off"));
+  const baseline = on ? run(g, keyFor(used, "test", "off")).result : undefined;
+  const t = r.trades!;
+  return {
+    result: r.result,
+    baseline,
+    trades: {
+      naive: { total: t.naive.total, shown: expandTrades(g, t.naive.shown) },
+      honest: { total: t.honest.total, shown: expandTrades(g, t.honest.shown) },
+    },
+    ...common(g, on),
+    ...precomputedInfo(used, adjusted),
+  };
+}
+
+/** Sweep = subset of the grid: exit rules x hold days, other parameters snapped from the base request. */
+export async function precomputedSweep(ui: UiParams, sw: SweepSpec) {
+  const g = await getGrid();
+  const { used, adjusted } = snap(ui);
+  const on = used.survivalFilter;
+  const holds = sw.holdDays.length ? [...new Set(sw.holdDays.map((h) => nearest(BACKTEST_GRID.holdDays, h)))] : [used.holdDays];
+  let exits: GridExit[];
+  if (sw.exits.length) exits = BACKTEST_GRID.exits.filter((e) => sw.exits.includes(e.id));
+  else if (sw.tpPct.length || sw.slPct.length) {
+    const ids = new Set<string>();
+    for (const tp of sw.tpPct.length ? sw.tpPct : [0]) for (const sl of sw.slPct.length ? sw.slPct : [0]) ids.add(nearestExit(tp, sl).id);
+    exits = BACKTEST_GRID.exits.filter((e) => ids.has(e.id));
+  } else exits = [used.exit];
+  if (!exits.length) exits = [used.exit];
+  const results: BacktestResult[] = [];
+  for (const exit of exits) {
+    for (const holdDays of holds) {
+      const r = run(g, keyFor({ ...used, exit, holdDays }, on ? "test" : "full", on ? used.survivalThreshold! : "off")).result;
+      results.push({ ...r, naive: { ...r.naive, equity: [] }, honest: { ...r.honest, equity: [] } });
+    }
+  }
+  return {
+    results,
+    ...common(g, on),
+    ...precomputedInfo(used, adjusted),
+    sweep: { exits: exits.map((e) => e.id), holdDays: holds },
+  };
+}
+
+/** What GET /api/backtest reports in precomputed mode. */
+export async function precomputedDescription() {
+  const g = await getGrid();
+  return {
+    mode: "precomputed" as const,
+    note: PRECOMPUTED_NOTE,
+    grid: g.grid,
+    runs: Object.keys(g.runs).length,
+    dataVersion: g.dataVersion,
+    backtestVersion: g.backtestVersion,
+    modelVersion: g.modelVersion,
+    split: g.split,
+    generatedAt: g.generatedAt,
+  };
+}

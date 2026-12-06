@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { CoinGeckoError } from "@/lib/coingecko";
-import { errorResponse, getDataset, getModel } from "@/lib/server/dataset";
+import { errorResponse, getDataMeta, getModel } from "@/lib/server/dataset";
 import { NotFoundError, buildLiveRiskCard } from "@/lib/server/riskcard";
 
 export const runtime = "nodejs";
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   if (!(sizeUsd > 0)) return NextResponse.json({ error: "sizeUsd must be > 0" }, { status: 400 });
   if (!(bankrollUsd > 0)) return NextResponse.json({ error: "bankrollUsd must be > 0" }, { status: 400 });
   try {
-    const [model, ds] = await Promise.all([getModel(), getDataset()]);
+    const [model, ds] = await Promise.all([getModel(), getDataMeta()]);
     return NextResponse.json(await buildLiveRiskCard(pool, sizeUsd, bankrollUsd, model, ds.dataVersion));
   } catch (e) {
     if (e instanceof NotFoundError) return NextResponse.json({ error: e.message }, { status: 404 });

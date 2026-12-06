@@ -12,8 +12,12 @@ Scripts that reproduce every number below:
 
 ## Data
 
-The data is one CoinGecko snapshot (`data/snapshots/2026-12-06.json.gz`): 3,160 Solana pools with daily candles, and
-2,690 of them after the universe filters in `lib/server/dataset.ts` (same filters as `scripts/train.ts`). The snapshot
+The data is one CoinGecko snapshot (`data/snapshots/2026-12-06.json.gz`, built by `scripts/build-dataset.ts`; not
+committed, because raw CoinGecko data is not redistributed): 3,160 Solana pools with daily candles, and
+2,690 of them after the universe filters in `lib/server/dataset.ts` (same filters as `scripts/train.ts`).
+The hosted backtester serves `data/precomputed/backtest-grid.json.gz` (`scripts/precompute.ts`): the same code run
+offline over a fixed parameter grid, with equity curves downsampled to 150 points. Requests snap to the nearest grid
+point and the response lists every adjustment. Locally, with a snapshot on disk, every request is computed live. The snapshot
 has only the **latest** reserve (TVL) of each pool. There is no reserve history. Candles are shifted from bar open
 to bar close, so a signal at time t only uses days that had finished by t.
 

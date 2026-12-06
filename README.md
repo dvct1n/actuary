@@ -38,8 +38,8 @@ Paper trading and Solana **devnet** only. Not financial advice.
 
 | Module | Route | What it does |
 |---|---|---|
-| Survival curves | `/` | Kaplan-Meier curve with confidence bounds from the committed snapshot, optional strata. |
-| Graveyard Backtester | `/backtest` | Naive vs honest on the same signals. Parameters: entry age, minimum 24h volume at entry (no lookahead), hold, take-profit, stop-loss. Sweeps (up to 36 combinations). Optional survival filter, trained only on the first 70% of the timeline, with a same-window unfiltered baseline. Method: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). |
+| Survival curves | `/` | Kaplan-Meier curve with confidence bounds (precomputed by `scripts/train.ts`), optional strata. |
+| Graveyard Backtester | `/backtest` | Naive vs honest on the same signals. Parameters: entry age, minimum 24h volume at entry (no lookahead), hold, take-profit, stop-loss. Sweeps (up to 36 combinations). Optional survival filter, trained only on the first 70% of the timeline, with a same-window unfiltered baseline. The hosted app serves a precomputed grid (see [Data policy](#data-policy)). Method: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). |
 | Risk Card | `/risk`, `/risk/<pool>` | Death probabilities at 1, 7 and 30 days (one logistic regression per horizon), constant-product price impact, fee, death-aware Kelly-style size cap, verdict. Live Jupiter quote, paper trades kept in localStorage, mainnet swap behind a flag. |
 | Wallet Autopsy | `/autopsy` | Recent swaps of a wallet priced against the one-minute candle at execution time (cost vs market), and the share of capital that went into pools that later died. |
 | LP Lab | `/lp` | Expected fees minus expected impermanent loss minus expected death loss for an LP position, with a horizon and price-ratio sensitivity table and break-even horizon. |
@@ -59,21 +59,49 @@ cp .env.example .env.local        # then set COINGECKO_API_KEY in .env.local
 npm run dev                       # http://localhost:3000
 ```
 
-The survival curve, the backtester and the model run from the committed snapshot (`data/snapshots/2026-12-06.json.gz`,
-about 34 MB) and need no key. Risk Card, Autopsy, LP Lab and Hedge call CoinGecko live and need the key.
+The survival curve, the backtester and the model run from committed, derived files (`data/models/`, `data/precomputed/`)
+and need no key. Risk Card, Autopsy, LP Lab and Hedge call CoinGecko live and need the key.
 For production: `npm run build && npm start`.
 
 Only behind a TLS-intercepting proxy does Node need `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=<ca bundle>`.
 These are **not** needed in a normal environment.
 
-Optional, to regenerate the data (uses many API calls; the 2026-12-06 build made about 13,000 requests):
+### Data policy
+
+Raw CoinGecko data is not redistributed. The repository and the hosted app contain no CoinGecko time series (no
+candles, prices, volumes or reserves): `data/snapshots/*.json[.gz]` is git-ignored, `.vercelignore`d and excluded from
+the server bundle in `next.config.ts`. What is committed is derived from it:
+
+| Path | What |
+|---|---|
+| `data/models/survival-latest.json` | Model coefficients and metadata. |
+| `data/models/eval-latest.json` | Kaplan-Meier curves, out-of-sample metrics, data-quality counts. |
+| `data/models/story-latest.json` | Summary metrics of the 192-setting sweep behind the demo story. |
+| `data/precomputed/dataset-meta.json` | Data version (hash), snapshot name, pool and filter counts. |
+| `data/precomputed/backtest-grid.json.gz` | Backtester results for every grid point (below): summary metrics, equity curves downsampled to 150 points, the 150 trades per ledger the UI lists (pool, dates, return, exit reason, death flags; no prices). |
+| `data/snapshots/<date>.manifest.json` | Build counts and request statistics. |
+
+Without a raw snapshot the backtester runs in **precomputed mode**: requests snap to the nearest point of the grid in
+`src/lib/backtest-grid.ts` (entry age 1/2/3/7 days, minimum 24h volume $5k/$20k/$50k/$100k, hold 3/7/14/30 days,
+exits none / TP 100% SL 50% / TP 50% SL 20%, survival filter off / 0.9 / 0.95), the response says so (`mode`,
+`snapped`), and the UI offers only grid values. A sweep is a subset of the grid. `GET /api/backtest` reports the mode
+and the grid. The numbers are the same as a live run: `scripts/precompute.ts` calls the same code as the live API.
+
+To run the backtester with arbitrary parameters, rebuild the data locally with your own CoinGecko key (paid plan;
+about 13,000 requests, resumable). Pass `--rpm=<your plan's limit>` (or set `COINGECKO_MAX_RPM`): at 500 requests per
+minute that is under 30 minutes, at the default cap of 30 it takes hours. With a snapshot in `data/snapshots/`
+the API computes every request live from it:
 
 ```bash
-npx tsx scripts/build-dataset.ts --n=3200 --source=cohort   # new snapshot in data/snapshots/ (resumable, cached in data/cache)
+npx tsx scripts/build-dataset.ts --n=3200 --source=cohort   # raw snapshot in data/snapshots/ (resumable, cached in data/cache; stays local)
 npx tsx scripts/train.ts                                    # survival model + out-of-time evaluation -> data/models/{survival,eval}-latest.json
+npx tsx scripts/precompute.ts                               # derived files for the hosted app -> data/precomputed/ (about 4 minutes)
 npx tsx scripts/graveyard-story.ts                          # 192-setting backtest sweep with placebo filters -> data/models/story-latest.json
 npx tsx scripts/diagnose-backtest.ts                        # splits the naive vs honest gap into its parts
 ```
+
+A new snapshot gets a new data version, so the numbers will differ from the committed ones: pools keep trading
+and dying after 2026-12-06.
 
 Checks:
 
@@ -107,7 +135,7 @@ Every `process.env` read in the code. Only `COINGECKO_API_KEY` is needed for the
 | `NEXT_PUBLIC_ENABLE_MAINNET_SWAP` | browser | off | Must be `true` (and the cluster `mainnet-beta`) before the real Jupiter swap button is enabled. |
 | `NEXT_PUBLIC_SITE_URL` | server, browser | `http://localhost:3000` | Public base URL used in Blink links. |
 | `ACTIONS_DEVNET_RPC_URL` | server | `https://api.devnet.solana.com` | RPC the Action endpoint uses to build the Memo transaction. |
-| `ACTUARY_DATA_DIR` | server | `./data` | Directory with `snapshots/` and `models/`. |
+| `ACTUARY_DATA_DIR` | server | `./data` | Directory with `snapshots/`, `models/` and `precomputed/`. |
 | `DEVNET_PAYER_FILE`, `ROUNDTRIP_RPC_URL` | `receipt-roundtrip.ts` | `.devnet-payer.json`, devnet | Payer key file and RPC for the devnet script. |
 | `CHROME_PATH` | `e2e.ts` | `/usr/bin/google-chrome` | Browser for the end-to-end test. |
 

@@ -216,8 +216,16 @@ this strategy profitable. What the data supports is that the survivorship gap is
 - **Risk Card assumptions.** The win probability and payoff behind the size cap are illustrative assumptions (stated on the card), not estimates from data.
 - **Devnet and paper trading only.** Jupiter has no devnet liquidity, so real swaps are mainnet-only and disabled by default.
 - **Receipts prove integrity, not truth.** A receipt shows that a payload existed and was not edited since the transaction, not that it is correct.
-- **Devnet round trip from a script is unconfirmed on-chain.** `scripts/receipt-roundtrip.ts` is implemented and the build/encode/hash path is unit-tested,
-  but the public devnet RPC faucet answered HTTP 410 (closed) when this was written, so no on-chain signature from the script is recorded here.
+- **Script round trip.** `scripts/receipt-roundtrip.ts` needs a funded devnet payer; the public devnet RPC faucet answered HTTP 410 when this was written.
+  The browser flow below was verified end to end instead.
+
+## Verified receipt (devnet)
+
+A Risk Card for ZEREBRO/SOL was hashed and written from the live app with a Phantom wallet on devnet, then checked on the Verify tab (MATCH):
+
+- Signature: [`4iZVXJHZpvmSvFWyina2gBkFGvtYV5igvW7H7ddqbBimwEyHqSDnobyExTYEGFLuAd75nCwEQRZ77uURgjZBWhKs`](https://explorer.solana.com/tx/4iZVXJHZpvmSvFWyina2gBkFGvtYV5igvW7H7ddqbBimwEyHqSDnobyExTYEGFLuAd75nCwEQRZ77uURgjZBWhKs?cluster=devnet)
+- Memo: `actuary:v1:riskcard:b0b499d84b80371e25e212b00dadbf3fbfc3a52ca97e808a8a4be5101a917fe2`
+- Model `am-f5bb91887ceb0972`, data `ee7a2697aec6…`
 
 ## Screenshots
 

@@ -1,12 +1,32 @@
 import { NextResponse } from "next/server";
-import { placeholderRiskCard } from "@/lib/solana/placeholders";
+import { CoinGeckoError } from "@/lib/coingecko";
+import { errorResponse, getDataset, getModel } from "@/lib/server/dataset";
+import { NotFoundError, buildLiveRiskCard } from "@/lib/server/riskcard";
 
-// TODO(wire): coingecko pool fetch -> core.buildRiskCard(pool, sizeUsd).
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
+/** GET /api/riskcard?pool=<pool address or token mint>&sizeUsd=100&bankrollUsd=1000 */
 export async function GET(req: Request) {
   const u = new URL(req.url);
-  const pool = u.searchParams.get("pool");
+  const pool = u.searchParams.get("pool")?.trim();
   const sizeUsd = Number(u.searchParams.get("sizeUsd") ?? "100");
-  if (!pool) return NextResponse.json({ error: "pool required" }, { status: 400 });
+  const bankrollUsd = Number(u.searchParams.get("bankrollUsd") ?? "1000");
+  if (!pool || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pool)) {
+    return NextResponse.json({ error: "pool must be a base58 pool address or token mint" }, { status: 400 });
+  }
   if (!(sizeUsd > 0)) return NextResponse.json({ error: "sizeUsd must be > 0" }, { status: 400 });
-  return NextResponse.json({ placeholder: true, card: placeholderRiskCard(pool, sizeUsd) });
+  if (!(bankrollUsd > 0)) return NextResponse.json({ error: "bankrollUsd must be > 0" }, { status: 400 });
+  try {
+    const [model, ds] = await Promise.all([getModel(), getDataset()]);
+    return NextResponse.json(await buildLiveRiskCard(pool, sizeUsd, bankrollUsd, model, ds.dataVersion));
+  } catch (e) {
+    if (e instanceof NotFoundError) return NextResponse.json({ error: e.message }, { status: 404 });
+    if (e instanceof CoinGeckoError) {
+      // Do not echo the upstream URL/body; just status class.
+      return NextResponse.json({ error: `CoinGecko request failed (HTTP ${e.status || "network"})` }, { status: 502 });
+    }
+    const { status, body } = errorResponse(e);
+    return NextResponse.json(body, { status });
+  }
 }

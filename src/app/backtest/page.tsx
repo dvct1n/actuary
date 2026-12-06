@@ -3,15 +3,31 @@ import { useState } from "react";
 import type { BacktestResult, BacktestSummary } from "@/lib/types";
 import { Panel } from "@/components/Attribution";
 import { EquityChart } from "@/components/Charts";
+import ReceiptButton from "@/components/ReceiptButton";
 
 const DEFAULTS = { minReserveUsd: 50000, entryAgeDays: 7, holdDays: 14, tpPct: 50, slPct: 20, survivalFilter: false, survivalThreshold: 0.8 };
 const list = (s: string) => s.split(",").map((x) => Number(x.trim())).filter((n) => Number.isFinite(n));
 
-async function run(params: Record<string, number | boolean>) {
-  const r = await fetch("/api/backtest", { method: "POST", body: JSON.stringify(params) });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return (await r.json()) as { placeholder?: boolean; result: BacktestResult };
+interface TradeRow { name: string; entryT: number; exitT: number; returnPct: number; exitReason: string; poolDied: boolean }
+interface RunResp {
+  result: BacktestResult;
+  baseline?: BacktestResult;
+  trades: { naive: { total: number; shown: TradeRow[] }; honest: { total: number; shown: TradeRow[] } };
+  dataVersion: string;
+  modelVersion: string | null;
+  split: { splitT: number; modelVersion: string; trainedOn: number } | null;
+  elapsedMs: number;
 }
+interface SweepResp { results: BacktestResult[]; dataVersion: string; modelVersion: string | null }
+
+async function post<T>(body: unknown): Promise<T> {
+  const r = await fetch("/api/backtest", { method: "POST", body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
+  return j as T;
+}
+const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+const summary = ({ equity: _e, ...rest }: BacktestSummary) => { void _e; return rest; };
 
 function Col({ title, s }: { title: string; s: BacktestSummary }) {
   const rows: [string, string][] = [
@@ -35,8 +51,8 @@ function Col({ title, s }: { title: string; s: BacktestSummary }) {
 export default function BacktestPage() {
   const [p, setP] = useState(DEFAULTS);
   const [sweep, setSweep] = useState({ tp: "30,50,100", sl: "10,20,30", hold: "7,14" });
-  const [res, setRes] = useState<{ placeholder?: boolean; result: BacktestResult } | null>(null);
-  const [grid, setGrid] = useState<{ k: string; naive: number; honest: number }[] | null>(null);
+  const [res, setRes] = useState<RunResp | null>(null);
+  const [grid, setGrid] = useState<SweepResp | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,39 +62,51 @@ export default function BacktestPage() {
 
   async function go() {
     setBusy(true); setErr(null);
-    try { setRes(await run({ ...p, tpPct: p.tpPct })); } catch (e) { setErr(String(e)); }
+    try { setRes(await post<RunResp>(p)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
   }
   async function goSweep() {
     setBusy(true); setErr(null);
     try {
-      const combos = list(sweep.tp).flatMap((tp) => list(sweep.sl).flatMap((sl) => list(sweep.hold).map((h) => ({ tp, sl, h })))).slice(0, 30);
-      const out = [];
-      for (const c of combos) {
-        const r = await run({ ...p, tpPct: c.tp, slPct: c.sl, holdDays: c.h });
-        out.push({ k: `TP ${c.tp}% / SL ${c.sl}% / hold ${c.h}d`, naive: r.result.naive.totalReturnPct, honest: r.result.honest.totalReturnPct });
-      }
-      setGrid(out);
-      setRes(await run(p));
-    } catch (e) { setErr(String(e)); }
+      setGrid(await post<SweepResp>({ ...p, sweep: { tpPct: list(sweep.tp), slPct: list(sweep.sl), holdDays: list(sweep.hold) } }));
+      setRes(await post<RunResp>(p));
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
   }
-  const ph = res?.placeholder ?? true;
+
+  const receipt = () => ({
+    kind: "backtest" as const,
+    params: res!.result.params,
+    dataVersion: res!.dataVersion,
+    modelVersion: res!.modelVersion ?? "none (no survival filter)",
+    result: { naive: summary(res!.result.naive), honest: summary(res!.result.honest), baseline: res!.baseline && { naive: summary(res!.baseline.naive), honest: summary(res!.baseline.honest) } },
+  });
+  const sweepReceipt = () => ({
+    kind: "backtest" as const,
+    params: { ui: p, sweep },
+    dataVersion: grid!.dataVersion,
+    modelVersion: grid!.modelVersion ?? "none (no survival filter)",
+    result: grid!.results.map((r) => ({ params: r.params, naive: summary(r.naive), honest: summary(r.honest) })),
+  });
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Graveyard Backtester</h1>
-      <Panel title="Strategy parameters" badge={false}>
+      <Panel title="Strategy parameters">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <label>Min reserve (USD){num("minReserveUsd")}</label>
           <label>Entry age (days){num("entryAgeDays")}</label>
           <label>Hold (days){num("holdDays")}</label>
-          <label>Take profit (%){num("tpPct")}</label>
-          <label>Stop loss (%){num("slPct")}</label>
+          <label>Take profit (%, 0 = off){num("tpPct")}</label>
+          <label>Stop loss (%, 0 = off){num("slPct")}</label>
           <label className="flex items-end gap-2 pb-1"><input type="checkbox" className="!w-auto" checked={p.survivalFilter} onChange={(e) => setP({ ...p, survivalFilter: e.target.checked })} />Survival filter</label>
-          <label>Min 30d survival{num("survivalThreshold")}</label>
+          <label>Min 7d survival (0-1){num("survivalThreshold")}</label>
         </div>
-        <h3 className="mt-4 text-xs uppercase text-zinc-500">Parameter sweep (comma-separated)</h3>
+        <p className="mt-2 text-xs text-zinc-500">
+          With the survival filter on, the model is trained only on the first 60% of the data timeline and trades start after that
+          split (no lookahead), so results cover a shorter window. A same-window unfiltered baseline is shown for comparison.
+        </p>
+        <h3 className="mt-4 text-xs uppercase text-zinc-500">Parameter sweep (comma-separated, max 36 combinations)</h3>
         <div className="mt-1 grid grid-cols-3 gap-3">
           <label>TP %<input value={sweep.tp} onChange={(e) => setSweep({ ...sweep, tp: e.target.value })} /></label>
           <label>SL %<input value={sweep.sl} onChange={(e) => setSweep({ ...sweep, sl: e.target.value })} /></label>
@@ -88,32 +116,56 @@ export default function BacktestPage() {
           <button className="btn" disabled={busy} onClick={go}>Run backtest</button>
           <button className="btn-alt" disabled={busy} onClick={goSweep}>Run sweep</button>
         </div>
+        {busy && <p className="mt-2 text-sm text-zinc-400">Running…</p>}
         {err && <p className="mt-2 text-sm text-red-400">{err}</p>}
       </Panel>
 
       {res && (
-        <Panel title="Naive vs Honest" badge={ph}>
+        <Panel title="Naive vs Honest">
           <div className="grid gap-6 md:grid-cols-2">
-            <Col title="Naive (survivors only)" s={res.result.naive} />
+            <Col title="Naive (survivors only, no costs)" s={res.result.naive} />
             <Col title="Honest (with graveyard + costs)" s={res.result.honest} />
           </div>
           <div className="mt-4">
             <EquityChart series={[
-              { name: "Naive", color: "#fbbf24", data: res.result.naive.equity },
-              { name: "Honest", color: "#34d399", data: res.result.honest.equity },
+              { name: "Naive", color: "#fbbf24", data: res.result.naive.equity.map((e) => ({ t: e.t, v: e.v / 10_000 })) },
+              { name: "Honest", color: "#34d399", data: res.result.honest.equity.map((e) => ({ t: e.t, v: e.v / 10_000 })) },
             ]} />
           </div>
-          <p className="mt-2 font-mono text-xs text-zinc-500">data version: {res.result.dataVersion}</p>
+          {res.baseline && (
+            <p className="mt-2 text-xs text-zinc-400">
+              Same window without the survival filter: honest {res.baseline.honest.totalReturnPct.toFixed(1)}% over {res.baseline.honest.trades} trades,
+              {" "}{res.baseline.honest.deadTradesPct.toFixed(1)}% in dead pools. With the filter: honest {res.result.honest.totalReturnPct.toFixed(1)}% over {res.result.honest.trades} trades.
+            </p>
+          )}
+          {res.split && <p className="mt-1 text-xs text-zinc-500">Model trained on data up to {day(res.split.splitT)} ({res.split.trainedOn} observations); trades start after it.</p>}
+          <p className="mt-2 font-mono text-xs text-zinc-500">
+            data version: {res.dataVersion}{res.modelVersion ? ` · model: ${res.modelVersion}` : ""} · {res.elapsedMs} ms
+          </p>
+          <div className="mt-3"><ReceiptButton build={receipt} /></div>
+        </Panel>
+      )}
+      {res && res.trades.honest.shown.length > 0 && (
+        <Panel title={`Honest trades (${res.trades.honest.shown.length} of ${res.trades.honest.total} shown)`}>
+          <div className="max-h-72 overflow-auto">
+            <table className="w-full text-xs">
+              <thead><tr className="text-left text-zinc-500"><th>Pool</th><th>Entry</th><th>Exit</th><th>Reason</th><th>Died</th><th className="text-right">Return %</th></tr></thead>
+              <tbody>{[...res.trades.honest.shown].sort((a, b) => a.returnPct - b.returnPct).map((t, i) => (
+                <tr key={i} className="border-t border-zinc-800 font-mono"><td>{t.name}</td><td>{day(t.entryT)}</td><td>{day(t.exitT)}</td><td>{t.exitReason}</td><td>{t.poolDied ? "yes" : ""}</td><td className="text-right">{t.returnPct.toFixed(1)}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
         </Panel>
       )}
       {grid && (
-        <Panel title="Sweep results (total return %)" badge={ph}>
+        <Panel title="Sweep results (total return %)">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-zinc-500"><th>Params</th><th className="text-right">Naive</th><th className="text-right">Honest</th></tr></thead>
-            <tbody>{grid.map((g) => (
-              <tr key={g.k} className="border-t border-zinc-800"><td className="py-1 font-mono">{g.k}</td><td className="text-right font-mono">{g.naive.toFixed(1)}</td><td className="text-right font-mono">{g.honest.toFixed(1)}</td></tr>
+            <thead><tr className="text-left text-zinc-500"><th>Params</th><th className="text-right">Naive</th><th className="text-right">Honest</th><th className="text-right">Trades</th></tr></thead>
+            <tbody>{grid.results.map((g, i) => (
+              <tr key={i} className="border-t border-zinc-800"><td className="py-1 font-mono">TP {String(g.params.takeProfitPct ?? "off")}% / SL {String(g.params.stopLossPct ?? "off")}% / hold {String(g.params.holdDays)}d</td><td className="text-right font-mono">{g.naive.totalReturnPct.toFixed(1)}</td><td className="text-right font-mono">{g.honest.totalReturnPct.toFixed(1)}</td><td className="text-right font-mono">{g.honest.trades}</td></tr>
             ))}</tbody>
           </table>
+          <div className="mt-3"><ReceiptButton build={sweepReceipt} label="Write sweep receipt" /></div>
         </Panel>
       )}
     </div>

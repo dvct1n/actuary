@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { Panel } from "@/components/Attribution";
-import { SurvivalChart } from "@/components/Charts";
-import { placeholderSurvival } from "@/lib/solana/placeholders";
+import SurvivalPanel from "@/components/SurvivalPanel";
 
 const MODULES = [
   ["/backtest", "Graveyard Backtester", "Same strategy, two ledgers: survivors only vs. the full graveyard with costs."],
@@ -23,10 +21,7 @@ export default function Home() {
           instead of only the survivors, and every trade gets a death-aware size cap.
         </p>
       </section>
-      <Panel title="Survival curve S(t), Kaplan–Meier" badge>
-        <SurvivalChart points={placeholderSurvival()} />
-        <p className="text-xs text-zinc-500">Illustrative shape only. Live curve will come from /api/survival once core and CoinGecko data are wired.</p>
-      </Panel>
+      <SurvivalPanel />
       <div className="grid gap-4 md:grid-cols-3">
         {MODULES.map(([href, t, d]) => (
           <Link key={href} href={href} className="rounded-lg border border-zinc-800 p-4 hover:border-emerald-600">

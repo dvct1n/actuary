@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Panel } from "@/components/Attribution";
 import { CLUSTER, explorerTx } from "@/lib/solana/config";
+import { takeReceiptDraft } from "@/lib/solana/receipt-draft";
 import { buildReceiptTx, fetchMemo, hashPayload, memoText, parseMemo } from "@/lib/solana/receipt-client";
 
 const SAMPLE = JSON.stringify({ kind: "riskcard", params: { pool: "example", sizeUsd: 100 }, dataVersion: "example", modelVersion: "example", result: {}, createdAt: 1700000000 }, null, 2);
@@ -14,6 +15,7 @@ export default function ReceiptsPage() {
   const [tab, setTab] = useState<"write" | "verify">("write");
   const [json, setJson] = useState(SAMPLE);
   const [sig, setSig] = useState("");
+  useEffect(() => { const d = takeReceiptDraft(); if (d) setJson(d); }, []);
   const [out, setOut] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [verify, setVerify] = useState<{ ok: boolean; text: string } | null>(null);

@@ -5,9 +5,21 @@ import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
 import type { RiskCard } from "@/lib/types";
 import { Panel } from "@/components/Attribution";
 import RiskCardView from "@/components/RiskCardView";
+import ReceiptButton from "@/components/ReceiptButton";
 import { CLUSTER, MAINNET_SWAP_ENABLED } from "@/lib/solana/config";
 import { executeMainnetSwap, getQuote, getSolUsd, type JupQuote } from "@/lib/solana/jupiter";
 
+interface RiskResp {
+  card: RiskCard;
+  baseToken: { address: string; symbol: string };
+  resolvedFrom: "pool" | "token";
+  sizeUsd: number;
+  bankrollUsd: number;
+  kelly: { fraction: number; kellyUsd: number; impactCapUsd: number; binding: "kelly" | "impact" };
+  assumptions: { note: string; winProbGivenSurvival: number; payoffB: number; kellyMultiplier: number; maxImpactPct: number };
+  thresholds: { block: { p7d: number; priceImpactPct: number }; caution: { p7d: number; priceImpactPct: number } };
+  caveats: string[];
+}
 interface PaperTrade { at: string; mint: string; solIn: number; outAmount: string; verdict: string; override: boolean }
 const KEY = "actuary:paper-trades";
 
@@ -17,7 +29,8 @@ export default function RiskPage() {
   const [input, setInput] = useState("");
   const [size, setSize] = useState("1");
   const [unit, setUnit] = useState<"SOL" | "USD">("SOL");
-  const [card, setCard] = useState<{ card: RiskCard; placeholder?: boolean } | null>(null);
+  const [bankroll, setBankroll] = useState("1000");
+  const [card, setCard] = useState<RiskResp | null>(null);
   const [quote, setQuote] = useState<JupQuote | null>(null);
   const [solUsd, setSolUsd] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -29,7 +42,7 @@ export default function RiskPage() {
   async function analyze() {
     setMsg(null); setCard(null); setQuote(null); setOverride(false);
     try {
-      const mint = new PublicKey(input.trim()).toBase58();
+      const addr = new PublicKey(input.trim()).toBase58();
       const sol = await getSolUsd().catch(() => null);
       setSolUsd(sol);
       const n = Number(size);
@@ -37,20 +50,25 @@ export default function RiskPage() {
       const sizeSol = unit === "SOL" ? n : sol ? n / sol : NaN;
       if (!Number.isFinite(sizeSol)) throw new Error("SOL/USD price unavailable; enter size in SOL");
       const sizeUsd = unit === "USD" ? n : sol ? n * sol : 0;
-      const r = await fetch(`/api/riskcard?pool=${mint}&sizeUsd=${sizeUsd || 1}`);
-      if (!r.ok) throw new Error(`riskcard HTTP ${r.status}`);
-      setCard(await r.json());
-      try { setQuote(await getQuote(mint, sizeSol * 1e9)); } catch (e) { setMsg(`Jupiter quote unavailable: ${e instanceof Error ? e.message : e}`); }
+      if (!(sizeUsd > 0)) throw new Error("SOL/USD price unavailable; enter size in USD");
+      const r = await fetch(`/api/riskcard?pool=${addr}&sizeUsd=${sizeUsd}&bankrollUsd=${Number(bankroll) || 1000}`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? `riskcard HTTP ${r.status}`);
+      const rc = j as RiskResp;
+      setCard(rc);
+      // Quote against the resolved token mint (the input may have been a pool address).
+      try { setQuote(await getQuote(rc.baseToken.address, sizeSol * 1e9)); } catch (e) { setMsg(`Jupiter quote unavailable: ${e instanceof Error ? e.message : e}`); }
     } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
   }
 
   const verdict = card?.card.verdict;
+  const mintOf = card?.baseToken.address ?? input.trim();
   const blocked = verdict === "block" && !override;
   const sizeSol = unit === "SOL" ? Number(size) : solUsd ? Number(size) / solUsd : 0;
 
   function paper() {
     if (!card || blocked) return;
-    const t: PaperTrade = { at: new Date().toISOString(), mint: input.trim(), solIn: sizeSol, outAmount: quote?.outAmount ?? "n/a", verdict: card.card.verdict, override };
+    const t: PaperTrade = { at: new Date().toISOString(), mint: mintOf, solIn: sizeSol, outAmount: quote?.outAmount ?? "n/a", verdict: card.card.verdict, override };
     const next = [t, ...trades].slice(0, 50);
     setTrades(next); localStorage.setItem(KEY, JSON.stringify(next));
     setMsg("Paper trade recorded locally. No transaction was sent.");
@@ -69,19 +87,36 @@ export default function RiskPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Risk Card</h1>
       <Panel title="Input">
-        <div className="grid gap-3 md:grid-cols-[1fr_120px_90px_auto]">
+        <div className="grid gap-3 md:grid-cols-[1fr_120px_90px_120px_auto]">
           <label>Token mint or pool address<input value={input} onChange={(e) => setInput(e.target.value)} placeholder="base58 address" /></label>
           <label>Trade size<input type="number" value={size} onChange={(e) => setSize(e.target.value)} /></label>
           <label>Unit<select value={unit} onChange={(e) => setUnit(e.target.value as "SOL" | "USD")}><option>SOL</option><option>USD</option></select></label>
+          <label>Bankroll (USD)<input type="number" value={bankroll} onChange={(e) => setBankroll(e.target.value)} /></label>
           <div className="flex items-end"><button className="btn" onClick={analyze} disabled={!input}>Analyze</button></div>
         </div>
-        <p className="mt-2 text-xs text-zinc-500">Pool-address to mint resolution will use CoinGecko once wired; for now the address is treated as the output token mint for the Jupiter quote.</p>
+        <p className="mt-2 text-xs text-zinc-500">Accepts a Solana token mint (resolved to its deepest pool) or a pool address. Pool data, OHLCV and token security are fetched live from CoinGecko on the server.</p>
         {msg && <p className="mt-2 text-sm text-amber-400">{msg}</p>}
       </Panel>
 
       {card && (
-        <Panel title="Risk card" badge={card.placeholder}>
+        <Panel title="Risk card">
           <RiskCardView card={card.card} />
+          <div className="mt-4 space-y-1 text-xs text-zinc-400">
+            <p>Token: <span className="font-mono">{card.baseToken.symbol}</span> <span className="font-mono">{card.baseToken.address}</span> (resolved from {card.resolvedFrom})</p>
+            <p>Sizing: bankroll ${card.bankrollUsd.toLocaleString()}, death-aware Kelly {(card.kelly.fraction * 100).toFixed(1)}% = ${card.kelly.kellyUsd.toFixed(0)}, impact cap ${card.kelly.impactCapUsd.toFixed(0)} (binding: {card.kelly.binding}).</p>
+            <p>{card.assumptions.note}</p>
+            <p>Verdict: block if P(death 7d) &ge; {card.thresholds.block.p7d * 100}% or price impact &gt; {card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}% or impact &gt; {card.thresholds.caution.priceImpactPct}%.</p>
+            {card.caveats.map((c) => <p key={c} className="text-amber-500/80">{c}</p>)}
+          </div>
+          <div className="mt-3">
+            <ReceiptButton build={() => ({
+              kind: "riskcard",
+              params: { pool: input.trim(), sizeUsd: card.sizeUsd, bankrollUsd: card.bankrollUsd, resolvedPool: card.card.pool.address, baseToken: card.baseToken.address, assumptions: card.assumptions, thresholds: card.thresholds },
+              dataVersion: card.card.dataVersion,
+              modelVersion: card.card.modelVersion,
+              result: { card: card.card, kelly: card.kelly },
+            })} />
+          </div>
           {quote && (
             <div className="mt-4 rounded border border-zinc-800 p-3 font-mono text-xs text-zinc-300">
               Jupiter quote (live, browser-fetched): in {quote.inAmount} lamports, out {quote.outAmount} raw units, impact {quote.priceImpactPct}%

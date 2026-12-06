@@ -6,32 +6,14 @@ import {
   TransactionInstruction,
 } from "@solana/web3.js";
 import type { ReceiptPayload } from "@/lib/types";
+import { hashCanonicalAsync } from "@/lib/core/receipt";
 import { MEMO_PROGRAM_ID } from "./config";
 
-/**
- * NOTE: canonicalize() + sha256Hex() MUST produce the same output as
- * src/lib/core/receipt.ts (sorted keys, no whitespace, JSON.stringify scalars,
- * undefined object members dropped). If core changes, change this too, then
- * replace this file's hashing with a re-export from core.
- */
-export function canonicalize(v: unknown): string {
-  if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
-  if (Array.isArray(v)) return `[${v.map((x) => canonicalize(x)).join(",")}]`;
-  const o = v as Record<string, unknown>;
-  return `{${Object.keys(o)
-    .filter((k) => o[k] !== undefined)
-    .sort()
-    .map((k) => `${JSON.stringify(k)}:${canonicalize(o[k])}`)
-    .join(",")}}`;
-}
-
-export async function sha256Hex(s: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s) as BufferSource);
-  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
-}
+// Hashing is shared with the server (src/lib/core/receipt.ts) so client and server receipts match byte for byte.
+export { canonicalJson as canonicalize, sha256HexAsync as sha256Hex } from "@/lib/core/receipt";
 
 export async function hashPayload(p: ReceiptPayload | unknown): Promise<string> {
-  return sha256Hex(canonicalize(p));
+  return hashCanonicalAsync(p);
 }
 
 export function memoText(kind: string, hash: string): string {

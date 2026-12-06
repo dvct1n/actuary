@@ -24,21 +24,39 @@ function Frame({ children, xTicks, yTicks, xLabel, yLabel }: {
   );
 }
 
-/** Kaplan-Meier step chart. */
-export function SurvivalChart({ points }: { points: SurvivalPoint[] }) {
-  const tMax = Math.max(...points.map((p) => p.t), 1);
+export interface Curve { name: string; color: string; points: SurvivalPoint[]; width?: number }
+
+/** Kaplan-Meier step chart: the main curve plus optional stratum curves. */
+export function SurvivalChart({ points, curves = [] }: { points: SurvivalPoint[]; curves?: Curve[] }) {
+  const all = [points, ...curves.map((c) => c.points)];
+  const tMax = Math.max(...all.flat().map((p) => p.t), 1);
   const x = (t: number) => M.l + (t / tMax) * (W - M.l - M.r);
   const y = (s: number) => M.t + (1 - s) * (H - M.t - M.b);
-  let d = `M${x(points[0].t)},${y(points[0].s)}`;
-  for (let i = 1; i < points.length; i++) d += ` H${x(points[i].t)} V${y(points[i].s)}`;
+  const step = (pts: SurvivalPoint[]) => {
+    if (!pts.length) return "";
+    let d = `M${x(pts[0].t)},${y(pts[0].s)}`;
+    for (let i = 1; i < pts.length; i++) d += ` H${x(pts[i].t)} V${y(pts[i].s)}`;
+    return d;
+  };
   return (
-    <Frame
-      xLabel="pool age (days)" yLabel="S(t)"
-      xTicks={[0, 0.25, 0.5, 0.75, 1].map((f) => [x(f * tMax), String(Math.round(f * tMax))])}
-      yTicks={[0, 0.25, 0.5, 0.75, 1].map((s) => [y(s), s.toFixed(2)])}
-    >
-      <path d={d} fill="none" stroke="#34d399" strokeWidth="2" />
-    </Frame>
+    <div>
+      <Frame
+        xLabel="pool age (days)" yLabel="S(t)"
+        xTicks={[0, 0.25, 0.5, 0.75, 1].map((f) => [x(f * tMax), String(Math.round(f * tMax))])}
+        yTicks={[0, 0.25, 0.5, 0.75, 1].map((s) => [y(s), s.toFixed(2)])}
+      >
+        {curves.map((c) => (
+          <path key={c.name} d={step(c.points)} fill="none" stroke={c.color} strokeWidth={c.width ?? 1.5} />
+        ))}
+        <path d={step(points)} fill="none" stroke="#34d399" strokeWidth="2.5" />
+      </Frame>
+      {curves.length > 0 && (
+        <div className="flex flex-wrap gap-x-4 text-xs text-zinc-400">
+          <span><span style={{ color: "#34d399" }}>━</span> All pools</span>
+          {curves.map((c) => (<span key={c.name}><span style={{ color: c.color }}>━</span> {c.name}</span>))}
+        </div>
+      )}
+    </div>
   );
 }
 

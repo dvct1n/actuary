@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils";
 import { fundingHedgeCost, lpHedgeNotional, type HedgeSide } from "@/lib/hedge/funding";
 import type { PerpsResponse, XStocksResponse } from "@/lib/server/hedge";
+import { validateHedgeInputs } from "@/lib/validation";
 
 const usd = (x: number, d = 0) => `${x < 0 ? "-" : ""}$${Math.abs(x).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d })}`;
 const compact = (x: number) => `$${Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(x)}`;
@@ -32,13 +33,23 @@ interface ApiResp {
   xstocks?: XStocksResponse;
   xstocksError?: string;
   error?: string;
+  /** On a 400 for an unknown token: the tokens that do have perps. */
+  tokens?: PerpsResponse["tokens"];
 }
 
 export default function HedgeClient() {
   const sp = useSearchParams();
   const [token, setToken] = useState((sp.get("token") ?? "SOL").toUpperCase());
-  const [notional, setNotional] = useState(Number(sp.get("notional")) > 0 ? Number(sp.get("notional")) : 1000);
-  const [days, setDays] = useState(Number(sp.get("days")) > 0 ? Number(sp.get("days")) : 30);
+  const [notionalIn, setNotionalIn] = useState(sp.get("notional") ?? "1000");
+  const [daysIn, setDaysIn] = useState(sp.get("days") ?? "30");
+  const inputs = validateHedgeInputs(notionalIn, daysIn);
+  // Last valid values drive the table; invalid entries show an inline error instead of being clamped.
+  const [valid, setValid] = useState({ notional: 1000, days: 30 });
+  useEffect(() => {
+    if (inputs.ok) setValid({ notional: Number(notionalIn), days: Number(daysIn) });
+  }, [inputs.ok, notionalIn, daysIn]);
+  const { notional, days } = valid;
+  const [knownTokens, setKnownTokens] = useState<PerpsResponse["tokens"]>([]);
   const [side, setSide] = useState<HedgeSide>("short");
   const [lpPos, setLpPos] = useState(Number(sp.get("lpPositionUsd")) > 0 ? Number(sp.get("lpPositionUsd")) : 0);
   const [perps, setPerps] = useState<PerpsResponse | null>(null);
@@ -56,7 +67,9 @@ export default function HedgeClient() {
       .then((r) => r.json() as Promise<ApiResp>)
       .then((j) => {
         if (dead) return;
-        if (j.perps) setPerps(j.perps);
+        setPerps(j.perps ?? null);
+        if (j.perps) setKnownTokens(j.perps.tokens);
+        else if (j.tokens) setKnownTokens(j.tokens);
         setPerpsErr(j.perpsError ?? j.error ?? null);
       })
       .catch((e) => !dead && setPerpsErr(String(e)))
@@ -95,7 +108,7 @@ export default function HedgeClient() {
 
   const xRows = useMemo(() => (xs?.rows ?? []).filter((r) => !hideThin || (r.liquidityUsd ?? 0) >= 50_000), [xs, hideThin]);
 
-  const tokenOptions = [...(perps?.tokens ?? []), ...((perps?.tokens ?? []).some((t) => t.token === token) ? [] : [{ token, venues: 0, oiUsd: 0 }])];
+  const tokenOptions = [...knownTokens, ...(knownTokens.some((t) => t.token === token) ? [] : [{ token, venues: 0, oiUsd: 0 }])];
 
   return (
     <div className="space-y-6">
@@ -114,11 +127,11 @@ export default function HedgeClient() {
               ))}
             </NativeSelect>
           </FormField>
-          <FormField id="hg-notional" label="Hedge notional (USD)">
-            <Input id="hg-notional" className="num" type="number" min={1} value={notional} onChange={(e) => setNotional(Number(e.target.value) || 1)} />
+          <FormField id="hg-notional" label="Hedge notional (USD)" error={inputs.errs.notional}>
+            <Input id="hg-notional" className="num" type="number" min={1} value={notionalIn} onChange={(e) => setNotionalIn(e.target.value)} aria-invalid={!!inputs.errs.notional} />
           </FormField>
-          <FormField id="hg-days" label="Horizon (days)">
-            <Input id="hg-days" className="num" type="number" min={1} value={days} onChange={(e) => setDays(Number(e.target.value) || 1)} />
+          <FormField id="hg-days" label="Horizon (days)" error={inputs.errs.days}>
+            <Input id="hg-days" className="num" type="number" min={1} step={1} value={daysIn} onChange={(e) => setDaysIn(e.target.value)} aria-invalid={!!inputs.errs.days} />
           </FormField>
           <FormField id="hg-side" label="Perp side">
             <NativeSelect id="hg-side" className="w-full" value={side} onChange={(e) => setSide(e.target.value as HedgeSide)}>
@@ -132,7 +145,7 @@ export default function HedgeClient() {
             <Input id="hg-lp" className="num" type="number" min={0} value={lpPos || ""} placeholder="e.g. 2000" onChange={(e) => setLpPos(Number(e.target.value) || 0)} />
           </FormField>
           <div className="lg:pt-[22px]">
-            <Button variant="secondary" disabled={!(lpPos > 0)} onClick={() => setNotional(lpHedgeNotional(lpPos))}>Set notional to LP delta ({usd(lpHedgeNotional(lpPos))})</Button>
+            <Button variant="secondary" disabled={!(lpPos > 0)} onClick={() => setNotionalIn(String(Math.round(lpHedgeNotional(lpPos) * 100) / 100))}>Set notional to LP delta ({usd(lpHedgeNotional(lpPos))})</Button>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground lg:pt-[22px]">
             A 50/50 AMM LP is long about half its value in the volatile token today; shorting that notional neutralizes price delta only. It does not cover impermanent-loss convexity, pool death or concentrated-range deltas.{" "}

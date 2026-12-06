@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { AutopsyResult } from "@/lib/server/autopsy";
+import { autopsyDaysError } from "@/lib/validation";
 
 const usd = (x: number, d = 2) => `${x < 0 ? "-" : ""}$${Math.abs(x).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d })}`;
 const pct = (x: number | null, d = 1) => (x == null ? "n/a" : `${x.toFixed(d)}%`);
@@ -22,17 +23,21 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 export default function Page() {
   const { publicKey } = useWallet();
   const [v, setV] = useState("");
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState("30");
+  const [daysErr, setDaysErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [r, setR] = useState<AutopsyResult | null>(null);
 
   async function run(addr: string) {
+    const de = autopsyDaysError(days);
+    setDaysErr(de);
+    if (de) return;
     setBusy(true);
     setErr(null);
     setR(null);
     try {
-      const res = await fetch(`/api/autopsy?wallet=${encodeURIComponent(addr.trim())}&days=${days}`);
+      const res = await fetch(`/api/autopsy?wallet=${encodeURIComponent(addr.trim())}&days=${Number(days)}`);
       const j = await res.json();
       if (!res.ok) throw new Error(j.error ?? `HTTP ${res.status}`);
       setR(j);
@@ -70,13 +75,14 @@ export default function Page() {
       <Panel title="Input" attribution={false}>
         <form
           className="flex flex-wrap items-start gap-3"
+          noValidate
           onSubmit={(e) => { e.preventDefault(); if (v.trim() && !busy) run(v); }}
         >
           <FormField id="wallet" label="Wallet address" hint="Any Solana address; only its swaps are read." className="min-w-0 flex-1 basis-72">
             <Input id="wallet" className="num" value={v} onChange={(e) => setV(e.target.value)} placeholder="Solana address" autoComplete="off" spellCheck={false} />
           </FormField>
-          <FormField id="days" label="Days (max 30)" className="w-28">
-            <Input id="days" className="num" type="number" min={1} max={30} value={days} onChange={(e) => setDays(Number(e.target.value) || 30)} />
+          <FormField id="days" label="Days (max 30)" className="w-32" error={daysErr}>
+            <Input id="days" className="num" type="number" min={1} max={30} value={days} onChange={(e) => setDays(e.target.value)} aria-invalid={!!daysErr} />
           </FormField>
           <div className="flex flex-wrap gap-2 sm:pt-[22px]">
             <ActionButton type="submit" size="lg" busy={busy} busyLabel="Analyzing…" disabled={!v.trim()} icon={Play}>Run</ActionButton>
@@ -105,7 +111,19 @@ export default function Page() {
         </div>
       )}
 
-      {r && s && (
+      {r && s && r.coverage.fetched === 0 && (
+        <Panel title="No swaps found in this window" description={`Wallet ${short(r.wallet)} · last ${r.days} days`}>
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed p-8 text-center">
+            <ScanSearch className="size-8 text-muted-foreground" aria-hidden />
+            <p className="text-sm font-medium">CoinGecko lists no DEX swaps for this wallet in the last {r.days} days.</p>
+            <p className="max-w-md text-xs text-muted-foreground">
+              Check the address, or try a longer window (up to 30 days). Transfers, staking and NFT activity are not swaps and are not analyzed.
+            </p>
+          </div>
+        </Panel>
+      )}
+
+      {r && s && r.coverage.fetched > 0 && (
         <>
           <Panel title="Summary" description={`Wallet ${short(r.wallet)} · last ${r.days} days`}>
             <Alert variant="info" className="mb-3">
@@ -118,7 +136,15 @@ export default function Page() {
               <Stat label="Net cost vs market" value={usd(s.totalCostUsd)} hint={`${s.costBps.toFixed(0)} bps; median ${pct(s.medianCostPct, 2)} per trade`} tone={s.totalCostUsd > 0 ? "negative" : "default"} emphasis />
               <Stat label="Adverse / favorable" value={`${usd(s.adverseCostUsd)} / ${usd(s.favorableUsd)}`} hint="trades that cost vs beat the reference" />
               <Stat label="Capital bought" value={usd(s.capitalBoughtUsd, 0)} />
-              <Stat label="Into pools that died" value={pct(s.pctCapitalIntoDeadPools)} hint={usd(s.capitalIntoDeadPoolsUsd, 0)} tone={(s.pctCapitalIntoDeadPools ?? 0) > 0 ? "negative" : "default"} icon={Skull} emphasis />
+              <Stat
+                label="Into pools that died"
+                value={r.coverage.poolsEvaluated < r.coverage.poolsTotal
+                  ? <>{pct(s.pctCapitalIntoDeadPools)}<span className="ml-1 text-xs font-normal text-muted-foreground">of {r.coverage.poolsEvaluated} checked pools</span></>
+                  : pct(s.pctCapitalIntoDeadPools)}
+                hint={r.coverage.poolsEvaluated < r.coverage.poolsTotal
+                  ? `${usd(s.capitalIntoDeadPoolsUsd, 0)}; ${r.coverage.poolsTotal - r.coverage.poolsEvaluated} of ${r.coverage.poolsTotal} pools not death-checked`
+                  : usd(s.capitalIntoDeadPoolsUsd, 0)}
+                tone={(s.pctCapitalIntoDeadPools ?? 0) > 0 ? "negative" : "default"} icon={Skull} emphasis />
               <Stat label="Open position value" value={usd(s.openValueUsd, 0)} hint="window flows, dead pools at 0" />
               <Stat label="Open-weighted p7d" value={pct(s.openWeightedP7d == null ? null : s.openWeightedP7d * 100)} hint="model death prob., 7 days" />
             </div>

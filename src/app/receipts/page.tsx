@@ -12,9 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { CLUSTER, explorerTx } from "@/lib/solana/config";
-import { takeReceiptDraft } from "@/lib/solana/receipt-draft";
-import { buildReceiptTx, fetchMemo, hashPayload, memoText, parseMemo } from "@/lib/solana/receipt-client";
+import { CLUSTER, DEVNET_GENESIS_HASH, explorerTx } from "@/lib/solana/config";
+import { RECEIPT_FRAGMENT_KEY, decodeReceiptFragment, takeReceiptDraft } from "@/lib/solana/receipt-draft";
+import { buildReceiptTx, fetchMemo, hashPayload, isTxSignature, memoText, parseMemo, validateReceiptPayload } from "@/lib/solana/receipt-client";
 
 const SAMPLE = JSON.stringify({ kind: "riskcard", params: { pool: "example", sizeUsd: 100 }, dataVersion: "example", modelVersion: "example", result: {}, createdAt: 1700000000 }, null, 2);
 
@@ -25,23 +25,42 @@ export default function ReceiptsPage() {
   const [json, setJson] = useState(SAMPLE);
   const [prefilled, setPrefilled] = useState(false);
   const [sig, setSig] = useState("");
-  useEffect(() => { const d = takeReceiptDraft(); if (d) { setJson(d); setPrefilled(true); } }, []);
+  useEffect(() => {
+    // /receipts?tab=verify#payload=<base64url JSON> (e.g. the link in a Blink receipt response) prefills the exact hashed payload.
+    const frag = new URLSearchParams(window.location.hash.slice(1)).get(RECEIPT_FRAGMENT_KEY);
+    const fromLink = frag ? decodeReceiptFragment(frag) : null;
+    if (new URLSearchParams(window.location.search).get("tab") === "verify") setTab("verify");
+    if (fromLink) { setJson(JSON.stringify(JSON.parse(fromLink), null, 2)); setPrefilled(true); return; }
+    const d = takeReceiptDraft();
+    if (d) { setJson(d); setPrefilled(true); }
+  }, []);
   const [out, setOut] = useState<{ ok: boolean; text: string } | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [verify, setVerify] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const jsonErr = useMemo(() => { try { JSON.parse(json); return null; } catch (e) { return `Invalid JSON: ${e instanceof Error ? e.message : e}`; } }, [json]);
-  const kind = useMemo(() => { try { return String(JSON.parse(json).kind ?? "riskcard"); } catch { return null; } }, [json]);
+  const jsonErr = useMemo(() => {
+    let p: unknown;
+    try { p = JSON.parse(json); } catch (e) { return `Invalid JSON: ${e instanceof Error ? e.message : e}`; }
+    const bad = validateReceiptPayload(p);
+    return bad ? `Not a ReceiptPayload: ${bad}` : null;
+  }, [json]);
+  const kind = useMemo(() => { try { const k = JSON.parse(json).kind; return typeof k === "string" ? k : null; } catch { return null; } }, [json]);
 
   async function write() {
     setBusy(true); setOut(null); setLink(null);
     try {
       if (!publicKey) throw new Error("Connect a wallet first");
-      if (CLUSTER === "mainnet-beta") throw new Error("Receipts are devnet-only in this build");
+      if (CLUSTER !== "devnet") throw new Error("Receipts are devnet-only in this build");
       const p = JSON.parse(json);
+      const bad = validateReceiptPayload(p);
+      if (bad) throw new Error(`Not a ReceiptPayload: ${bad}`);
+      // Prove the RPC really is devnet (a misconfigured RPC URL could point at mainnet) before asking the wallet to sign.
+      let genesis: string;
+      try { genesis = await connection.getGenesisHash(); } catch { throw new Error("Could not reach the Solana RPC to confirm it is devnet. Try again."); }
+      if (genesis !== DEVNET_GENESIS_HASH) throw new Error(`The configured RPC is not Solana devnet (genesis ${genesis}); refusing to write a receipt.`);
       const hash = await hashPayload(p);
-      const kind = String(p.kind ?? "riskcard");
+      const kind = String(p.kind);
       const tx = buildReceiptTx(publicKey, kind, hash);
       const s = await sendTransaction(tx, connection);
       const bh = await connection.getLatestBlockhash();
@@ -63,7 +82,9 @@ export default function ReceiptsPage() {
   async function doVerify() {
     setBusy(true); setVerify(null);
     try {
-      const memo = await fetchMemo(connection, sig.trim());
+      if (!isTxSignature(sig)) throw new Error("That does not look like a transaction signature (a base58 string of about 88 characters).");
+      let memo: string | null;
+      try { memo = await fetchMemo(connection, sig.trim()); } catch { throw new Error(`Could not look up that signature on ${CLUSTER}. Check it and try again.`); }
       if (!memo) throw new Error("No memo found in that transaction (or tx not found on this cluster)");
       const parsed = parseMemo(memo);
       if (!parsed) throw new Error(`Memo is not an actuary:v1 receipt: ${memo}`);

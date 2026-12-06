@@ -30,8 +30,9 @@ export function VerdictBadge({ verdict, className }: { verdict: Verdict; classNa
 }
 
 function level(p: number): { label: string; bar: string; text: string } {
-  if (p > 0.5) return { label: "high", bar: "bg-danger", text: "text-danger" };
-  if (p > 0.2) return { label: "elevated", bar: "bg-warning", text: "text-warning" };
+  // Same >= cut-offs as the verdict (block p7d >= 50%, caution p7d >= 20%).
+  if (p >= 0.5) return { label: "high", bar: "bg-danger", text: "text-danger" };
+  if (p >= 0.2) return { label: "elevated", bar: "bg-warning", text: "text-warning" };
   return { label: "low", bar: "bg-success", text: "text-success" };
 }
 

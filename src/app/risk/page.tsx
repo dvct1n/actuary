@@ -18,8 +18,13 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CLUSTER, MAINNET_SWAP_ENABLED } from "@/lib/solana/config";
+import { CLUSTER, MAINNET_SWAP_ENABLED, SOL_MINT } from "@/lib/solana/config";
 import { executeMainnetSwap, getQuote, getSolUsd, type JupQuote } from "@/lib/solana/jupiter";
+
+/** USD amounts sent to the API (and so to Blink links and receipts) are rounded to cents. */
+const cents = (x: number) => Math.round(x * 100) / 100;
+const usd0 = (x: number) => `$${x.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+const MAX_USD = 1e9;
 
 interface RiskResp {
   card: RiskCard;
@@ -32,6 +37,7 @@ interface RiskResp {
   thresholds: { block: { p7d: number; priceImpactPct: number }; caution: { p7d: number; priceImpactPct: number } };
   caveats: string[];
 }
+interface Inputs { input: string; size: string; unit: "SOL" | "USD"; bankroll: string }
 interface PaperTrade { at: string; mint: string; solIn: number; outAmount: string; verdict: string; override: boolean }
 const KEY = "actuary:paper-trades";
 type Note = { kind: "success" | "error" | "info"; text: string };
@@ -47,7 +53,7 @@ export default function RiskPage() {
   const [quote, setQuote] = useState<JupQuote | null>(null);
   const [solUsd, setSolUsd] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [fieldErr, setFieldErr] = useState<{ addr?: string; size?: string }>({});
+  const [fieldErr, setFieldErr] = useState<{ addr?: string; size?: string; bankroll?: string }>({});
   const [err, setErr] = useState<string | null>(null);
   const [quoteErr, setQuoteErr] = useState<string | null>(null);
   const [swapNote, setSwapNote] = useState<Note | null>(null);
@@ -55,33 +61,53 @@ export default function RiskPage() {
   const [mode, setMode] = useState<"paper" | "real">("paper");
   const [trades, setTrades] = useState<PaperTrade[]>([]);
   useEffect(() => { try { setTrades(JSON.parse(localStorage.getItem(KEY) ?? "[]")); } catch {} }, []);
-  // /risk?pool=<address> (from a Blink "Open full risk card" link) prefills the input.
-  useEffect(() => { const p = new URLSearchParams(window.location.search).get("pool"); if (p) setInput(p); }, []);
   const [blinkMsg, setBlinkMsg] = useState<string | null>(null);
+  // /risk?pool=<address>[&sizeUsd=..&bankrollUsd=..] (e.g. a Blink "Open full risk card" link) prefills the form and runs it.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const p = q.get("pool")?.trim();
+    if (!p) return;
+    const v: Inputs = { input: p, size, unit, bankroll };
+    const su = Number(q.get("sizeUsd"));
+    if (q.has("sizeUsd") && Number.isFinite(su) && su > 0) { v.size = String(su); v.unit = "USD"; }
+    const br = Number(q.get("bankrollUsd"));
+    if (q.has("bankrollUsd") && Number.isFinite(br) && br > 0) v.bankroll = String(br);
+    setInput(v.input); setSize(v.size); setUnit(v.unit); setBankroll(v.bankroll);
+    void analyze(v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount with the URL's values
+  }, []);
 
-  async function analyze() {
+  async function analyze(v: Inputs = { input, size, unit, bankroll }) {
     setErr(null); setQuoteErr(null); setSwapNote(null); setFieldErr({}); setCard(null); setQuote(null); setOverride(false); setBlinkMsg(null);
     let addr: string;
-    try { addr = new PublicKey(input.trim()).toBase58(); } catch { setFieldErr({ addr: "Not a valid base58 Solana address." }); return; }
-    const n = Number(size);
-    if (!(n > 0)) { setFieldErr({ size: "Size must be greater than 0." }); return; }
+    try { addr = new PublicKey(v.input.trim()).toBase58(); } catch { setFieldErr({ addr: "Not a valid base58 Solana address." }); return; }
+    const n = Number(v.size);
+    if (!(Number.isFinite(n) && n > 0)) { setFieldErr({ size: "Size must be a number greater than 0." }); return; }
+    const bk = Number(v.bankroll);
+    if (!(Number.isFinite(bk) && bk > 0)) { setFieldErr({ bankroll: "Bankroll must be a number greater than 0." }); return; }
+    if (bk > MAX_USD) { setFieldErr({ bankroll: `Bankroll must be at most ${usd0(MAX_USD)}.` }); return; }
     setBusy(true);
     try {
       const sol = await getSolUsd().catch(() => null);
       setSolUsd(sol);
-      const sizeSol = unit === "SOL" ? n : sol ? n / sol : NaN;
+      const sizeSol = v.unit === "SOL" ? n : sol ? n / sol : NaN;
       if (!Number.isFinite(sizeSol)) throw new Error("SOL/USD price unavailable; enter size in SOL");
-      const sizeUsd = unit === "USD" ? n : sol ? n * sol : 0;
+      const sizeUsd = cents(v.unit === "USD" ? n : sol ? n * sol : 0);
       if (!(sizeUsd > 0)) throw new Error("SOL/USD price unavailable; enter size in USD");
-      const r = await fetch(`/api/riskcard?pool=${addr}&sizeUsd=${sizeUsd}&bankrollUsd=${Number(bankroll) || 1000}`);
+      if (sizeUsd > MAX_USD) { setFieldErr({ size: `Size must be at most ${usd0(MAX_USD)}.` }); return; }
+      const r = await fetch(`/api/riskcard?pool=${addr}&sizeUsd=${sizeUsd}&bankrollUsd=${cents(bk)}`);
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error ?? `riskcard HTTP ${r.status}`);
+      if (!r.ok) throw new Error(j.error ?? `Risk card request failed (HTTP ${r.status})`);
       const rc = j as RiskResp;
       setCard(rc);
-      // Quote against the resolved token mint (the input may have been a pool address).
-      try { setQuote(await getQuote(rc.baseToken.address, sizeSol * 1e9)); } catch (e) { setQuoteErr(`Jupiter quote unavailable: ${e instanceof Error ? e.message : e}`); }
+      // Quote against the resolved token mint (the input may have been a pool address). SOL -> SOL is not a swap.
+      if (rc.baseToken.address === SOL_MINT) {
+        setQuoteErr("No Jupiter quote: this card is for SOL itself, and the swap input is SOL.");
+      } else {
+        try { setQuote(await getQuote(rc.baseToken.address, sizeSol * 1e9)); } catch { setQuoteErr("Jupiter quote unavailable: Jupiter returned no route for this token and size right now. The risk card above does not depend on it."); }
+      }
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
-    setBusy(false);
+    finally { setBusy(false); }
   }
 
   const verdict = card?.card.verdict;
@@ -91,7 +117,7 @@ export default function RiskPage() {
 
   function paper() {
     if (!card || blocked) return;
-    const t: PaperTrade = { at: new Date().toISOString(), mint: mintOf, solIn: sizeSol, outAmount: quote?.outAmount ?? "n/a", verdict: card.card.verdict, override };
+    const t: PaperTrade = { at: new Date().toISOString(), mint: mintOf, solIn: Math.round(sizeSol * 1e4) / 1e4, outAmount: quote?.outAmount ?? "n/a", verdict: card.card.verdict, override };
     const next = [t, ...trades].slice(0, 50);
     setTrades(next); localStorage.setItem(KEY, JSON.stringify(next));
     setSwapNote({ kind: "success", text: "Paper trade recorded locally. No transaction was sent." });
@@ -133,7 +159,7 @@ export default function RiskPage() {
       <Panel title="Input" attribution={false} description="Pool data, OHLCV and token security are fetched live from CoinGecko on the server.">
         <form
           className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_120px_96px_140px_auto]"
-          onSubmit={(e) => { e.preventDefault(); if (input && !busy) analyze(); }}
+          onSubmit={(e) => { e.preventDefault(); if (input && !busy) void analyze(); }}
           noValidate
         >
           <FormField id="addr" label="Token mint or pool address" hint="A token mint resolves to its deepest pool." error={fieldErr.addr}>
@@ -148,8 +174,8 @@ export default function RiskPage() {
               <NativeSelectOption>USD</NativeSelectOption>
             </NativeSelect>
           </FormField>
-          <FormField id="bankroll" label="Bankroll (USD)">
-            <Input id="bankroll" className="num" type="number" inputMode="decimal" min={0} value={bankroll} onChange={(e) => setBankroll(e.target.value)} />
+          <FormField id="bankroll" label="Bankroll (USD)" error={fieldErr.bankroll}>
+            <Input id="bankroll" className="num" type="number" inputMode="decimal" min={0} value={bankroll} onChange={(e) => setBankroll(e.target.value)} aria-invalid={!!fieldErr.bankroll} />
           </FormField>
           <div className="md:pt-[22px]">
             <ActionButton type="submit" size="lg" className="w-full md:w-auto" busy={busy} disabled={!input} icon={ShieldAlert}>Analyze</ActionButton>
@@ -225,19 +251,19 @@ export default function RiskPage() {
           </div>
 
           <div className="space-y-4 lg:col-span-2">
-            <Panel title="Sizing" attribution={false} description={`Bankroll $${card.bankrollUsd.toLocaleString()}`}>
+            <Panel title="Sizing" attribution={false} description={`Bankroll ${usd0(card.bankrollUsd)}`}>
               <div className="grid grid-cols-2 gap-2">
-                <Stat label="Kelly fraction" value={`${(card.kelly.fraction * 100).toFixed(1)}%`} hint={`= $${card.kelly.kellyUsd.toFixed(0)}`} />
-                <Stat label="Impact cap" value={`$${card.kelly.impactCapUsd.toFixed(0)}`} hint={`price impact <= ${card.assumptions.maxImpactPct}%`} />
+                <Stat label="Kelly fraction" value={`${(card.kelly.fraction * 100).toFixed(1)}%`} hint={`= ${usd0(card.kelly.kellyUsd)}`} />
+                <Stat label="Impact cap" value={usd0(card.kelly.impactCapUsd)} hint={`price impact <= ${card.assumptions.maxImpactPct}%`} />
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                Sizing: death-aware Kelly {(card.kelly.fraction * 100).toFixed(1)}% = ${card.kelly.kellyUsd.toFixed(0)}, impact cap ${card.kelly.impactCapUsd.toFixed(0)} (binding: <span className="text-foreground">{card.kelly.binding}</span>).
+                Sizing: death-aware Kelly {(card.kelly.fraction * 100).toFixed(1)}% = {usd0(card.kelly.kellyUsd)}, impact cap {usd0(card.kelly.impactCapUsd)} (binding: <span className="text-foreground">{card.kelly.binding}</span>).
               </p>
               <p className="mt-2 text-xs text-muted-foreground">{card.assumptions.note}</p>
             </Panel>
 
             <Panel title="Swap" attribution={false} actions={verdict && <VerdictBadge verdict={verdict} />}>
-              <RadioGroup value={mode} onValueChange={(v) => setMode(v as "paper" | "real")} className="grid gap-2 sm:grid-cols-2" aria-label="Swap mode">
+              <RadioGroup value={mode} onValueChange={(v) => { setMode(v as "paper" | "real"); setSwapNote(null); }} className="grid gap-2 sm:grid-cols-2" aria-label="Swap mode">
                 <Label htmlFor="mode-paper" className="flex items-center gap-2 rounded-2xl border p-2.5 text-sm font-normal has-data-[state=checked]:border-brand/50 has-data-[state=checked]:bg-brand/5">
                   <RadioGroupItem id="mode-paper" value="paper" />Paper trade (default)
                 </Label>

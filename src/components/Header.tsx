@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { CLUSTER } from "@/lib/solana/config";
@@ -17,6 +19,30 @@ const WalletMultiButton = dynamic(
   async () => (await import("@solana/wallet-adapter-react-ui")).WalletMultiButton,
   { ssr: false, loading: () => <div className="h-9 w-36 rounded-(--radius-btn) bg-muted" aria-hidden /> },
 );
+
+/** Without any installed Solana wallet the adapter modal has nothing to offer: link to an installer instead. */
+function NoWalletHint() {
+  const { wallets } = useWallet();
+  const [settled, setSettled] = useState(false);
+  // Wallet-standard wallets register shortly after load; wait a moment so installed wallets do not see a flash.
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+  const installed = wallets.some((w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable);
+  if (!settled || installed) return null;
+  return (
+    <a
+      href="https://phantom.app/download"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="hidden text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground md:inline"
+      title="No Solana wallet detected in this browser"
+    >
+      No wallet? Get Phantom
+    </a>
+  );
+}
 
 function Brand() {
   return (
@@ -102,6 +128,7 @@ export default function Header() {
             {CLUSTER}
           </Badge>
           <ThemeToggle />
+          <NoWalletHint />
           <WalletMultiButton />
         </div>
       </div>

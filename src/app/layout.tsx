@@ -8,15 +8,19 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { metadataBase, pageMetadata } from "@/lib/site-metadata";
 
 // Inter: precise UI and body text. Plus Jakarta Sans: headings and display labels. JetBrains Mono: tabular numbers.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-jakarta", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-jetbrains", display: "swap" });
 
+const home = pageMetadata("Life tables for Solana pools", "Price the risk that a Solana pool dies, like an insurance life table. Data: CoinGecko.", "/");
 export const metadata: Metadata = {
-  title: "Actuary — life tables for Solana pools",
-  description: "Price the risk that a Solana pool dies, like an insurance life table. Data: CoinGecko.",
+  ...home,
+  metadataBase: metadataBase(),
+  // Pages set their own title ("Risk Card"); the template adds the site name. The home page uses the default.
+  title: { default: "Actuary — life tables for Solana pools", template: "%s — Actuary" },
 };
 
 export const viewport: Viewport = {

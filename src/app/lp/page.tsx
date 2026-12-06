@@ -13,6 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { LpResponse } from "@/lib/server/lp";
+import { BREAK_EVEN_STEP_DAYS } from "@/lib/lp/math";
+import { validateLpInputs, type LpFieldErrors } from "@/lib/validation";
 
 const usd = (x: number, d = 0) => `${x < 0 ? "-" : ""}$${Math.abs(x).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d })}`;
 
@@ -22,21 +24,28 @@ function hedgeToken(name: string): string {
   return parts.find((s) => !["SOL", "WSOL", "USDC", "USDT"].includes(s)) ?? parts[0] ?? "SOL";
 }
 
+/** Above this share of pool TVL the "small LP" assumptions (fee share, no own price impact) break down. */
+const LARGE_POSITION_FRAC = 0.1;
+
 export default function Page() {
   const [pool, setPool] = useState("");
-  const [position, setPosition] = useState(1000);
-  const [days, setDays] = useState(30);
-  const [recovery, setRecovery] = useState(0);
+  const [position, setPosition] = useState("1000");
+  const [days, setDays] = useState("30");
+  const [recovery, setRecovery] = useState("0");
+  const [fieldErr, setFieldErr] = useState<LpFieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [r, setR] = useState<LpResponse | null>(null);
 
   async function run() {
+    const v = validateLpInputs(position, days, recovery);
+    setFieldErr(v.errs);
+    if (!v.ok) return;
     setBusy(true);
     setErr(null);
     setR(null);
     try {
-      const q = new URLSearchParams({ pool: pool.trim(), positionUsd: String(position), days: String(days), recovery: String(recovery) });
+      const q = new URLSearchParams({ pool: pool.trim(), positionUsd: String(Number(position)), days: String(Number(days)), recovery: String(Number(recovery)) });
       const res = await fetch(`/api/lp?${q}`);
       const j = await res.json();
       if (!res.ok) throw new Error(j.error ?? `HTTP ${res.status}`);
@@ -57,18 +66,18 @@ export default function Page() {
         description="Is providing liquidity to this Solana pool worth it after impermanent loss and the risk that the pool dies? Live CoinGecko pool data; works for Raydium, Orca and Meteora pools."
       />
       <Panel title="Input" attribution={false}>
-        <form className="flex flex-wrap items-start gap-3" onSubmit={(e) => { e.preventDefault(); if (pool.trim() && !busy) run(); }}>
+        <form className="flex flex-wrap items-start gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (pool.trim() && !busy) run(); }}>
           <FormField id="pool" label="Pool address" className="min-w-0 flex-1 basis-72">
             <Input id="pool" className="num" value={pool} onChange={(e) => setPool(e.target.value)} placeholder="Solana pool address" autoComplete="off" spellCheck={false} />
           </FormField>
-          <FormField id="position" label="Position (USD)" className="w-32">
-            <Input id="position" className="num" type="number" min={1} value={position} onChange={(e) => setPosition(Number(e.target.value) || 1)} />
+          <FormField id="position" label="Position (USD)" className="w-36" error={fieldErr.position}>
+            <Input id="position" className="num" type="number" min={1} value={position} onChange={(e) => setPosition(e.target.value)} aria-invalid={!!fieldErr.position} />
           </FormField>
-          <FormField id="horizon" label="Horizon (days)" className="w-28">
-            <Input id="horizon" className="num" type="number" min={1} max={365} value={days} onChange={(e) => setDays(Number(e.target.value) || 30)} />
+          <FormField id="horizon" label="Horizon (days)" className="w-32" error={fieldErr.days}>
+            <Input id="horizon" className="num" type="number" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} aria-invalid={!!fieldErr.days} />
           </FormField>
-          <FormField id="recovery" label="Recovery on death (0-1)" hint="Share recovered if the pool dies" className="w-44">
-            <Input id="recovery" className="num" type="number" min={0} max={1} step={0.05} value={recovery} onChange={(e) => setRecovery(Math.min(1, Math.max(0, Number(e.target.value) || 0)))} />
+          <FormField id="recovery" label="Recovery on death (0-1)" hint="Share recovered if the pool dies" className="w-44" error={fieldErr.recovery}>
+            <Input id="recovery" className="num" type="number" min={0} max={1} step={0.05} value={recovery} onChange={(e) => setRecovery(e.target.value)} aria-invalid={!!fieldErr.recovery} />
           </FormField>
           <div className="sm:pt-[22px]">
             <ActionButton type="submit" size="lg" busy={busy} busyLabel="Computing…" disabled={!pool.trim()} icon={Play}>Run</ActionButton>
@@ -113,16 +122,39 @@ export default function Page() {
             </div>
           </Panel>
 
+          {r.inputs.positionUsd > LARGE_POSITION_FRAC * r.pool.reserveUsd && (
+            <Alert variant="warning">
+              <TriangleAlert aria-hidden />
+              <AlertTitle>Position is {r.pool.reserveUsd > 0 ? `${((r.inputs.positionUsd / r.pool.reserveUsd) * 100).toFixed(0)}% of` : "larger than"} the pool&apos;s TVL</AlertTitle>
+              <AlertDescription className="text-xs">
+                The lab assumes a small LP (more than {LARGE_POSITION_FRAC * 100}% of TVL is not small): your deposit would itself move the price and
+                volume would not scale with the bigger pool, so fee income and EV here are optimistic. Try a smaller position.
+              </AlertDescription>
+            </Alert>
+          )}
+
           <Panel title={`Expected value of ${usd(r.inputs.positionUsd)} over ${h.days} days`}>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <Stat label="Expected fees" value={usd(h.feesUsd)} hint={`${h.feeAprPct.toFixed(0)}% APR at current volume`} tone="positive" />
+              <Stat label="Expected fees" value={usd(h.feesUsd)} hint={`${h.feeAprPct.toFixed(0)}% fee APR (assumptions below)`} tone="positive" />
               <Stat label="Expected IL" value={usd(h.ilUsd)} hint={`${h.expectedIlPct.toFixed(1)}% if the pool survives`} tone="negative" />
               <Stat label="Expected death loss" value={usd(-h.deathLossUsd)} hint={`${(h.pDeath * 100).toFixed(1)}% x position x (1 - recovery)`} tone="negative" />
               <Stat label="Net EV" value={usd(h.evUsd)} hint={`${h.evPct.toFixed(1)}% of position`} tone={signTone(h.evUsd)} emphasis />
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Fee APR = daily volume used ({usd(r.volume.usedDailyUsd)}) x fee {r.pool.feePct}% x your share of the pool
+              ({(h.feeShare * 100).toFixed(2)}% = position / (TVL + position)) x 365 / position. It assumes volume and TVL stay where they are,
+              a full-range position, and no death; expected fees above also discount for death.
+            </p>
             <p className="mt-3 text-sm text-foreground/90">
-              Break-even horizon: <span className="num font-medium">{h.breakEvenDays == null ? "never within 365 days" : `${h.breakEvenDays} days`}</span>{" "}
-              <span className="text-muted-foreground">(fees outgrow expected IL and death loss).</span>
+              Break-even horizon:{" "}
+              <span className="num font-medium">
+                {h.breakEvenDays == null ? "never within 365 days" : h.breakEvenDays <= BREAK_EVEN_STEP_DAYS ? `< ${BREAK_EVEN_STEP_DAYS} days` : `${h.breakEvenDays} days`}
+              </span>{" "}
+              <span className="text-muted-foreground">
+                {h.breakEvenDays != null && h.breakEvenDays <= BREAK_EVEN_STEP_DAYS
+                  ? `(expected value is already positive at the first ${BREAK_EVEN_STEP_DAYS}-day step: early fees outweigh the small early IL and death risk).`
+                  : `(first horizon, in ${BREAK_EVEN_STEP_DAYS}-day steps, where fees outgrow expected IL and death loss).`}
+              </span>
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-surface p-3">
               <div className="min-w-0">

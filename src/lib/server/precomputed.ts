@@ -52,6 +52,17 @@ export interface TradeRow {
   poolDeadByEnd: boolean;
 }
 
+/**
+ * Grids written before the rename store the backtest-universe hash as result.dataVersion, which read like the
+ * snapshot's dataVersion. Map it to universeVersion in place (the file itself is unchanged).
+ */
+export function normalizeResult(r: BacktestResult): BacktestResult {
+  const legacy = r as BacktestResult & { dataVersion?: string };
+  if (legacy.universeVersion === undefined && typeof legacy.dataVersion === "string") legacy.universeVersion = legacy.dataVersion;
+  delete legacy.dataVersion;
+  return r;
+}
+
 let gridP: Promise<GridFile> | null = null;
 export function getGrid(): Promise<GridFile> {
   if (gridP) return gridP;
@@ -67,6 +78,7 @@ export function getGrid(): Promise<GridFile> {
     }
     const j = JSON.parse(gunzipSync(raw).toString("utf8")) as GridFile;
     if (j.schema !== GRID_SCHEMA) throw new Error(`unexpected ${GRID_FILE} schema ${j.schema}`);
+    for (const r of Object.values(j.runs)) normalizeResult(r.result);
     return j;
   })().catch((e) => {
     gridP = null;

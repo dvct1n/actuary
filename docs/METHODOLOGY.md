@@ -21,6 +21,23 @@ point and the response lists every adjustment. Locally, with a snapshot on disk,
 has only the **latest** reserve (TVL) of each pool. There is no reserve history. Candles are shifted from bar open
 to bar close, so a signal at time t only uses days that had finished by t.
 
+**Two universe sizes: 2,701 (survival model) vs 2,690 (backtest).** The survival model (`scripts/train.ts`,
+`data/models/survival-latest.json`, `nPools: 2701`) and the backtester apply the same exclusion rules, but at a
+different step. `train.ts` judges "no candles" on the raw candles, so a pool whose only candle is the daily bar that
+was still open at snapshot time stays in. The backtest universe (`getUniverse()` in `lib/server/dataset.ts`) first
+drops that still-open bar (`prepareCandles(candles, asOf)`, the same convention live risk cards use) and then
+excludes the pool as `noCandles`. 21 pools in the snapshot have only the open bar; 11 of them pass train's other
+filters, hence 2,701 − 11 = 2,690. Those 11 pools have no finished day to trade on, so they could never produce a
+backtest signal; we document the gap instead of retraining the model (which would change every published
+model number for no effect on the backtest).
+
+**Versions in a backtest response.** The top-level `dataVersion` of `/api/backtest` is the snapshot's
+`dataVersion` (core `dataVersion()` over all 3,160 pools; the same value as the model's `dataVersion` and
+`data/precomputed/dataset-meta.json`). Each result's `universeVersion` is `dataVersion()` over the pools the
+backtest actually ran on (the 2,690-pool universe, open bar dropped), so the two hashes differ by design. Grids
+written before this field was renamed store it as `result.dataVersion`; `lib/server/precomputed.ts` maps it to
+`universeVersion` on load.
+
 ## Naive vs honest
 
 The two modes share the same entry signals, exit rules and portfolio. They differ in exactly three switches
@@ -82,6 +99,11 @@ end of the data, which has two consequences:
 
 Cost of a swap of X USD into a 50/50 constant-product pool with TVL R and fee f (`cost.swapCost`), with x = R/2:
 received = X(1−f)·x / (x + X(1−f)). Entry swaps the position size. Exit swaps the position's mid value at the exit price.
+The fee f is the pool's fee tier from CoinGecko (`PoolRecord.feeTierPct`, the raw attribute) when present, else
+**`DEFAULT_FEE_PCT` = 0.25%** (`core/cost.ts`; the Raydium AMM v4 standard pool fee). Every computed or applied
+fee is called `feePct` (percent): the backtest's `PoolCtx.feePct` / `TradePath.feePct`, `RiskCard.feePct`, the LP
+Lab's `pool.feePct`. The LP Lab additionally falls back to per-DEX defaults (`lp/math.ts`, `DEX_DEFAULT_FEE_PCT`;
+unknown DEX = the same 0.25%) and reports the source.
 `CLMM_CAVEAT` applies: for concentrated-liquidity pools this is an order-of-magnitude estimate.
 
 ## Portfolio and sizing

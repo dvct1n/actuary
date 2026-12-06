@@ -110,7 +110,7 @@ describe("backtest - synthetic universe with deaths", () => {
     expect(res.naive.deadTradesPct).toBe(0);
     expect(res.honest.deadTradesPct).toBeGreaterThan(0);
     expect(res.honest.cvar95Pct).toBeGreaterThan(res.naive.cvar95Pct);
-    expect(res.dataVersion).toMatch(/^[0-9a-f]{64}$/);
+    expect(res.universeVersion).toMatch(/^[0-9a-f]{64}$/);
     // deterministic
     expect(runBacktest(pools, params, { endT })).toEqual(res);
   });
@@ -230,5 +230,37 @@ describe("backtest v2 methodology (bt2)", () => {
       expect(s.equity[s.equity.length - 1].v).toBeCloseTo(10_000 + pnl, 6);
       expect(s.totalReturnPct).toBeCloseTo((pnl / 10_000) * 100, 6);
     }
+  });
+});
+
+describe("backtest - death dated before the entry bar (exit never precedes entry)", () => {
+  const mk = (address: string, bars: Partial<Candle>[]): PoolWithHistory => ({
+    ...pool(address, [], 100_000),
+    candles: bars.map((b, i) => ({ t: T0 + i * DAY, o: b.c!, h: b.c!, l: b.c!, v: 10_000, ...b }) as Candle),
+  });
+  const opts = { endT: T0 + 40 * DAY, deathConfig: { minActiveVolumeUsd: 100, censorAtLastActivity: true } };
+
+  it("crash before entry with no later bar: exits at the entry bar and entry price, not before it", () => {
+    // day0 c=1, day1 crash to 0.01 (death by the crash rule), day2 entry at 0.009; nothing after.
+    const p = mk("PRE", [{ c: 1 }, { c: 0.01 }, { c: 0.009 }]);
+    const tr = runBacktest([p], { entryAgeDays: 2, holdDays: 30, minVolume24hUsd: 5_000, positionUsd: 1_000 }, opts).trades.honest[0];
+    expect(tr.exitReason).toBe("death");
+    expect(tr.exitT).toBe(tr.entryT);
+    expect(tr.exitPrice).toBe(0.009);
+    expect(tr.poolDied).toBe(true);
+  });
+
+  it("inactive death dated before a dust entry bar: exit price comes from the entry bar, not the last active close", () => {
+    const p = mk("DUST", [{ c: 1, v: 10_000 }, { c: 2, v: 1 }, { c: 3, v: 1 }]);
+    const tr = runBacktest([p], { entryAgeDays: 2, holdDays: 30, positionUsd: 1_000 }, opts).trades.honest[0];
+    expect(tr.exitT).toBeGreaterThanOrEqual(tr.entryT);
+    expect(tr.exitPrice).toBe(3);
+  });
+
+  it("a dead-at-entry pool with a later bar still exits at that bar (signal kept, not skipped)", () => {
+    const p = mk("LATER", [{ c: 1 }, { c: 0.01 }, { c: 0.009 }, { c: 0.008 }]);
+    const tr = runBacktest([p], { entryAgeDays: 2, holdDays: 30, minVolume24hUsd: 5_000, positionUsd: 1_000 }, opts).trades.honest[0];
+    expect(tr.exitT).toBe(T0 + 3 * DAY);
+    expect(tr.exitPrice).toBe(0.008);
   });
 });

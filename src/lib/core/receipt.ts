@@ -37,7 +37,8 @@ function ser(v: unknown, inArray: boolean): string | undefined {
     case "symbol":
       return inArray ? "null" : undefined;
     case "object": {
-      if (Array.isArray(v)) return "[" + v.map((x) => ser(x, true) ?? "null").join(",") + "]";
+      // Array.from visits holes too (map skips them), so [1, , 3] -> [1,null,3] like JSON.stringify.
+      if (Array.isArray(v)) return "[" + Array.from(v, (x) => ser(x, true) ?? "null").join(",") + "]";
       const obj = v as Record<string, unknown>;
       const parts: string[] = [];
       for (const k of Object.keys(obj).sort()) {

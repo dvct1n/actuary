@@ -1,6 +1,9 @@
 // Trading / LP cost model. Constant-product (x*y=k) AMM with reserves split 50/50 by USD value.
 
-/** Default fee when the pool has no feeTierPct (Raydium AMM v4 standard pool fee, percent). */
+/**
+ * Default fee, percent, when the pool has no fee tier (PoolRecord.feeTierPct, the raw CoinGecko attribute):
+ * the Raydium AMM v4 standard pool fee. Used by the risk card and the backtester; see docs/METHODOLOGY.md.
+ */
 export const DEFAULT_FEE_PCT = 0.25;
 
 export const CLMM_CAVEAT =
@@ -104,7 +107,8 @@ export interface LpEvInput {
   positionUsd: number;
   tvlUsd: number;
   volume24hUsd: number;
-  feeTierPct?: number;
+  /** Pool fee, percent (default DEFAULT_FEE_PCT = 0.25). Same name as everywhere a fee is used (RiskCard, LP, backtest). */
+  feePct?: number;
   days: number;
   /** Expected price ratio at the end (P_end/P_start) for IL, among survivors. Default 1. */
   priceRatio?: number;
@@ -134,7 +138,7 @@ export interface LpEv {
  * Assumes volume and TVL stay at current levels and the LP's share of fees is position/TVL.
  */
 export function lpExpectedValue(i: LpEvInput): LpEv {
-  const fee = (i.feeTierPct ?? DEFAULT_FEE_PCT) / 100;
+  const fee = (i.feePct ?? DEFAULT_FEE_PCT) / 100;
   const daily = i.tvlUsd > 0 ? (i.volume24hUsd * fee) / i.tvlUsd : 0;
   const pD = Math.min(1, Math.max(0, i.pDeath));
   const feesUsd = i.positionUsd * daily * i.days * (1 - pD / 2);

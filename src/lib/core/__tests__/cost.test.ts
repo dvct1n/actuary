@@ -78,7 +78,7 @@ describe("LP expected value and funding", () => {
       positionUsd: 10_000,
       tvlUsd: 500_000,
       volume24hUsd: 1_000_000,
-      feeTierPct: 0.25,
+      feePct: 0.25,
       days: 10,
       priceRatio: 4,
       pDeath: 0.2,

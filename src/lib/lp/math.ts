@@ -1,5 +1,5 @@
 // LP Lab maths. Pure, deterministic. IL itself is imported from core (impermanentLoss).
-import { impermanentLoss } from "../core";
+import { DEFAULT_FEE_PCT, impermanentLoss } from "../core";
 
 /** Default LP fee (%) by dex id when CoinGecko gives no pool_fee_percentage. Documented assumptions. */
 export const DEX_DEFAULT_FEE_PCT: Record<string, number> = {
@@ -11,7 +11,7 @@ export const DEX_DEFAULT_FEE_PCT: Record<string, number> = {
   "meteora-dlmm": 0.25,
   pumpswap: 0.2, // 0.20% LP fee (+0.05% protocol)
 };
-export const FALLBACK_FEE_PCT = 0.25;
+export const FALLBACK_FEE_PCT = DEFAULT_FEE_PCT;
 const CLMM_DEXES = ["orca", "meteora", "raydium-clmm"];
 
 export function defaultFeePct(dex: string): number {
@@ -134,7 +134,10 @@ export function lpScenario(i: LpScenarioInput): LpScenario {
  * Smallest horizon (days, 0.25 steps up to maxDays) where EV >= 0, or null if EV stays negative.
  * `scenarioAt(days)` supplies the full scenario (horizon-dependent pDeath and E[IL]).
  */
+export const BREAK_EVEN_STEP_DAYS = 0.25;
+
 export function breakEvenDays(scenarioAt: (days: number) => LpScenario, maxDays = 365): number | null {
-  for (let d = 0.25; d <= maxDays; d += 0.25) if (scenarioAt(d).evUsd >= 0) return d;
+  // The first step is the floor: a result of BREAK_EVEN_STEP_DAYS means "EV >= 0 already at the first step" (shown as "< 0.25 d").
+  for (let d = BREAK_EVEN_STEP_DAYS; d <= maxDays; d += BREAK_EVEN_STEP_DAYS) if (scenarioAt(d).evUsd >= 0) return d;
   return null;
 }

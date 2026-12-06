@@ -64,3 +64,12 @@ export function downsample<T>(xs: T[], max = PRECOMPUTED_EQUITY_POINTS): T[] {
   for (let i = 0; i < max; i++) out.push(xs[Math.round((i * (xs.length - 1)) / (max - 1))]);
   return out;
 }
+
+/** Exit-rule label for a result's params (takeProfitPct / stopLossPct absent or <= 0 = off). */
+export function exitRuleLabel(params: Record<string, unknown>): string {
+  const on = (x: unknown): x is number => typeof x === "number" && x > 0;
+  const tp = params.takeProfitPct;
+  const sl = params.stopLossPct;
+  if (!on(tp) && !on(sl)) return "No TP/SL";
+  return `${on(tp) ? `TP ${tp}%` : "no TP"} / ${on(sl) ? `SL ${sl}%` : "no SL"}`;
+}

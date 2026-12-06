@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BACKTEST_GRID, PRECOMPUTED_NOTE, nearestExit } from "@/lib/backtest-grid";
+import { BACKTEST_GRID, PRECOMPUTED_NOTE, exitRuleLabel, nearestExit } from "@/lib/backtest-grid";
 import { cn } from "@/lib/utils";
 
 // Defaults = the representative setting of scripts/graveyard-story.ts (data/models/story-latest.json).
@@ -148,7 +148,6 @@ export default function BacktestPage() {
     try {
       const spec = pre ? { exits: swPre.exits, holdDays: swPre.hold } : { tpPct: list(sweep.tp), slPct: list(sweep.sl), holdDays: list(sweep.hold) };
       setGrid(await post<SweepResp>({ ...p, sweep: spec }));
-      setRes(await post<RunResp>(p));
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(null);
   }
@@ -304,14 +303,14 @@ export default function BacktestPage() {
         )}
       </Panel>
 
-      {busy && !res && (
+      {busy === "run" && !res && tab === "single" && (
         <div className="space-y-3" aria-busy="true" aria-label="Running backtest">
           <div className="grid gap-3 lg:grid-cols-[1fr_220px_1fr]"><Skeleton className="h-72" /><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
           <Skeleton className="h-72" />
         </div>
       )}
 
-      {res && (
+      {tab === "single" && res && (
         <Panel title="Naive vs Honest" description="Equity starts at 1.00; each ledger runs the same entries.">
           <div className={cn("space-y-4 transition-opacity", busy && "opacity-60")}>
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_minmax(0,1fr)]">
@@ -347,7 +346,7 @@ export default function BacktestPage() {
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <MetaLine>
-                data version: {res.dataVersion}{res.modelVersion ? ` · model: ${res.modelVersion}` : ""} · {res.mode === "precomputed" ? "precomputed grid" : `${res.elapsedMs} ms`}
+                snapshot data version: {res.dataVersion}{res.result.universeVersion ? ` · backtest universe: ${res.result.universeVersion.slice(0, 12)}` : ""}{res.modelVersion ? ` · model: ${res.modelVersion}` : ""} · {res.mode === "precomputed" ? "precomputed grid" : `${res.elapsedMs} ms`}
               </MetaLine>
               <ReceiptButton build={receipt} />
             </div>
@@ -355,7 +354,7 @@ export default function BacktestPage() {
         </Panel>
       )}
 
-      {res && res.trades.honest.shown.length > 0 && (
+      {tab === "single" && res && res.trades.honest.shown.length > 0 && (
         <Panel title={`Honest trades (${res.trades.honest.shown.length} of ${res.trades.honest.total} shown)`} description="Sorted worst first.">
           <div className="max-h-96 overflow-auto rounded-2xl border">
             <Table className="text-xs">
@@ -383,7 +382,9 @@ export default function BacktestPage() {
         </Panel>
       )}
 
-      {grid && (
+      {tab === "sweep" && busy === "sweep" && !grid && <Skeleton className="h-72" aria-busy="true" aria-label="Running sweep" />}
+
+      {tab === "sweep" && grid && (
         <Panel title="Sweep results (total return %)" description="Best honest result is marked. Gap = naive minus honest, in percentage points.">
           <div className="overflow-auto rounded-2xl border">
             <Table className="text-xs">
@@ -396,7 +397,7 @@ export default function BacktestPage() {
                   return (
                     <TableRow key={i} className={cn(best && "bg-brand/5")}>
                       <TableCell className="num">
-                        TP {String(g.params.takeProfitPct ?? "off")}% / SL {String(g.params.stopLossPct ?? "off")}% / hold {String(g.params.holdDays)}d
+                        {exitRuleLabel(g.params)} / hold {String(g.params.holdDays)}d
                         {best && <Badge variant="outline" className="ml-2 border-brand/40 text-brand">best honest</Badge>}
                       </TableCell>
                       <TableCell className={cn("num text-right", TONE[signTone(g.naive.totalReturnPct)])}>{g.naive.totalReturnPct.toFixed(1)}</TableCell>

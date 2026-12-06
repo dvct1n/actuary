@@ -137,7 +137,8 @@ export interface PoolCtx {
   bars: Candle[];
   death: DeathResult;
   start: UnixSec;
-  fee: number;
+  /** Fee used for this pool's swaps, percent: pool.feeTierPct, else DEFAULT_FEE_PCT (0.25). */
+  feePct: number;
 }
 
 /** A trade's price path (independent of its size). */
@@ -221,9 +222,18 @@ function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOp
     exitPrice = fillPx ?? exitBar.c;
   } else if (deathT !== null && deathT <= horizonT) {
     // Died without a later bar (e.g. trading stopped): exit at death, at the last traded price.
+    // If the death is dated before the entry bar (entered a pool already dead, no bar after entry), the exit
+    // can never precede the entry: clamp to the entry bar and use a price from the entry bar or later
+    // (never a pre-entry price). Signals that enter dead pools are kept, not skipped, so results are unchanged
+    // whenever a later bar exists (they exit at it via the loop above).
     reason = "death";
-    exitT = deathT;
-    exitPrice = death.deathPrice ?? lastSeen.c;
+    if (deathT <= entryBar.t) {
+      exitT = entryBar.t;
+      exitPrice = lastSeen.c;
+    } else {
+      exitT = deathT;
+      exitPrice = death.deathPrice ?? lastSeen.c;
+    }
   } else {
     // Held for the full period (exit at the last close within it), or data ran out first.
     reason = horizonT <= endT ? "time" : "endOfData";
@@ -242,7 +252,7 @@ function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOp
     entryLiqUsd: liq(pool, entryBar.t),
     exitLiqUsd: liq(pool, exitT),
     entryVolume24hUsd: vol24,
-    feePct: ctx.fee,
+    feePct: ctx.feePct,
     poolDied: death.deathT !== null && death.deathT <= exitT,
     poolDeadByEnd: death.died,
     p7d,
@@ -409,7 +419,7 @@ export function preparePools(pools: PoolWithHistory[], opts: BacktestOptions = {
       bars: toDailyBars(pool.candles),
       death: poolDeath(pool, { asOf: endT, config: opts.deathConfig }),
       start: poolStartT(pool as PoolRecord),
-      fee: pool.feeTierPct ?? DEFAULT_FEE_PCT,
+      feePct: pool.feeTierPct ?? DEFAULT_FEE_PCT,
     }))
     .filter((c) => c.bars.length > 0);
   return { endT, ctxs };
@@ -475,7 +485,7 @@ export function runBacktest(pools: PoolWithHistory[], params: StrategyParams, op
     params: paramsRecord(params, opts, Number.isFinite(pr.startT) ? pr.startT : 0, pr.endT),
     naive: naive.summary,
     honest: honest.summary,
-    dataVersion: dataVersion(pools),
+    universeVersion: dataVersion(pools),
     trades: { naive: naive.trades, honest: honest.trades },
   };
 }

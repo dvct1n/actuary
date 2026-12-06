@@ -22,6 +22,14 @@ describe("sha256", () => {
 });
 
 describe("canonical JSON & receipts", () => {
+  it("serializes array holes as null, like JSON.stringify (sparse arrays stay valid JSON)", () => {
+    const sparse = [1, , 3];
+    expect(canonicalJson(sparse)).toBe("[1,null,3]");
+    expect(canonicalJson(sparse)).toBe(JSON.stringify(sparse));
+    expect(canonicalJson(new Array(2))).toBe("[null,null]");
+    expect(JSON.parse(canonicalJson({ a: sparse }))).toEqual({ a: [1, null, 3] });
+  });
+
   it("sorts keys recursively, no whitespace", () => {
     expect(canonicalJson({ b: 1, a: { d: [1, 2, { z: 1, y: null }], c: "x" }, u: undefined })).toBe(
       '{"a":{"c":"x","d":[1,2,{"y":null,"z":1}]},"b":1}',

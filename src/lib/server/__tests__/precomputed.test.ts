@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { BACKTEST_GRID, downsample, gridKey, nearest, nearestExit } from "@/lib/backtest-grid";
-import { getGrid, precomputedSingle, precomputedSweep, snap } from "@/lib/server/precomputed";
+import { BACKTEST_GRID, downsample, exitRuleLabel, gridKey, nearest, nearestExit } from "@/lib/backtest-grid";
+import { getGrid, normalizeResult, precomputedSingle, precomputedSweep, snap } from "@/lib/server/precomputed";
+import type { BacktestResult } from "@/lib/types";
 
 describe("backtest grid helpers", () => {
+  it("labels exit rules; a run without TP and SL reads 'No TP/SL', never 'off%'", () => {
+    expect(exitRuleLabel({ holdDays: 7 })).toBe("No TP/SL");
+    expect(exitRuleLabel({ takeProfitPct: 0, stopLossPct: 0 })).toBe("No TP/SL");
+    expect(exitRuleLabel({ takeProfitPct: 50, stopLossPct: 20 })).toBe("TP 50% / SL 20%");
+    expect(exitRuleLabel({ takeProfitPct: 50 })).toBe("TP 50% / no SL");
+    expect(exitRuleLabel({ stopLossPct: 30 })).toBe("no TP / SL 30%");
+  });
+
   it("snaps to the nearest grid value", () => {
     expect(nearest(BACKTEST_GRID.holdDays, 10)).toBe(7);
     expect(nearest(BACKTEST_GRID.holdDays, 30)).toBe(30);
@@ -56,5 +65,17 @@ describe("committed precomputed grid", () => {
     expect(f.split?.splitT).toBe(g.split.splitT);
     const sw = await precomputedSweep({ entryAgeDays: 2, minVolume24hUsd: 50_000 }, { tpPct: [], slPct: [], holdDays: [7, 14], exits: ["none", "tp50_sl20"] });
     expect(sw.results).toHaveLength(4);
+  });
+
+  it("maps the legacy result.dataVersion (backtest universe hash) to universeVersion on load", async () => {
+    const g = await getGrid();
+    for (const r of Object.values(g.runs)) {
+      expect(r.result.universeVersion).toMatch(/^[0-9a-f]{64}$/);
+      expect("dataVersion" in r.result).toBe(false);
+      // The universe hash is not the snapshot's dataVersion (different pool sets).
+      expect(r.result.universeVersion).not.toBe(g.dataVersion);
+    }
+    const legacy = { dataVersion: "abc" } as unknown as BacktestResult;
+    expect(normalizeResult(legacy)).toEqual({ universeVersion: "abc" });
   });
 });

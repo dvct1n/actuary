@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { impermanentLoss } from "../../core";
-import { breakEvenDays, deathProbAt, defaultFeePct, expectedIL, isConcentrated, lpScenario, realizedDailyVol } from "../math";
+import { BREAK_EVEN_STEP_DAYS, FALLBACK_FEE_PCT, breakEvenDays, deathProbAt, defaultFeePct, expectedIL, isConcentrated, lpScenario, realizedDailyVol } from "../math";
 
 describe("IL", () => {
   it("IL at r=4 is -20%, r=1 is 0", () => {
@@ -82,5 +82,17 @@ describe("dex defaults", () => {
     expect(isConcentrated("orca")).toBe(true);
     expect(isConcentrated("raydium")).toBe(false);
     expect(isConcentrated("meteora")).toBe(true);
+  });
+});
+
+describe("break-even floor and fee default", () => {
+  it("returns the first step (the floor, shown as '< 0.25 d') when EV is positive from the start", () => {
+    const always = () => ({ feeShare: 0, feesUsd: 1, ilUsd: 0, deathLossUsd: 0, evUsd: 1, evPct: 0, feeAprPct: 0, pDeath: 0 });
+    expect(breakEvenDays(always)).toBe(BREAK_EVEN_STEP_DAYS);
+    expect(BREAK_EVEN_STEP_DAYS).toBe(0.25);
+  });
+  it("LP fallback fee is the core DEFAULT_FEE_PCT (0.25%)", () => {
+    expect(FALLBACK_FEE_PCT).toBe(0.25);
+    expect(defaultFeePct("unknown-dex")).toBe(0.25);
   });
 });

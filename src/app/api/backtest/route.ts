@@ -23,12 +23,16 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  let body: Record<string, unknown>;
+  let raw: unknown;
   try {
-    body = await req.json();
+    raw = await req.json();
   } catch {
     return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
   }
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return NextResponse.json({ error: "body must be a JSON object of backtest parameters" }, { status: 400 });
+  }
+  const body = raw as Record<string, unknown>;
   const ui = parseUi(body);
   const sw = parseSweep(body);
 

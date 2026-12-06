@@ -95,7 +95,12 @@ export interface BacktestResult {
   params: Record<string, number | string | boolean>;
   naive: BacktestSummary; // survivors only
   honest: BacktestSummary; // includes the graveyard + costs
-  dataVersion: string;
+  /**
+   * core dataVersion() of the pools the backtest actually ran on (the backtest universe, after filters and with
+   * the still-open bar dropped). Not the snapshot's dataVersion, which API responses carry at the top level.
+   * Named dataVersion in older precomputed grids; server/precomputed.ts maps it on load.
+   */
+  universeVersion: string;
 }
 
 /** Payload hashed (sha256 of canonical JSON) and written via the Memo program. */

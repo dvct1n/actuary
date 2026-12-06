@@ -1,0 +1,380 @@
+{
+ "schema": "actuary.survival-model/v1",
+ "label": "real",
+ "modelVersion": "am-f5bb91887ceb0972",
+ "trainedUntil": 1796548931,
+ "trainedUntilIso": "2026-12-06T09:22:11.000Z",
+ "dataVersion": "ee7a2697aec6cc305f7cedd122775d1ca1c451283fe414d0e9e08c982c44c10e",
+ "snapshot": "data/snapshots/2026-12-06.json",
+ "featureSet": "leakfree",
+ "maskedFeatures": [
+  "logLiquidityUsd",
+  "volToLiq"
+ ],
+ "preprocessing": {
+  "candleTimestamp": "close (CoinGecko bar open + 1 day); evaluate live features with candles closed by now",
+  "excluded": "base token is a major (SOL/USDC/...), first candle > 30d after creation, no candles, never a day with >= USD 100 volume",
+  "maskedFeaturesNote": "masked features were set to 0 in training, so their weights are exactly 0",
+  "observationSchedule": "daily for the first 14 days of a pool's life, weekly after",
+  "deathConfig": {
+   "crashFrac": 0.05,
+   "recoveryFrac": 0.1,
+   "minReserveUsd": 1000,
+   "maxInactiveDays": 14,
+   "minActiveVolumeUsd": 100,
+   "censorAtLastActivity": true,
+   "bondingCurveDexes": [
+    "pump-fun",
+    "meteora-dbc",
+    "raydium-launchlab",
+    "moonshot",
+    "bags-fm"
+   ],
+   "graduationNearPeakFrac": 0.5,
+   "graduationMinMultiple": 5
+  }
+ },
+ "nPools": 2701,
+ "nObservations": 120568,
+ "featureMeans": {
+  "ageDays": 201.655255,
+  "logLiquidityUsd": 0,
+  "logVolume24hUsd": 4.07584,
+  "volToLiq": 0,
+  "top10HolderPct": 80.570401,
+  "mintRenounced": 0.828304,
+  "freezeRenounced": 0.890012,
+  "ret7d": -0.04187,
+  "vol7d": 0.110976
+ },
+ "coefficients": {
+  "1": [
+   {
+    "design": "log1p(ageDays)",
+    "stdCoef": -0.704455,
+    "rawCoef": -0.406168,
+    "oddsRatioPerSD": 0.494378,
+    "mean": 4.327251,
+    "std": 1.734394
+   },
+   {
+    "design": "top10HolderPct/100",
+    "stdCoef": 0.50547,
+    "rawCoef": 2.226229,
+    "oddsRatioPerSD": 1.657764,
+    "mean": 0.805691,
+    "std": 0.227052
+   },
+   {
+    "design": "logVolume24hUsd",
+    "stdCoef": 0.489433,
+    "rawCoef": 0.11276,
+    "oddsRatioPerSD": 1.631391,
+    "mean": 4.075736,
+    "std": 4.340499
+   },
+   {
+    "design": "ret7d",
+    "stdCoef": -0.254359,
+    "rawCoef": -0.43955,
+    "oddsRatioPerSD": 0.775413,
+    "mean": -0.041714,
+    "std": 0.578681
+   },
+   {
+    "design": "mintRenounced",
+    "stdCoef": 0.227098,
+    "rawCoef": 0.602191,
+    "oddsRatioPerSD": 1.254953,
+    "mean": 0.828301,
+    "std": 0.37712
+   },
+   {
+    "design": "freezeRenounced",
+    "stdCoef": -0.105611,
+    "rawCoef": -0.337551,
+    "oddsRatioPerSD": 0.899775,
+    "mean": 0.890013,
+    "std": 0.312875
+   },
+   {
+    "design": "vol7d",
+    "stdCoef": -0.099294,
+    "rawCoef": -0.417929,
+    "oddsRatioPerSD": 0.905476,
+    "mean": 0.110521,
+    "std": 0.237587
+   }
+  ],
+  "7": [
+   {
+    "design": "log1p(ageDays)",
+    "stdCoef": -0.422417,
+    "rawCoef": -0.243703,
+    "oddsRatioPerSD": 0.655461,
+    "mean": 4.325684,
+    "std": 1.733328
+   },
+   {
+    "design": "top10HolderPct/100",
+    "stdCoef": 0.411891,
+    "rawCoef": 1.814179,
+    "oddsRatioPerSD": 1.50967,
+    "mean": 0.805501,
+    "std": 0.22704
+   },
+   {
+    "design": "logVolume24hUsd",
+    "stdCoef": 0.271324,
+    "rawCoef": 0.062475,
+    "oddsRatioPerSD": 1.3117,
+    "mean": 4.079088,
+    "std": 4.342894
+   },
+   {
+    "design": "ret7d",
+    "stdCoef": -0.241327,
+    "rawCoef": -0.416496,
+    "oddsRatioPerSD": 0.785585,
+    "mean": -0.041595,
+    "std": 0.579421
+   },
+   {
+    "design": "mintRenounced",
+    "stdCoef": 0.240977,
+    "rawCoef": 0.639528,
+    "oddsRatioPerSD": 1.272491,
+    "mean": 0.828664,
+    "std": 0.376804
+   },
+   {
+    "design": "freezeRenounced",
+    "stdCoef": -0.157318,
+    "rawCoef": -0.5036,
+    "oddsRatioPerSD": 0.854432,
+    "mean": 0.890404,
+    "std": 0.312387
+   },
+   {
+    "design": "vol7d",
+    "stdCoef": 0.043865,
+    "rawCoef": 0.18441,
+    "oddsRatioPerSD": 1.044841,
+    "mean": 0.110756,
+    "std": 0.237865
+   }
+  ],
+  "30": [
+   {
+    "design": "top10HolderPct/100",
+    "stdCoef": 0.343875,
+    "rawCoef": 1.517051,
+    "oddsRatioPerSD": 1.410402,
+    "mean": 0.805053,
+    "std": 0.226673
+   },
+   {
+    "design": "logVolume24hUsd",
+    "stdCoef": 0.26432,
+    "rawCoef": 0.060788,
+    "oddsRatioPerSD": 1.302545,
+    "mean": 4.094979,
+    "std": 4.348252
+   },
+   {
+    "design": "mintRenounced",
+    "stdCoef": 0.191732,
+    "rawCoef": 0.511741,
+    "oddsRatioPerSD": 1.211346,
+    "mean": 0.831099,
+    "std": 0.374666
+   },
+   {
+    "design": "ret7d",
+    "stdCoef": -0.18748,
+    "rawCoef": -0.322312,
+    "oddsRatioPerSD": 0.829045,
+    "mean": -0.041416,
+    "std": 0.581674
+   },
+   {
+    "design": "log1p(ageDays)",
+    "stdCoef": -0.174459,
+    "rawCoef": -0.100707,
+    "oddsRatioPerSD": 0.839912,
+    "mean": 4.315722,
+    "std": 1.732334
+   },
+   {
+    "design": "vol7d",
+    "stdCoef": 0.143415,
+    "rawCoef": 0.60106,
+    "oddsRatioPerSD": 1.154209,
+    "mean": 0.111664,
+    "std": 0.238604
+   },
+   {
+    "design": "freezeRenounced",
+    "stdCoef": -0.097141,
+    "rawCoef": -0.314032,
+    "oddsRatioPerSD": 0.907428,
+    "mean": 0.892826,
+    "std": 0.309336
+   }
+  ]
+ },
+ "model": {
+  "kind": "actuary-discrete-horizon-logit",
+  "transformVersion": "v1",
+  "featureNames": [
+   "ageDays",
+   "logLiquidityUsd",
+   "logVolume24hUsd",
+   "volToLiq",
+   "top10HolderPct",
+   "mintRenounced",
+   "freezeRenounced",
+   "ret7d",
+   "vol7d"
+  ],
+  "designNames": [
+   "log1p(ageDays)",
+   "logLiquidityUsd",
+   "logVolume24hUsd",
+   "log1p(volToLiq)",
+   "top10HolderPct/100",
+   "mintRenounced",
+   "freezeRenounced",
+   "ret7d",
+   "vol7d"
+  ],
+  "horizons": {
+   "1": {
+    "weights": [
+     -0.7044554421893875,
+     0,
+     0.48943284107030893,
+     0,
+     0.5054699218636586,
+     0.22709835698929529,
+     -0.10561104196897413,
+     -0.2543591857560921,
+     -0.09929426722414084
+    ],
+    "bias": -5.79258711540886,
+    "mean": [
+     4.327251142702196,
+     0,
+     4.075736141336595,
+     0,
+     0.805691236264135,
+     0.8283012607830126,
+     0.8900132714001328,
+     -0.04171438439902237,
+     0.11052073446220348
+    ],
+    "std": [
+     1.7343943737967322,
+     1,
+     4.340498512876753,
+     1,
+     0.22705202963503182,
+     0.37711995681161553,
+     0.3128745117396195,
+     0.57868080601144,
+     0.23758667653907473
+    ],
+    "l2": 1,
+    "n": 120560,
+    "nPos": 750,
+    "iterations": 6,
+    "converged": true
+   },
+   "7": {
+    "weights": [
+     -0.42241651715283424,
+     0,
+     0.2713238697536189,
+     0,
+     0.4118910258127575,
+     0.24097657708624967,
+     -0.15731834535150674,
+     -0.24132666067617864,
+     0.04386464113557589
+    ],
+    "bias": -3.715058666434966,
+    "mean": [
+     4.325684489846307,
+     0,
+     4.079087535074587,
+     0,
+     0.8055006855764013,
+     0.8286641697877652,
+     0.8904036620890553,
+     -0.041595492824628016,
+     0.11075605372736634
+    ],
+    "std": [
+     1.7333278084316348,
+     1,
+     4.342894303313116,
+     1,
+     0.22703984214656403,
+     0.3768037223758117,
+     0.31238724818265967,
+     0.5794211754675611,
+     0.2378650538711978
+    ],
+    "l2": 1,
+    "n": 120150,
+    "nPos": 3895,
+    "iterations": 5,
+    "converged": true
+   },
+   "30": {
+    "weights": [
+     -0.17445863176147633,
+     0,
+     0.2643197099127962,
+     0,
+     0.3438745538059093,
+     0.19173220516525846,
+     -0.09714138723262135,
+     -0.1874803792831198,
+     0.1434152124193742
+    ],
+    "bias": -2.3142003239009425,
+    "mean": [
+     4.315721818139635,
+     0,
+     4.094978930975971,
+     0,
+     0.8050527051344141,
+     0.8310986067810644,
+     0.8928260630792758,
+     -0.04141584627260809,
+     0.11166417916289277
+    ],
+    "std": [
+     1.732333878715085,
+     1,
+     4.348251802182126,
+     1,
+     0.22667298464949429,
+     0.37466638306279737,
+     0.30933556637665427,
+     0.5816735332026771,
+     0.23860376060399524
+    ],
+    "l2": 1,
+    "n": 118359,
+    "nPos": 12072,
+    "iterations": 5,
+    "converged": true
+   }
+  },
+  "trainedUntil": 1796548931,
+  "nObservations": 120568,
+  "modelVersion": "am-f5bb91887ceb0972"
+ }
+}

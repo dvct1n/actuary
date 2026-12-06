@@ -442,9 +442,11 @@ export function buildTrainingSet(
     const lastT = bars[bars.length - 1].t;
     const endT = Math.max(lastT, opts.asOf ?? lastT);
     let count = 0;
+    // Migrated (graduated) curves: follow-up ends at censorT; no observations at/after it.
     for (let t = bars[0].t; t <= lastT && count < cap; t += observationStepDays * DAY) {
+      if (d.censorT != null && t >= d.censorT) break;
       if (d.deathT !== null && t >= d.deathT) break;
-      const daysToEvent = ((d.deathT ?? endT) - t) / DAY;
+      const daysToEvent = ((d.deathT ?? d.censorT ?? endT) - t) / DAY;
       if (daysToEvent <= 0) break; // no follow-up left: carries no label information
       out.push({ address: pool.address, t, features: computeFeatures(pool, t), died: d.died, daysToEvent });
       count++;

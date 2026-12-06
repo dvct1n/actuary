@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Candle, PoolRecord } from "../../types";
-import { detectDeath, poolDeath } from "../death";
+import { detectDeath, isBondingCurveDex, poolDeath } from "../death";
+import { buildTrainingSet } from "../survival";
 import { computeFeatures, SECURITY_DEFAULTS } from "../features";
 import { DAY, toDailyBars, type PoolWithHistory } from "../util";
 
@@ -55,6 +56,43 @@ describe("death detection", () => {
     const alive = detectDeath(c, { asOf: T0 + 10 * DAY });
     expect(alive.died).toBe(false);
     expect(alive.durationDays).toBe(10);
+  });
+
+  it("censorAtLastActivity ends follow-up at the last trade, not at asOf", () => {
+    const c = series([1, 1.1, 1.2]); // last candle day 2
+    const r = detectDeath(c, { asOf: T0 + 10 * DAY, config: { censorAtLastActivity: true } });
+    expect(r.died).toBe(false);
+    expect(r.censorT).toBe(T0 + 3 * DAY);
+    expect(r.durationDays).toBe(3);
+    // Still dead once the silence exceeds maxInactiveDays.
+    expect(detectDeath(c, { asOf: T0 + 30 * DAY, config: { censorAtLastActivity: true } }).cause).toBe("inactive");
+    // Trading up to asOf: unchanged.
+    expect(detectDeath(c, { asOf: T0 + 3 * DAY, config: { censorAtLastActivity: true } }).censorT).toBeUndefined();
+    const obs = buildTrainingSet([mkPool(c)], 1, { asOf: T0 + 10 * DAY, deathConfig: { censorAtLastActivity: true } });
+    expect(obs.map((o) => o.daysToEvent)).toEqual([3, 2, 1]);
+  });
+
+  it("minActiveVolumeUsd: dust trades do not keep a pool alive", () => {
+    const c: Candle[] = [
+      ...series([1, 1.1, 1.2], 5_000), // days 0-2: real trading
+      { t: T0 + 20 * DAY, o: 1, h: 1, l: 1, c: 1, v: 0.5 }, // dust
+      { t: T0 + 40 * DAY, o: 1, h: 1, l: 1, c: 1, v: 3 }, // dust
+    ];
+    const asOf = T0 + 45 * DAY;
+    expect(detectDeath(c, { asOf }).died).toBe(false); // default: any candle is activity
+    const r = detectDeath(c, { asOf, config: { minActiveVolumeUsd: 100 } });
+    expect(r.died).toBe(true);
+    expect(r.cause).toBe("inactive");
+    expect(r.deathT).toBe(T0 + 3 * DAY);
+    expect(r.deathPrice).toBe(1.2);
+    // Never active: dead the day after its first bar (once the silence is long enough).
+    const never = detectDeath(series([1, 1, 1], 5), { asOf, config: { minActiveVolumeUsd: 100 } });
+    expect(never.deathT).toBe(T0 + DAY);
+    // Active recently: alive, and censorAtLastActivity ends follow-up at the last active day.
+    const recent = [...c, { t: T0 + 38 * DAY, o: 1, h: 1, l: 1, c: 1, v: 500 }].sort((a, b) => a.t - b.t);
+    const alive = detectDeath(recent, { asOf, config: { minActiveVolumeUsd: 100, censorAtLastActivity: true } });
+    expect(alive.died).toBe(false);
+    expect(alive.censorT).toBe(T0 + 39 * DAY);
   });
 
   it("intraday candles are resampled to daily closes", () => {
@@ -150,5 +188,50 @@ describe("features", () => {
     const pool = mkPool(series([100, 3, 2]), { createdAt: T0 - 2 * DAY });
     const r = poolDeath(pool as PoolRecord);
     expect(r.durationDays).toBe(3);
+  });
+});
+
+describe("bonding-curve graduation", () => {
+  // Curve fills: price climbs ~15x then the curve goes silent (trading moved to an AMM pool).
+  const filled = series([1, 3, 8, 15]);
+  // Curve that pumped and faded: silent well below its peak.
+  const faded = series([1, 3, 8, 2]);
+  const asOf = T0 + 60 * DAY;
+
+  it("recognises launchpad dex ids, not their AMMs", () => {
+    expect(isBondingCurveDex("pump-fun")).toBe(true);
+    expect(isBondingCurveDex("Meteora-DBC")).toBe(true);
+    expect(isBondingCurveDex("pumpswap")).toBe(false);
+    expect(isBondingCurveDex("raydium")).toBe(false);
+  });
+
+  it("a silent filled curve is censored as migrated, not dead", () => {
+    const r = poolDeath(mkPool(filled, { dex: "pump-fun" }), { asOf });
+    expect(r.died).toBe(false);
+    expect(r.censored).toBe(true);
+    expect(r.migrated).toBe(true);
+    expect(r.censorT).toBe(T0 + 4 * DAY);
+    expect(r.durationDays).toBe(4);
+  });
+
+  it("the same series on a normal AMM is an inactivity death", () => {
+    const r = poolDeath(mkPool(filled, { dex: "raydium" }), { asOf });
+    expect(r.died).toBe(true);
+    expect(r.cause).toBe("inactive");
+    expect(r.migrated).toBeUndefined();
+  });
+
+  it("a faded curve, or a one-day curve, still dies", () => {
+    expect(poolDeath(mkPool(faded, { dex: "pump-fun" }), { asOf }).cause).toBe("inactive");
+    expect(poolDeath(mkPool(series([1]), { dex: "pump-fun" }), { asOf }).cause).toBe("inactive");
+  });
+
+  it("training observations of a migrated curve stop at censorT and are censored", () => {
+    const obs = buildTrainingSet([mkPool(filled, { dex: "pump-fun" })], 1, { asOf });
+    expect(obs.length).toBe(4);
+    for (const o of obs) {
+      expect(o.died).toBe(false);
+      expect(o.t + o.daysToEvent * DAY).toBe(T0 + 4 * DAY);
+    }
   });
 });

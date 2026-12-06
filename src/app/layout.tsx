@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, JetBrains_Mono, Nunito } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import WalletProviders from "@/components/WalletProviders";
 import Header from "@/components/Header";
@@ -7,10 +7,11 @@ import { Footer } from "@/components/Attribution";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
+import { ThemeProvider } from "@/components/ThemeProvider";
 
-// Fredoka: rounded display face for headings and UI. Nunito: rounded, readable body. JetBrains Mono: tabular numbers.
-const fredoka = Fredoka({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-fredoka", display: "swap" });
-const nunito = Nunito({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-nunito", display: "swap" });
+// Inter: precise UI and body text. Plus Jakarta Sans: headings and display labels. JetBrains Mono: tabular numbers.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-jakarta", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-jetbrains", display: "swap" });
 
 export const metadata: Metadata = {
@@ -18,11 +19,17 @@ export const metadata: Metadata = {
   description: "Price the risk that a Solana pool dies, like an insurance life table. Data: CoinGecko.",
 };
 
-export const viewport: Viewport = { themeColor: "#050705", colorScheme: "dark" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#faf5ff" },
+  ],
+  colorScheme: "dark light",
+};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={cn("dark", fredoka.variable, nunito.variable, mono.variable)} suppressHydrationWarning>
+    <html lang="en" className={cn(inter.variable, jakarta.variable, mono.variable)} suppressHydrationWarning>
       <head>
         {/* Marks JS as available so scroll-reveal may hide content until it enters the viewport (no JS: nothing hidden). */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
@@ -30,22 +37,24 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <a
           href="#main"
-          className="sr-only z-50 rounded-full bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          className="sr-only z-50 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
           Skip to content
         </a>
-        <WalletProviders>
-          <TooltipProvider delayDuration={200}>
-            <div className="flex min-h-dvh flex-col overflow-x-clip">
-              <Header />
-              <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 md:px-6 md:py-10">
-                {children}
-              </main>
-              <Footer />
-            </div>
-            <Toaster position="bottom-right" />
-          </TooltipProvider>
-        </WalletProviders>
+        <ThemeProvider>
+          <WalletProviders>
+            <TooltipProvider delayDuration={200}>
+              <div className="flex min-h-dvh flex-col overflow-x-clip">
+                <Header />
+                <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 md:px-6 md:py-10">
+                  {children}
+                </main>
+                <Footer />
+              </div>
+              <Toaster position="bottom-right" />
+            </TooltipProvider>
+          </WalletProviders>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -5,16 +5,21 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Actuary design system (design-system/actuary/MASTER.md): near-black canvas, quiet card surfaces with 1px low-contrast
- * borders, large radii, pill controls. Neon green = alive / survival / good; coral pink = dead / graveyard / risk;
- * violet and teal are category accents; amber is reserved for caution. Dark is the only theme; :root and .dark carry
- * the same values so components render correctly whether or not the class is present.
+ * Actuary design system (design-system/actuary/MASTER.md). One identity, two themes, violet primary.
+ *  - .dark  : precise near-black (zinc) canvas, hairline translucent borders, violet #a78bfa / #7c3aed accent with a soft glow.
+ *  - :root  : light lavender canvas (#FAF5FF), white glassy cards with soft violet shadows, violet #7C3AED + pink #EC4899.
+ * Semantics are the same in both: success (green) = alive / good, danger (red) = dead / graveyard / risk, warning (amber) =
+ * caution. --primary is the solid fill for buttons and controls (white text >= 5.7:1); --brand is violet for text, icons and
+ * lines (>= 4.5:1 on every surface). Theme is switched by next-themes (class on <html>), default dark.
  */
 @theme inline {
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-fredoka), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --color-violet: var(--violet);
+  --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-brand: var(--brand);
+  --color-border-strong: var(--border-strong);
+  --color-pink: var(--pink);
+  --color-indigo: var(--indigo);
   --color-teal: var(--teal);
   --color-surface: var(--surface);
   --color-success: var(--success);
@@ -52,59 +57,129 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.1);
+  --radius-2xl: calc(var(--radius) * 1.2);
+  --radius-3xl: calc(var(--radius) * 1.35);
+  --radius-4xl: calc(var(--radius) * 1.6);
 }
 
-:root,
+:root {
+  color-scheme: light;
+  --radius: 0.875rem;
+  --radius-btn: 0.75rem;
+  --background: #faf5ff;
+  --foreground: #0f172a;
+  --surface: #f7f3fd;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #7c3aed;
+  --primary-2: #6d28d9;
+  --primary-foreground: #ffffff;
+  --brand: #6d28d9;
+  --brand-2: #db2777;
+  --secondary: #f3edfd;
+  --secondary-foreground: #0f172a;
+  --muted: #f3edfd;
+  --muted-foreground: #475569;
+  --accent: #f1e9fe;
+  --accent-foreground: #5b21b6;
+  --destructive: #e11d48;
+  --border: #ebe1fb;
+  --border-strong: #d8c8f5;
+  --input: #d8c8f5;
+  --ring: #7c3aed;
+  --glow: rgba(124, 58, 237, 0.12);
+  --glass: rgba(255, 255, 255, 0.62);
+  --shadow-sm: 0 2px 8px rgba(124, 58, 237, 0.08);
+  --shadow-md: 0 8px 32px rgba(124, 58, 237, 0.12);
+  --shadow-lg: 0 20px 60px rgba(124, 58, 237, 0.18);
+  --overlay: rgba(15, 23, 42, 0.35);
+  /* Semantic text tints (each >= 4.5:1 on background, card and surface). */
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #be123c;
+  --pink: #be185d;
+  --indigo: #4f46e5;
+  --teal: #0f766e;
+  /* Charts: violet, pink, sky, teal, amber (>= 3:1 on the canvas; series also differ by dash). */
+  --chart-1: #7c3aed;
+  --chart-2: #db2777;
+  --chart-3: #0284c7;
+  --chart-4: #0d9488;
+  --chart-5: #b45309;
+  --chart-grid: #e7dcf9;
+  --chart-glow: 0.14;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #7c3aed;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f3edfd;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #ebe1fb;
+  --sidebar-ring: #7c3aed;
+}
+
 .dark {
   color-scheme: dark;
-  --radius: 0.75rem;
-  --background: #050705;
-  --foreground: #f1f5ef;
-  --surface: #0a0d0a;
-  --card: #0e120e;
-  --card-foreground: #f1f5ef;
-  --popover: #111611;
-  --popover-foreground: #f1f5ef;
-  --primary: #3fd13f;
-  --primary-foreground: #031003;
-  --secondary: #161d16;
-  --secondary-foreground: #f1f5ef;
-  --muted: #151b15;
-  --muted-foreground: #9ba89b;
-  --accent: #172017;
-  --accent-foreground: #f1f5ef;
-  --destructive: #ff5c7a;
-  --border: #1e271e;
-  --input: #263126;
-  --ring: #3fd13f;
-  /* Semantic status tints for text and icons (each >= 4.5:1 on card and background). */
-  --success: #5fe35f;
+  --radius: 0.625rem;
+  --radius-btn: 0.5rem;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --surface: #111113;
+  --card: #111113;
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
+  --primary: #7c3aed;
+  --primary-2: #6d28d9;
+  --primary-foreground: #ffffff;
+  --brand: #a78bfa;
+  --brand-2: #c4b5fd;
+  --secondary: #18181b;
+  --secondary-foreground: #fafafa;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #1c1a24;
+  --accent-foreground: #fafafa;
+  --destructive: #ef4444;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #a78bfa;
+  --glow: rgba(167, 139, 250, 0.15);
+  --glass: rgba(17, 17, 19, 0.7);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+  --overlay: rgba(0, 0, 0, 0.7);
+  --success: #22c55e;
   --warning: #fbbf24;
-  --danger: #ff6b86;
-  --violet: #a78bfa;
+  --danger: #f87171;
+  --pink: #f472b6;
+  --indigo: #818cf8;
   --teal: #2dd4bf;
-  /* Charts: green, violet, teal, coral, amber (adjacent pairs pass CVD separation; series also differ by dash). */
-  --chart-1: #3fd13f;
-  --chart-2: #a78bfa;
-  --chart-3: #2dd4bf;
-  --chart-4: #ff5c7a;
-  --chart-5: #f5b83d;
-  --chart-grid: #222c22;
-  --sidebar: #0e120e;
-  --sidebar-foreground: #f1f5ef;
-  --sidebar-primary: #3fd13f;
-  --sidebar-primary-foreground: #031003;
-  --sidebar-accent: #161d16;
-  --sidebar-accent-foreground: #f1f5ef;
-  --sidebar-border: #1e271e;
-  --sidebar-ring: #3fd13f;
+  --chart-1: #a78bfa;
+  --chart-2: #f472b6;
+  --chart-3: #38bdf8;
+  --chart-4: #2dd4bf;
+  --chart-5: #fbbf24;
+  --chart-grid: rgba(255, 255, 255, 0.08);
+  --chart-glow: 0.4;
+  --sidebar: #111113;
+  --sidebar-foreground: #fafafa;
+  --sidebar-primary: #7c3aed;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #18181b;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #a78bfa;
 }
 
 @layer base {
@@ -113,6 +188,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
   }
   button:not(:disabled),
   [role="button"]:not(:disabled),
@@ -128,10 +204,10 @@
   h3,
   h4 {
     font-family: var(--font-heading);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
   ::selection {
-    background: color-mix(in oklab, var(--primary) 35%, transparent);
+    background: color-mix(in oklab, var(--brand) 30%, transparent);
   }
   a:focus-visible,
   summary:focus-visible {
@@ -147,35 +223,48 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
-  /* Display face for UI labels (buttons, nav, pills). */
+  /* Heading face for UI labels (buttons, nav, pills). */
   .font-display {
     font-family: var(--font-heading);
   }
-  /* Soft surface glow behind hero visuals. */
-  .glow-primary {
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 18%, transparent), 0 24px 80px -24px color-mix(in oklab, var(--primary) 35%, transparent);
+  /* Second headline line: violet gradient (dark: light violet to violet; light: violet to pink). */
+  .text-gradient {
+    background-image: linear-gradient(100deg, var(--brand) 0%, var(--brand-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .dark .text-gradient {
+    background-image: linear-gradient(100deg, #c4b5fd 0%, #a78bfa 45%, #8b5cf6 100%);
+  }
+  /* Primary violet gradient fill (buttons, highlighted chips). White text >= 5.7:1 over the whole gradient. */
+  .bg-primary-gradient {
+    background-image: linear-gradient(180deg, var(--primary) 0%, var(--primary-2) 100%);
+  }
+  /* Elevated surface: hairline border + theme shadow (violet-tinted in light, near-invisible in dark). */
+  .shadow-card {
+    box-shadow: var(--shadow-sm);
+  }
+  .shadow-card-lg {
+    box-shadow: var(--shadow-md);
+  }
+  /* Glass card (light theme: translucent white over the blobs; dark: near-opaque surface). */
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  /* Highlighted card: violet hairline and glow (the "featured plan" look). */
+  .ring-glow {
+    border-color: color-mix(in oklab, var(--brand) 45%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 20%, transparent), 0 24px 80px -24px var(--glow), var(--shadow-md);
+  }
+  .ease-out-expo {
+    transition-timing-function: var(--ease-out);
   }
 }
 
-/* ---- Motion. Everything below is switched off under prefers-reduced-motion. ---- */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.animate-marquee {
-  animation: marquee 48s linear infinite;
-}
-.marquee-pause:hover .animate-marquee,
-.marquee-pause:focus-within .animate-marquee {
-  animation-play-state: paused;
-}
-@keyframes float {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -14px, 0); }
-}
-.animate-float {
-  animation: float 9s ease-in-out infinite;
-}
+/* ---- Motion: one curve (--ease-out). Everything below is switched off under prefers-reduced-motion. ---- */
 @keyframes draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
@@ -184,7 +273,7 @@
 .animate-draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation: draw 1.4s var(--ease-out) forwards;
 }
 @keyframes fade-in {
   from { opacity: 0; }
@@ -192,20 +281,28 @@
 }
 .animate-fade {
   opacity: 0;
-  animation: fade-in 0.8s ease-out 0.5s forwards;
+  animation: fade-in 0.8s var(--ease-out) 0.5s forwards;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-rise {
+  animation: rise 0.7s var(--ease-out) both;
+  animation-delay: var(--rise-delay, 0ms);
 }
 @keyframes pulse-dot {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 60%, transparent); }
-  50% { box-shadow: 0 0 0 5px transparent; }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent); }
+  50% { box-shadow: 0 0 0 4px transparent; }
 }
 .animate-pulse-dot {
-  animation: pulse-dot 2s ease-in-out infinite;
+  animation: pulse-dot 2.4s var(--ease-in-out) infinite;
 }
 /* Scroll reveal: Reveal (kit.tsx) adds data-shown when the element enters the viewport. Without JS nothing is hidden. */
 .js [data-reveal] {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(14px);
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
   transition-delay: var(--reveal-delay, 0ms);
 }
 .js [data-reveal][data-shown] {
@@ -222,16 +319,16 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-marquee,
-  .animate-float,
   .animate-pulse-dot {
     animation: none !important;
   }
   .animate-draw {
     stroke-dashoffset: 0 !important;
   }
-  .animate-fade {
+  .animate-fade,
+  .animate-rise {
     opacity: 1 !important;
+    transform: none !important;
   }
   .js [data-reveal] {
     opacity: 1 !important;
@@ -242,25 +339,29 @@
 /* ---- Solana wallet-adapter UI restyled to the theme. Its CSS is unlayered and loads after this file, so every rule here
    carries at least one extra selector ("html ...") to win on specificity. ---- */
 html .wallet-adapter-button {
-  font-family: var(--font-heading);
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
   height: 2.25rem;
   line-height: 2.25rem;
-  padding: 0 1rem;
-  border-radius: 9999px;
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  padding: 0 0.95rem;
+  border-radius: var(--radius-btn);
+  color: var(--foreground);
+  transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), filter 200ms var(--ease-out);
 }
-.wallet-adapter-button.wallet-adapter-button-trigger {
+html .wallet-adapter-button.wallet-adapter-button-trigger {
   background-color: var(--primary);
+  background-image: linear-gradient(180deg, var(--primary) 0%, var(--primary-2) 100%);
   color: var(--primary-foreground);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--shadow-sm);
 }
-.wallet-adapter-button.wallet-adapter-button-trigger:not([disabled]):hover {
-  background-color: #5fe35f;
-  box-shadow: 0 0 24px -6px color-mix(in oklab, var(--primary) 70%, transparent);
+html .wallet-adapter-button.wallet-adapter-button-trigger:not([disabled]):hover {
+  background-color: var(--primary);
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 28px -8px color-mix(in oklab, var(--primary) 70%, transparent);
 }
 html .wallet-adapter-button:not([disabled]):focus-visible {
-  outline: 2px solid var(--foreground);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 .wallet-adapter-button .wallet-adapter-button-start-icon,
@@ -274,30 +375,46 @@ html .wallet-adapter-button:not([disabled]):focus-visible {
 html .wallet-adapter-dropdown-list {
   background: var(--popover);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  font-family: var(--font-heading);
-  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-sans);
+  box-shadow: var(--shadow-lg);
 }
 .wallet-adapter-dropdown-list .wallet-adapter-dropdown-list-item {
   font-size: 13px;
   height: 32px;
-  color: var(--foreground);
+  color: var(--popover-foreground);
+  border-radius: calc(var(--radius-lg) - 4px);
 }
 .wallet-adapter-dropdown-list .wallet-adapter-dropdown-list-item:not([disabled]):hover {
   background-color: var(--muted);
 }
 .wallet-adapter-modal .wallet-adapter-modal-wrapper {
-  background: var(--card);
+  background: var(--popover);
+  color: var(--popover-foreground);
   border: 1px solid var(--border);
-  border-radius: var(--radius-3xl);
-  font-family: var(--font-heading);
+  border-radius: var(--radius-2xl);
+  font-family: var(--font-sans);
+  box-shadow: var(--shadow-lg);
 }
 .wallet-adapter-modal .wallet-adapter-modal-title {
+  color: var(--popover-foreground);
+  font-family: var(--font-heading);
   font-size: 18px;
+  font-weight: 700;
   line-height: 28px;
   padding: 48px 32px 24px;
 }
+.wallet-adapter-modal .wallet-adapter-modal-button-close {
+  background: var(--muted);
+}
+.wallet-adapter-modal .wallet-adapter-modal-button-close svg {
+  fill: var(--muted-foreground);
+}
+.wallet-adapter-modal .wallet-adapter-modal-button-close:hover svg {
+  fill: var(--foreground);
+}
 .wallet-adapter-modal .wallet-adapter-modal-list .wallet-adapter-button {
+  color: var(--popover-foreground);
   font-size: 15px;
   height: 44px;
   line-height: 44px;
@@ -306,6 +423,19 @@ html .wallet-adapter-dropdown-list {
 .wallet-adapter-modal .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
   background-color: var(--muted);
 }
+.wallet-adapter-modal .wallet-adapter-modal-list-more {
+  color: var(--popover-foreground);
+}
+.wallet-adapter-modal .wallet-adapter-modal-list-more svg {
+  fill: var(--popover-foreground);
+}
+.wallet-adapter-modal .wallet-adapter-modal-middle-button {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--radius-btn);
+}
 html .wallet-adapter-modal-overlay {
-  background: rgba(2, 4, 2, 0.78);
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }

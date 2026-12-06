@@ -78,11 +78,19 @@ async function main() {
     await p.locator('svg[role="img"]').first().waitFor(T);
     await p.getByText(/Solana pools · snapshot/).waitFor(T);
     c("survival curve and snapshot caption rendered", true);
-    const sel = p.locator("select").first();
-    await sel.selectOption({ index: 1 });
+    // Stratify is a pill radio group on desktop (a native select below the sm breakpoint).
+    const group = p.getByRole("radiogroup", { name: "Stratify by" });
+    await group.getByRole("radio", { name: "Launch year" }).click();
     await p.waitForTimeout(300);
-    c("stratify dropdown works", (await p.locator('svg[role="img"]').count()) > 0);
-    await sel.selectOption("none");
+    const chips = await p.getByRole("list", { name: /Legend/ }).getByRole("button").count();
+    c(`stratify pills work (${chips} legend chips)`, chips > 1);
+    await group.getByRole("radio", { name: "All pools" }).focus();
+    await p.keyboard.press("ArrowRight");
+    c("stratify pills keyboard-accessible", (await group.getByRole("radio", { name: "Day-1 liquidity" }).getAttribute("aria-checked")) === "true");
+    await group.getByRole("radio", { name: "All pools" }).click();
+    await p.waitForTimeout(1300); // chart draw-in
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(600);
   }, "01-landing-survival.png");
 
   await run("backtest", "/backtest", async (p, c) => {

@@ -17,38 +17,35 @@
 
 ### Color Palette
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#F59E0B` | `--color-primary` |
-| On Primary | `#0F172A` | `--color-on-primary` |
-| Secondary | `#FBBF24` | `--color-secondary` |
-| On Secondary | `#0F172A` | `--color-on-secondary` |
-| Accent/CTA | `#8B5CF6` | `--color-accent` |
-| On Accent/CTA | `#000000` | `--color-on-accent` |
-| Background | `#0F172A` | `--color-background` |
-| Foreground | `#F8FAFC` | `--color-foreground` |
-| Card | `#222735` | `--color-card` |
-| Card Foreground | `#F8FAFC` | `--color-card-foreground` |
-| Muted | `#272F42` | `--color-muted` |
-| Muted Foreground | `#94A3B8` | `--color-muted-foreground` |
-| Border | `#334155` | `--color-border` |
-| Destructive | `#EF4444` | `--color-destructive` |
-| On Destructive | `#000000` | `--color-on-destructive` |
-| Ring | `#F59E0B` | `--color-ring` |
+> Revised 2026-12-06 (visual refresh). Source of truth: CSS variables in `src/app/globals.css`.
 
-**Color Notes:** Gold trust + purple tech
+| Role | Hex | CSS Variable | Meaning |
+|------|-----|--------------|---------|
+| Background | `#050705` | `--background` | near-black canvas |
+| Surface | `#0A0D0A` | `--surface` | tiles inside cards |
+| Card | `#0E120E` | `--card` | card surface, 1px `--border` |
+| Border | `#1E271E` | `--border` | low-contrast hairline |
+| Foreground | `#F1F5EF` | `--foreground` | text |
+| Muted Foreground | `#9BA89B` | `--muted-foreground` | secondary text (>= 4.5:1 on card) |
+| Primary | `#3FD13F` | `--primary` | alive / survival / good; CTAs (black text) |
+| Destructive | `#FF5C7A` | `--destructive` | dead / graveyard / risk |
+| Success text | `#5FE35F` | `--success` | positive numbers |
+| Danger text | `#FF6B86` | `--danger` | negative numbers |
+| Warning | `#FBBF24` | `--warning` | caution only |
+| Violet / Teal | `#A78BFA` / `#2DD4BF` | `--violet` / `--teal` | category accents |
+| Charts 1-5 | `#3FD13F #A78BFA #2DD4BF #FF5C7A #F5B83D` | `--chart-1..5` | adjacent pairs pass CVD separation; series also differ by dash |
 
 ### Typography
 
-- **Heading Font:** Fira Code
-- **Body Font:** Fira Sans
-- **Mood:** dashboard, data, analytics, code, technical, precise
-- **Google Fonts:** [Fira Code + Fira Sans](https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap)
+- **Display / UI:** Fredoka (`--font-heading`, `.font-display`): headings, buttons, nav, pills
+- **Body:** Nunito (`--font-sans`)
+- **Numbers:** JetBrains Mono with tabular figures (`.num`)
 
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap');
-```
+### Shape and motion
+
+- Radius base 0.75rem; cards `rounded-2xl`/`rounded-3xl`; buttons, badges, tabs and segmented controls are pills.
+- Tinted tiles: green for good, coral for bad, amber for caution, neutral surface otherwise.
+- Motion: chart draw-in, hero float, marquee, scroll reveal. All disabled under `prefers-reduced-motion`.
 
 ### Spacing Variables
 

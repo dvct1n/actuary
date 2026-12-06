@@ -1,7 +1,7 @@
 "use client";
 import type { SurvivalPoint } from "@/lib/types";
 
-const W = 640, H = 260, M = { l: 44, r: 12, t: 12, b: 28 };
+const W = 640, H = 270, M = { l: 44, r: 16, t: 26, b: 44 };
 
 function Frame({ children, xTicks, yTicks, xLabel, yLabel }: {
   children: React.ReactNode; xTicks: [number, string][]; yTicks: [number, string][]; xLabel: string; yLabel: string;
@@ -14,11 +14,11 @@ function Frame({ children, xTicks, yTicks, xLabel, yLabel }: {
           <text x={M.l - 6} y={y + 3} textAnchor="end" className="fill-zinc-500 font-mono" fontSize="10">{l}</text>
         </g>
       ))}
-      {xTicks.map(([x, l]) => (
-        <text key={l} x={x} y={H - 10} textAnchor="middle" className="fill-zinc-500 font-mono" fontSize="10">{l}</text>
+      {xTicks.map(([x, l], i) => (
+        <text key={l} x={x} y={H - M.b + 16} textAnchor={i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle"} className="fill-zinc-500 font-mono" fontSize="10">{l}</text>
       ))}
-      <text x={W / 2} y={H - 0} textAnchor="middle" className="fill-zinc-600" fontSize="9">{xLabel}</text>
-      <text x={8} y={M.t + 6} className="fill-zinc-600" fontSize="9">{yLabel}</text>
+      <text x={W / 2} y={H - 6} textAnchor="middle" className="fill-zinc-600" fontSize="9">{xLabel}</text>
+      <text x={M.l} y={12} className="fill-zinc-600" fontSize="9">{yLabel}</text>
       {children}
     </svg>
   );

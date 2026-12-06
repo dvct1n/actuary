@@ -47,3 +47,6 @@ next-env.d.ts
 /data/probe/
 /data/snapshots/*.json
 !/data/snapshots/*.manifest.json
+
+# throwaway devnet payer for scripts/receipt-roundtrip.ts
+/.devnet-payer.json

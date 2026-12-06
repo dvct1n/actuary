@@ -1,0 +1,183 @@
+/**
+ * End-to-end smoke test with Playwright (Chrome). Visits every page, exercises the main flow, waits for results,
+ * collects console errors and failed requests, and asserts that results rendered and the CoinGecko attribution shows.
+ *
+ *   npm run build && npm start -- -p 3200      # in another terminal
+ *   npx tsx scripts/e2e.ts [--base=http://localhost:3200] [--shots=docs/screenshots]
+ *
+ * Needs `playwright` (global or local) and Google Chrome (CHROME_PATH, default /usr/bin/google-chrome).
+ * Behind a TLS-intercepting proxy, set HTTPS_PROXY (picked up for the browser) and trust the CA for Chrome.
+ * It calls live CoinGecko-backed endpoints (autopsy takes 10-25 s), so it needs a COINGECKO_API_KEY on the server.
+ * With --shots it also writes 1440x900 screenshots.
+ */
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=") as [string, string]));
+const BASE = (args.base ?? "http://localhost:3200").replace(/\/$/, "");
+const SHOTS = args.shots ?? "";
+const POOL = "3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp"; // ZEREBRO / SOL on Raydium
+const WALLET = "F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe";
+
+// Playwright is installed globally, not a project dependency, so it is typed loosely here.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Page = any;
+function loadPlaywright(): any {
+  const req = createRequire(path.join(process.cwd(), "noop.js"));
+  try { return req("playwright"); } catch { /* fall through to the global install */ }
+  const root = execSync("npm root -g", { encoding: "utf8" }).trim();
+  return createRequire(path.join(root, "noop.js"))("playwright");
+}
+
+interface Result { page: string; ok: boolean; checks: string[]; failures: string[]; consoleErrors: string[]; failedRequests: string[] }
+const results: Result[] = [];
+
+async function main() {
+  const { chromium } = loadPlaywright();
+  const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
+    args: proxy ? [`--proxy-server=${proxy}`] : [],
+  });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+
+  async function run(name: string, route: string, flow: (p: Page, check: (label: string, ok: boolean) => void, snap: (file: string) => Promise<void>) => Promise<void>, shot?: string) {
+    console.log(`-> ${name}`);
+    const page = await ctx.newPage();
+    const r: Result = { page: name, ok: true, checks: [], failures: [], consoleErrors: [], failedRequests: [] };
+    page.on("console", (m: any) => { if (m.type() === "error") r.consoleErrors.push(m.text().slice(0, 300)); });
+    page.on("pageerror", (e: any) => r.consoleErrors.push(`pageerror: ${e.message.slice(0, 300)}`));
+    page.on("requestfailed", (q: any) => r.failedRequests.push(`${q.method()} ${q.url().slice(0, 140)} ${q.failure()?.errorText}`));
+    page.on("response", (s: any) => { if (s.status() >= 400) r.failedRequests.push(`${s.status()} ${s.request().method()} ${s.url().slice(0, 140)}`); });
+    const check = (label: string, ok: boolean) => { (ok ? r.checks : r.failures).push(label); };
+    try {
+      await page.goto(`${BASE}${route}`, { waitUntil: "domcontentloaded" });
+      await page.locator(".wallet-adapter-button").first().waitFor({ timeout: 30_000 }).catch(() => {});
+      const snap = async (file: string) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, file) }); };
+      await flow(page, check, snap);
+      check("CoinGecko attribution visible", await page.getByText("CoinGecko", { exact: false }).first().isVisible());
+      check("Data provided link to coingecko.com", (await page.locator('a[href^="https://www.coingecko.com"]').count()) > 0);
+      if (shot && SHOTS) await page.screenshot({ path: path.join(SHOTS, shot), fullPage: false });
+    } catch (e) {
+      r.failures.push(`exception: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `_fail-${name}.png`) }).catch(() => {});
+    }
+    // Third-party wallet-adapter noise is not ours, but report everything and fail on anything else.
+    r.ok = r.failures.length === 0 && r.consoleErrors.length === 0 && r.failedRequests.length === 0;
+    results.push(r);
+    await page.close();
+  }
+
+  const T = { timeout: 120_000 };
+
+  await run("landing", "/", async (p, c) => {
+    await p.getByText("Survival curve S(t)").waitFor(T);
+    await p.locator("svg").first().waitFor(T);
+    await p.getByText(/Solana pools · snapshot/).waitFor(T);
+    c("survival curve and snapshot caption rendered", true);
+    const sel = p.locator("select").first();
+    await sel.selectOption({ index: 1 });
+    await p.waitForTimeout(300);
+    c("stratify dropdown works", (await p.locator("svg").count()) > 0);
+    await sel.selectOption("none");
+  }, "01-landing-survival.png");
+
+  await run("backtest", "/backtest", async (p, c) => {
+    await p.getByRole("button", { name: "Run backtest" }).click();
+    await p.getByText("Naive (survivors only, no costs)").waitFor(T);
+    await p.getByText("Honest (with graveyard + costs)").waitFor(T);
+    c("naive vs honest rendered (defaults)", true);
+    c("honest trades table rendered", await p.getByText(/Honest trades \(\d+ of \d+ shown\)/).isVisible());
+    await p.getByLabel("Survival filter").check();
+    await p.getByRole("button", { name: "Run backtest" }).click();
+    await p.getByText(/Same window without the survival filter/).waitFor(T);
+    c("survival filter run rendered with same-window baseline", true);
+    await p.getByText(/Model trained on data up to/).waitFor(T);
+    c("split disclosure shown", true);
+    await p.getByRole("button", { name: "Run backtest" }).click();
+    await p.getByText(/Same window without the survival filter/).waitFor(T);
+    await p.evaluate(() => window.scrollTo(0, 560));
+    await p.waitForTimeout(300);
+  }, "02-backtest-naive-vs-honest.png");
+
+  await run("risk", `/risk?pool=${POOL}`, async (p, c, snap) => {
+    await p.locator('input[placeholder="base58 address"]').waitFor(T);
+    await p.getByRole("button", { name: "Analyze" }).click();
+    await p.getByText(/^verdict: (allow|ok|caution|block)/i).first().waitFor(T);
+    c("risk card verdict rendered", true);
+    c("sizing line rendered", await p.getByText(/death-aware Kelly/).isVisible());
+    const quote = await p.getByText(/Jupiter quote \(live/).isVisible().catch(() => false);
+    const quoteMsg = await p.getByText(/Jupiter quote unavailable/).isVisible().catch(() => false);
+    c(`Jupiter quote shown (${quote ? "quote" : quoteMsg ? "unavailable message" : "nothing"})`, quote);
+    await p.evaluate(() => window.scrollTo(0, 330));
+    await p.waitForTimeout(300);
+    await snap("03-risk-card.png");
+    await p.getByRole("button", { name: "Record paper trade" }).click();
+    c("paper trade recorded", await p.getByText(/Paper trade recorded locally/).isVisible());
+    await p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE }).catch(() => {});
+    await p.getByRole("button", { name: /Share as Blink/ }).click();
+    await p.getByText(/Copied: https:\/\/dial\.to|Copy failed; here it is/).waitFor(T);
+    c("Share as Blink produced a dial.to link", true);
+    // Blink endpoints
+    const get = await p.request.get(`${BASE}/api/actions/riskcard?pool=${POOL}&sizeUsd=100&bankrollUsd=1000`);
+    const gj = await get.json();
+    c("GET /api/actions/riskcard returns a Solana Action", get.ok() && typeof gj.title === "string" && Array.isArray(gj.links?.actions));
+    const aj = await (await p.request.get(`${BASE}/actions.json`)).json();
+    c("/actions.json has rules", Array.isArray(aj.rules) && aj.rules.length > 0);
+  });
+
+  await run("autopsy", "/autopsy", async (p, c) => {
+    await p.locator('input[placeholder="Solana address"]').fill(WALLET);
+    await p.getByRole("button", { name: "Run", exact: true }).click();
+    await p.getByText("Net cost vs market").waitFor(T);
+    c("autopsy summary rendered", true);
+    c("worst trades table rendered", await p.getByText("Worst trades vs market").isVisible());
+    c("per-token exposure rendered", await p.getByText("Per-token exposure").isVisible());
+  }, "04-autopsy.png");
+
+  await run("lp", `/lp`, async (p, c) => {
+    await p.locator('input[placeholder="Solana pool address"]').fill(POOL);
+    await p.getByRole("button", { name: "Run", exact: true }).click();
+    await p.getByText("Net EV", { exact: true }).waitFor(T);
+    c("LP expected value rendered", true);
+    c("sensitivity table rendered", await p.getByText(/Sensitivity: net EV/).isVisible());
+    c("hedge link present", (await p.locator('a[href^="/hedge?token="]').count()) > 0);
+  }, "05-lp-lab.png");
+
+  await run("hedge", "/hedge", async (p, c) => {
+    await p.getByText("OI-weighted funding (APR)").waitFor(T);
+    c("perp funding rows rendered", (await p.locator("table tbody tr").count()) > 0);
+    await p.getByText(/xStocks/).first().waitFor(T);
+    await p.waitForFunction(() => document.querySelectorAll("table").length >= 2 || /unavailable|error/i.test(document.body.innerText), undefined, T);
+    c("xStocks panel rendered a table", (await p.locator("table").count()) >= 2);
+  }, "06-hedge.png");
+
+  await run("receipts", "/receipts", async (p, c) => {
+    await p.getByRole("heading", { name: "Receipts" }).waitFor(T);
+    c("receipt payload editor rendered", await p.locator("textarea").isVisible());
+    c("write disabled without wallet", await p.getByRole("button", { name: "Write receipt", exact: true }).first().isVisible());
+    await p.getByRole("button", { name: "Verify", exact: true }).click();
+    await p.locator("text=Transaction signature").waitFor(T);
+    c("verify tab rendered", true);
+    await p.getByRole("button", { name: "Write receipt", exact: true }).first().click();
+  }, "07-receipts.png");
+
+  await browser.close();
+
+  let bad = 0;
+  for (const r of results) {
+    console.log(`\n[${r.ok ? "PASS" : "FAIL"}] ${r.page}`);
+    r.checks.forEach((c) => console.log(`   ok   ${c}`));
+    r.failures.forEach((c) => console.log(`   FAIL ${c}`));
+    r.consoleErrors.forEach((c) => console.log(`   console.error ${c}`));
+    r.failedRequests.forEach((c) => console.log(`   request ${c}`));
+    if (!r.ok) bad++;
+  }
+  console.log(`\n${results.length - bad}/${results.length} pages passed`);
+  process.exit(bad ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

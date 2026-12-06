@@ -31,7 +31,7 @@ export function Panel({ title, badge, children }: { title: string; badge?: boole
     <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
       <div className="mb-3 flex items-center gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-300">{title}</h2>
-        <PlaceholderBadge show={badge} />
+        <PlaceholderBadge show={badge === true} />
       </div>
       {children}
       <Attribution className="mt-3 border-t border-zinc-800 pt-2" />

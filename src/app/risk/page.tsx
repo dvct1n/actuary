@@ -116,7 +116,7 @@ export default function RiskPage() {
             <p>Token: <span className="font-mono">{card.baseToken.symbol}</span> <span className="font-mono">{card.baseToken.address}</span> (resolved from {card.resolvedFrom})</p>
             <p>Sizing: bankroll ${card.bankrollUsd.toLocaleString()}, death-aware Kelly {(card.kelly.fraction * 100).toFixed(1)}% = ${card.kelly.kellyUsd.toFixed(0)}, impact cap ${card.kelly.impactCapUsd.toFixed(0)} (binding: {card.kelly.binding}).</p>
             <p>{card.assumptions.note}</p>
-            <p>Verdict: block if P(death 7d) &ge; {card.thresholds.block.p7d * 100}% or price impact &gt; {card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}% or impact &gt; {card.thresholds.caution.priceImpactPct}%.</p>
+            <p>Verdict: block if P(death 7d) &ge; {card.thresholds.block.p7d * 100}% or price impact &gt; {card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}% or impact &gt; {card.thresholds.caution.priceImpactPct}%, or the trade size exceeds the max size.</p>
             {card.caveats.map((c) => <p key={c} className="text-amber-500/80">{c}</p>)}
           </div>
           <div className="mt-3">
@@ -142,7 +142,7 @@ export default function RiskPage() {
           </div>
           {quote && (
             <div className="mt-4 rounded border border-zinc-800 p-3 font-mono text-xs text-zinc-300">
-              Jupiter quote (live, browser-fetched): in {quote.inAmount} lamports, out {quote.outAmount} raw units, impact {quote.priceImpactPct}%
+              Jupiter quote (live): {(Number(quote.inAmount) / 1e9).toLocaleString(undefined, { maximumFractionDigits: 4 })} SOL &rarr; {Number(quote.outAmount).toLocaleString()} base units of {card.baseToken.symbol} (before decimals), price impact {(Number(quote.priceImpactPct) * 100).toFixed(3)}%, route: {routeLabels(quote) || "n/a"}
             </div>
           )}
         </Panel>
@@ -183,4 +183,9 @@ export default function RiskPage() {
       )}
     </div>
   );
+}
+
+function routeLabels(q: JupQuote): string {
+  const plan = (q.routePlan ?? []) as { swapInfo?: { label?: string } }[];
+  return [...new Set(plan.map((r) => r.swapInfo?.label).filter(Boolean))].join(" + ");
 }

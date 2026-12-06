@@ -29,10 +29,12 @@ export const KELLY_ASSUMPTIONS = {
     "capped so price impact <= 2%. The win probability is an assumption, not an estimate from the data.",
 } as const;
 
-export function verdictFor(p7d: number, priceImpactPct: number): RiskCard["verdict"] {
+export function verdictFor(p7d: number, priceImpactPct: number, sizeUsd?: number, maxSizeUsd?: number): RiskCard["verdict"] {
   const { block, caution } = RISK_THRESHOLDS;
   if (p7d >= block.p7d || priceImpactPct > block.priceImpactPct) return "block";
   if (p7d >= caution.p7d || priceImpactPct > caution.priceImpactPct) return "caution";
+  // Oversized order: larger than the death-aware Kelly / impact cap recommends.
+  if (sizeUsd !== undefined && maxSizeUsd !== undefined && sizeUsd > maxSizeUsd) return "caution";
   return "ok";
 }
 
@@ -141,7 +143,7 @@ export async function buildLiveRiskCard(
     priceImpactPct: cost.priceImpactPct,
     feePct: fee,
     maxSizeUsd: kelly.maxSizeUsd,
-    verdict: verdictFor(death.p7d, cost.priceImpactPct),
+    verdict: verdictFor(death.p7d, cost.priceImpactPct, sizeUsd, kelly.maxSizeUsd),
     dataVersion,
     modelVersion: model.modelVersion,
   };

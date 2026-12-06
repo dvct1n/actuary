@@ -1,16 +1,214 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Actuary design system (design-system/actuary/MASTER.md): dark, high-contrast neutral surfaces,
+ * 1px borders, amber primary, semantic status colors. Dark is the only theme; :root and .dark carry the same
+ * values so components render correctly whether or not the class is present.
+ */
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: var(--font-fira-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-fira-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-fira-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-chart-grid: var(--chart-grid);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root { color-scheme: dark; }
-body { font-family: var(--font-sans); }
-input, select, textarea {
-  background: #09090b; border: 1px solid #3f3f46; border-radius: 4px; padding: 4px 8px; font-family: var(--font-mono); font-size: 13px; width: 100%;
+:root,
+.dark {
+  color-scheme: dark;
+  --radius: 0.5rem;
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --card: #222735;
+  --card-foreground: #f8fafc;
+  --popover: #222735;
+  --popover-foreground: #f8fafc;
+  --primary: #f59e0b;
+  --primary-foreground: #0f172a;
+  --secondary: #272f42;
+  --secondary-foreground: #f8fafc;
+  --muted: #272f42;
+  --muted-foreground: #94a3b8;
+  --accent: #272f42;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --border: #334155;
+  --input: #334155;
+  --ring: #f59e0b;
+  /* Semantic status tints for text and icons (each >= 4.5:1 on card and background). */
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  /* Charts: amber, sky, green, pink, slate. Series also differ by dash pattern, never hue alone. */
+  --chart-1: #f59e0b;
+  --chart-2: #38bdf8;
+  --chart-3: #4ade80;
+  --chart-4: #f472b6;
+  --chart-5: #cbd5e1;
+  --chart-grid: #2e3a50;
+  --sidebar: #222735;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #f59e0b;
+  --sidebar-primary-foreground: #0f172a;
+  --sidebar-accent: #272f42;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #334155;
+  --sidebar-ring: #f59e0b;
 }
-label { display: block; font-size: 12px; color: #a1a1aa; }
-button.btn { background: #059669; color: white; border-radius: 4px; padding: 6px 14px; font-size: 13px; }
-button.btn:disabled { background: #3f3f46; color: #71717a; cursor: not-allowed; }
-button.btn-alt { border: 1px solid #52525b; border-radius: 4px; padding: 6px 14px; font-size: 13px; }
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  a:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+@layer utilities {
+  /* Numbers: monospace, tabular figures so columns line up. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Solana wallet-adapter UI restyled to the theme. Its CSS is unlayered and loads after this file, so every rule here
+   carries at least one extra selector ("html ...") to win on specificity. ---- */
+html .wallet-adapter-button {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  height: 2rem;
+  line-height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-md);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.wallet-adapter-button.wallet-adapter-button-trigger {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.wallet-adapter-button.wallet-adapter-button-trigger:not([disabled]):hover {
+  background-color: #fbbf24;
+}
+html .wallet-adapter-button:not([disabled]):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+.wallet-adapter-button .wallet-adapter-button-start-icon,
+.wallet-adapter-button .wallet-adapter-button-start-icon img {
+  width: 16px;
+  height: 16px;
+}
+.wallet-adapter-button .wallet-adapter-button-start-icon {
+  margin-right: 8px;
+}
+html .wallet-adapter-dropdown-list {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-sans);
+  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.35);
+}
+.wallet-adapter-dropdown-list .wallet-adapter-dropdown-list-item {
+  font-size: 13px;
+  height: 32px;
+  color: var(--foreground);
+}
+.wallet-adapter-dropdown-list .wallet-adapter-dropdown-list-item:not([disabled]):hover {
+  background-color: var(--muted);
+}
+.wallet-adapter-modal .wallet-adapter-modal-wrapper {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  font-family: var(--font-sans);
+}
+.wallet-adapter-modal .wallet-adapter-modal-title {
+  font-size: 18px;
+  line-height: 28px;
+  padding: 48px 32px 24px;
+}
+.wallet-adapter-modal .wallet-adapter-modal-list .wallet-adapter-button {
+  font-size: 15px;
+  height: 44px;
+  line-height: 44px;
+  border-radius: 0;
+}
+.wallet-adapter-modal .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
+  background-color: var(--muted);
+}
+html .wallet-adapter-modal-overlay {
+  background: rgba(2, 6, 23, 0.72);
+}

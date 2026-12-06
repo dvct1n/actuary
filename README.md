@@ -232,8 +232,9 @@ A Risk Card for ZEREBRO/SOL was hashed and written from the live app with a Phan
 | | |
 |---|---|
 | ![Backtest](docs/screenshots/02-backtest-naive-vs-honest.png) | ![Risk card](docs/screenshots/03-risk-card.png) |
-| ![Autopsy](docs/screenshots/04-autopsy.png) | ![LP Lab](docs/screenshots/05-lp-lab.png) |
-| ![Hedge](docs/screenshots/06-hedge.png) | ![Receipts](docs/screenshots/07-receipts.png) |
+| ![Receipts](docs/screenshots/07-receipts.png) | |
+
+More: [Wallet Autopsy](docs/screenshots/04-autopsy.png), [LP Lab](docs/screenshots/05-lp-lab.png), [Hedge & RWA](docs/screenshots/06-hedge.png).
 
 ## Attribution
 

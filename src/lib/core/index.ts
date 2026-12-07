@@ -10,3 +10,5 @@ export * from "./receipt";
 export * from "./strict-json";
 /** SYNTHETIC test-only data generator, namespaced so it is never mistaken for real data. */
 export * as synthetic from "./synthetic";
+export * from "./impact";
+export * from "./impact-calibration";

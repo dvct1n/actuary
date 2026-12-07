@@ -13,6 +13,8 @@ import {
   type StrategyParams,
 } from "../backtest";
 import { swapCost } from "../cost";
+import { calibratedCost, calibratedFeePct } from "../impact";
+import { IMPACT_CALIBRATION } from "../impact-calibration";
 import { trainSurvivalModel, buildTrainingSet } from "../survival";
 import { generateSyntheticPools } from "../synthetic";
 import { DAY, MAX_DAILY_TURNOVER, liquidityEstimate, reserveAt, trailingVolumeUsd, type PoolWithHistory } from "../util";
@@ -36,7 +38,7 @@ describe("backtest - hand-checked single pools", () => {
   const params: StrategyParams = { entryAgeDays: 1, minReserveUsd: 1_000, holdDays: 3, positionUsd: 1_000, initialCapitalUsd: 10_000 };
 
   it("flat price: naive = 0%, honest = exactly the entry + exit AMM costs", () => {
-    const res = runBacktest([pool("FLAT", [1, 1, 1, 1, 1, 1], 100_000)], params);
+    const res = runBacktest([pool("FLAT", [1, 1, 1, 1, 1, 1], 100_000)], params, { costModel: "constant-product" });
     expect(res.naive.trades).toBe(1);
     expect(res.naive.totalReturnPct).toBeCloseTo(0, 12);
     // entry: $1,000 into TVL $100k at 0.25% -> mid value v; exit: sell v at mid into the same pool.
@@ -50,10 +52,26 @@ describe("backtest - hand-checked single pools", () => {
     expect(res.honest.deadTradesPct).toBe(0);
   });
 
+  it("calibrated costs (default): buy curve at entry, sell curve at exit, the DEX family's fee", () => {
+    const orca = { ...pool("CLMM", [1, 1, 1, 1, 1, 1], 100_000), dex: "orca", feeTierPct: undefined };
+    const res = runBacktest([orca], params);
+    const cal = IMPACT_CALIBRATION;
+    const fee = calibratedFeePct(cal, "orca");
+    const e = calibratedCost(1_000, 100_000, "orca", cal, { side: "buy", feePct: fee });
+    const v = 1_000 * (1 - e.slippagePct / 100);
+    const x = calibratedCost(v, 100_000, "orca", cal, { side: "sell", feePct: fee });
+    const tr = res.trades.honest[0];
+    expect(tr.entryCostPct).toBeCloseTo(e.slippagePct, 9);
+    expect(tr.exitUsd).toBeCloseTo(v * (1 - x.slippagePct / 100), 9);
+    // Concentrated liquidity is deeper than x*y=k on the TVL: cheaper than the constant-product backtest.
+    const cp = runBacktest([orca], params, { costModel: "constant-product" }).trades.honest[0];
+    expect(tr.exitUsd).toBeGreaterThan(cp.exitUsd);
+  });
+
   it("a pool that dies: absent from naive, honest marks to the crash and exits into thin liquidity", () => {
     // Snapshot reserve $500 at price 0.01 -> at entry (price 1) proxy TVL = 500*sqrt(1/0.01) = $5,000
     const dead = pool("DEAD", [1, 1, 1, 0.01, 0.01], 500);
-    const res = runBacktest([dead], params);
+    const res = runBacktest([dead], params, { costModel: "constant-product" });
     expect(res.naive.trades).toBe(0);
     expect(res.honest.trades).toBe(1);
     const tr = res.trades.honest[0];

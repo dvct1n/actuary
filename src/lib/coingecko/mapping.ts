@@ -170,3 +170,31 @@ export function assertListEnvelope(body: unknown, what: string): asserts body is
     throw new Error(`CoinGecko ${what}: unexpected response envelope (no data array)`);
   }
 }
+
+/** CoinGecko market fields of a pool (both sides' USD prices, FDV of the base token, 24h activity) for the depth check. */
+export interface PoolMarketFields {
+  basePriceUsd: number | null;
+  quotePriceUsd: number | null;
+  /** Fully diluted value / market cap of the BASE token. */
+  fdvUsd: number | null;
+  mcapUsd: number | null;
+  chg24Pct: number | null;
+  buys24: number | null;
+  sells24: number | null;
+}
+
+export function poolMarketFields(pool: JsonApiPool): PoolMarketFields {
+  const a = pool.attributes as unknown as Record<string, unknown>;
+  const n = (x: unknown) => toNumber(x) ?? null;
+  const tx = (a.transactions as Record<string, Record<string, unknown>> | undefined)?.h24 ?? {};
+  const chg = (a.price_change_percentage as Record<string, unknown> | undefined) ?? {};
+  return {
+    basePriceUsd: n(a.base_token_price_usd),
+    quotePriceUsd: n(a.quote_token_price_usd),
+    fdvUsd: n(a.fdv_usd),
+    mcapUsd: n(a.market_cap_usd),
+    chg24Pct: n(chg.h24),
+    buys24: n(tx.buys),
+    sells24: n(tx.sells),
+  };
+}

@@ -108,6 +108,21 @@ export interface CostEstimate {
   /** Largest size under the impact cap by the model, USD. */
   impactCapUsd: number;
   calibration: string;
+  /** family-curve (TVL-based), pool-anchored (scaled through a Jupiter quote on the pool) or pump-curve (exact bonding curve). */
+  depthModel?: "family-curve" | "pool-anchored" | "pump-curve";
+  /** Fee measured on the pool (a $1 round trip on Jupiter), else a default. */
+  feeMeasured?: boolean;
+  /** Reasons the CoinGecko fields suggest the reported reserve may not be tradable depth (empty when none). */
+  depthWarnings?: string[];
+}
+
+export interface PoolProbeSummary {
+  /** One-way taker fee measured on the pool, %; null when the pool has no sell route. */
+  feePct: number | null;
+  pathological: boolean;
+  anchor: { sizeUsd: number; impactPct: number } | null;
+  quotes: number;
+  latencyMs: number;
 }
 
 export interface JupiterCostSummary {
@@ -154,6 +169,8 @@ export interface RiskCard {
   jupiter?: JupiterCostSummary | null;
   /** Why there is no Jupiter quote (shown on the card), when `jupiter` is null. */
   jupiterUnavailableReason?: string;
+  /** Jupiter quotes on the pool itself (fee, pathological check, depth anchor); null / absent when not available. */
+  poolProbe?: PoolProbeSummary | null;
   verdict: "ok" | "caution" | "block";
   dataVersion: string; // snapshot hash
   modelVersion: string;

@@ -26,13 +26,20 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
   const j = card.jupiter;
   const band = `${m.impactBandPct[0].toFixed(2)}-${m.impactBandPct[1].toFixed(2)}%`;
   const lvl = `${Math.round(m.bandLevel * 100)}%`;
+  const how =
+    m.depthModel === "pool-anchored"
+      ? `${m.family} curve scaled through a Jupiter quote on this pool`
+      : m.depthModel === "pump-curve"
+        ? "exact pump.fun bonding curve"
+        : `${m.family}${m.familyFit ? "" : ", global fallback"}, from TVL`;
   if (!j) {
     return (
       <section aria-labelledby="mvj-title" className="rounded-2xl border border-dashed bg-surface px-4 py-3 text-xs" data-testid="model-vs-jupiter">
         <h3 id="mvj-title" className="inline font-medium text-foreground">Model vs Jupiter: </h3>
         <span className="text-muted-foreground" data-testid="jupiter-unavailable">
           Jupiter unavailable ({card.jupiterUnavailableReason ?? "no live quote"}). The verdict uses the model estimate{" "}
-          <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span> impact ({lvl} band {band}; {m.family}).
+          <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span> impact ({lvl} band {band}; {how}).
+          {m.depthWarnings && m.depthWarnings.length > 0 && <span className="text-warning"> Depth unverified: {m.depthWarnings.join("; ")}.</span>}
         </span>
       </section>
     );
@@ -58,7 +65,7 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
           </div>
         </div>
         <div>
-          <div className="text-xs text-muted-foreground">Model estimate ({m.family}{m.familyFit ? "" : ", global fallback"})</div>
+          <div className="text-xs text-muted-foreground">Model estimate for this pool ({how})</div>
           <div className="num text-lg font-semibold text-foreground">{m.priceImpactPct.toFixed(3)}%</div>
           <div className="text-xs text-muted-foreground">
             {lvl} band {band}
@@ -176,7 +183,7 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
         <Stat label="Reserve" value={usd(card.pool.reserveUsd)} />
         <Stat label="Slippage (size)" value={`${card.slippagePct.toFixed(3)}%`} hint={card.costSource === "jupiter" ? "Jupiter quote" : card.costSource === "model" ? "model estimate" : undefined} />
         <Stat label="Price impact" value={`${card.priceImpactPct.toFixed(3)}%`} hint={card.costSource === "jupiter" ? "Jupiter quote" : card.costSource === "model" ? "model estimate" : undefined} />
-        <Stat label="Fee" value={`${Number(card.feePct.toFixed(3))}%`} hint={card.modelCost ? `${card.modelCost.family} default` : undefined} />
+        <Stat label="Fee" value={`${Number(card.feePct.toFixed(3))}%`} hint={card.modelCost ? (card.modelCost.feeMeasured ? "measured on the pool" : `${card.modelCost.family} default`) : undefined} />
         <Stat
           label="Last day with volume >= $100"
           value={card.poolState.lastActiveT ? `${card.poolState.daysSilent}d ago` : `none in ${card.poolState.windowDays}d`}

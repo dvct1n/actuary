@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   DEX_FAMILIES,
   IMPACT_CALIBRATION,
+  PUMP_CURVE_DEFAULT,
+  anchoredImpactPct,
+  bandFor,
   calibratedCost,
+  calibratedRoundTripCost,
+  conformalQuantiles,
+  conformalize,
+  depthCheck,
+  pickAnchor,
+  pumpCurveImpact,
+  shareKey,
   calibratedFeePct,
   calibratedMaxSizeForImpact,
   dexFamily,
@@ -151,5 +161,103 @@ describe("fitting and evaluation", () => {
     expect(all.new.medAbsLogRatio).toBeLessThan(all.old.medAbsLogRatio);
     expect(all.bandCoverage).toBeGreaterThan(0.8);
     expect(ev.jupiterImpactField.direct.n).toBe(pts.length);
+  });
+});
+
+describe("model extensions (bonding curve, pool anchor, measured fee, conformal bands, round trip, depth check)", () => {
+  it("pump.fun curve: constant product on the virtual depth, 100% past the real reserve", () => {
+    // reserve $70k at price $0.0001 -> depth = 70,000 + 279.9e6 * 1e-4 = $97,990; buy $1,000 at 1.25%: X' = 987.5
+    const imp = pumpCurveImpact(1_000, 70_000, 1e-4);
+    expect(imp).toBeCloseTo((987.5 / (97_990 + 987.5)) * 100, 9);
+    expect(pumpCurveImpact(0, 70_000, 1e-4)).toBe(0);
+    expect(pumpCurveImpact(100, 70_000, 0)).toBeNaN();
+    // A buy worth more than the real token reserve cannot fill.
+    expect(pumpCurveImpact(1e7, 70_000, 1e-4)).toBe(100);
+    // calibratedCost uses it for pump-fun with a token price and the protocol fee.
+    const c = calibratedCost(1_000, 70_000, "pump-fun", { ...CAL, pumpCurve: PUMP_CURVE_DEFAULT }, { tokenPriceUsd: 1e-4 });
+    expect(c.depthModel).toBe("pump-curve");
+    expect(c.impactPct).toBeCloseTo(imp, 12);
+    expect(c.feePct).toBe(1.25);
+    expect(calibratedCost(1_000, 70_000, "pump-fun", CAL, { tokenPriceUsd: 1e-4 }).depthModel).toBe("family-curve");
+  });
+
+  it("pool anchor: passes through the anchor, monotone, below 100%; ignored at noise-level impact", () => {
+    const a = { sizeUsd: 1_000, impactPct: 0.5 };
+    expect(anchoredImpactPct(1_000, a, 0.9)).toBeCloseTo(0.5, 12);
+    const xs = [10, 100, 1e4, 1e6, 1e9].map((s) => anchoredImpactPct(s, a, 0.9));
+    for (let i = 1; i < xs.length; i++) expect(xs[i]).toBeGreaterThan(xs[i - 1]);
+    expect(xs[xs.length - 1]).toBeLessThanOrEqual(100);
+    expect(anchoredImpactPct(100, { sizeUsd: 1_000, impactPct: 0 }, 1)).toBeNaN();
+    const cal = { ...CAL, families: { clmm: { ...CAL.families.clmm!, anchoredBand: { impact: [-0.2, 0.3] as [number, number], n: 40 } } } };
+    const c = calibratedCost(5_000, 1e6, "orca", cal, { anchor: a });
+    expect(c.depthModel).toBe("pool-anchored");
+    expect(c.impactPct).toBeCloseTo(anchoredImpactPct(5_000, a, 0.8), 12);
+    expect(c.impactBandPct[0]).toBeLessThanOrEqual(c.impactPct);
+    expect(c.impactBandPct[1]).toBeGreaterThanOrEqual(c.impactPct);
+    expect(calibratedCost(5_000, 1e6, "orca", cal, { anchor: { sizeUsd: 1_000, impactPct: 0.001 } }).depthModel).toBe("family-curve");
+  });
+
+  it("measured fee: all-in band = impact band plus that fee", () => {
+    const c = calibratedCost(10_000, 1e6, "orca", CAL, { feePct: 1 });
+    expect(c.feeMeasured).toBe(true);
+    const allIn = (i: number) => (1 - 0.99 * (1 - i / 100)) * 100;
+    expect(c.slippageBandPct[0]).toBeCloseTo(allIn(c.impactBandPct[0]), 9);
+    expect(c.slippageBandPct[1]).toBeCloseTo(allIn(c.impactBandPct[1]), 9);
+  });
+
+  it("split-conformal quantiles and the anchor choice", () => {
+    const r = Array.from({ length: 99 }, (_, i) => i + 1); // 1..99
+    // n = 99: floor(100 * 0.05) = 5th and ceil(100 * 0.95) = 95th order statistics
+    expect(conformalQuantiles(r)).toEqual([5, 95]);
+    expect(conformalQuantiles([3, 1, 2])).toEqual([1, 3]);
+    const pts = [10, 100, 1_000, 10_000].map((s) => ({ sizeUsd: s, reserveUsd: 100_000, impactPct: s / 1000 }));
+    expect(pickAnchor(pts)!.sizeUsd).toBe(1_000);
+    expect(pickAnchor(pts.map((p) => ({ ...p, impactPct: 0 })))).toBeUndefined();
+  });
+
+  it("legacy '>= 1%' band serves the new upper buckets", () => {
+    const band = { impact: [-1, 1] as [number, number], allIn: [-1, 1] as [number, number], byShare: { ge1pct: { impact: [-2, 2] as [number, number], allIn: [-2, 2] as [number, number], n: 30 } } };
+    expect(shareKey(0.05)).toBe("1to10pct");
+    expect(shareKey(0.5)).toBe("ge10pct");
+    expect(bandFor(band, "1to10pct").impact).toEqual([-2, 2]);
+    expect(bandFor(band, "ge10pct").impact).toEqual([-2, 2]);
+    expect(bandFor(band, "lt0.1pct").impact).toEqual([-1, 1]);
+  });
+
+  it("conformalize sets bands from calibration residuals and pools thin cells", () => {
+    const mk = (pool: string, s: number, factor: number): BenchPoint => {
+      const imp = powerLawImpact(s, { a: 0.5, b: 0.8 }) * 100 * factor;
+      return { pool, dex: "orca", label: "Whirlpool", family: "clmm", reserveUsd: 1e6, sizeUsd: s * 1e6, side: "buy", route: "direct", allInPct: imp + 0.3, impactPct: imp, feeEstPct: 0.3, jupImpactPct: NaN, hops: 1 };
+    };
+    const pts: BenchPoint[] = [];
+    for (let i = 0; i < 40; i++) for (const s of [1e-4, 1e-3, 1e-2]) pts.push(mk(`p${i}`, s, 0.5 + (i % 10) / 10));
+    const cal: ImpactCalibration = JSON.parse(JSON.stringify(CAL));
+    conformalize(cal, pts, 30);
+    const b = cal.families.clmm!.band;
+    expect(b.n).toBe(120);
+    // Measured / predicted ranges over 0.5..1.4: the band spans both sides of 0 in log space.
+    expect(b.impact[0]).toBeLessThan(0);
+    expect(b.impact[1]).toBeGreaterThan(0);
+    expect(b.byShare!["ge10pct"]!.pooled).toBe("family");
+    expect(cal.families.clmm!.anchoredBand!.n).toBeGreaterThan(0);
+  });
+
+  it("round trips: buy now and sell at the same mid later", () => {
+    const rt = calibratedRoundTripCost(10_000, 1e6, "orca", CAL, { feePct: 0.3 });
+    expect(rt.roundTripCostPct).toBeCloseTo((1 - (1 - rt.buy.slippagePct / 100) * (1 - rt.sell.slippagePct / 100)) * 100, 12);
+    expect(rt.sell.sizeUsd).toBeCloseTo(10_000 * (1 - rt.buy.slippagePct / 100), 9);
+    expect(calibratedRoundTripCost(0, 1e6, "orca", CAL).roundTripCostPct).toBe(0);
+  });
+
+  it("depth check from CoinGecko fields", () => {
+    expect(depthCheck({ reserveUsd: 100_000, volume24hUsd: 50_000, fdvUsd: 5e6, chg24: 3 }).suspect).toBe(false);
+    const d = depthCheck({ reserveUsd: 100_000, volume24hUsd: 50_000, fdvUsd: 10_000, chg24: 3 });
+    expect(d.suspect).toBe(true);
+    expect(d.reasons[0]).toMatch(/fully diluted/);
+    expect(depthCheck({ reserveUsd: 100_000, volume24hUsd: 1, fdvUsd: null, chg24: -99 }).suspect).toBe(true);
+    // Turnover + pump: full-range pools only.
+    expect(depthCheck({ reserveUsd: 20_000, volume24hUsd: 800_000, dex: "pumpswap", chg24: 150 }).suspect).toBe(true);
+    expect(depthCheck({ reserveUsd: 20_000, volume24hUsd: 800_000, dex: "orca", chg24: 150 }).suspect).toBe(false);
+    expect(depthCheck({ reserveUsd: 20_000, volume24hUsd: 800_000, dex: "pumpswap", chg24: 50 }).suspect).toBe(false);
   });
 });

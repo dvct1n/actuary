@@ -56,11 +56,31 @@ export function swapCost(sizeUsd: number, reserveUsd: number, feePct: number = D
 }
 
 /**
- * Round trip: buy sizeUsd of the token, then immediately sell everything back into the
- * (now moved) pool. Works in token units: quote reserve x (USD), base reserve y = x/P.
- * Returns the % of sizeUsd lost.
+ * Round trip as a trader pays it: buy sizeUsd of the token now, sell the tokens later at the same mid (the pool back at its
+ * pre-trade price; the backtest's entry / exit structure). On x*y=k both legs pay fee + impact:
+ *   cost = 1 - (1 - buy slippage)(1 - sell slippage of the tokens' mid value).
+ * Validated against Jupiter (buy S, then sell S on the pool, both quoted at the current state; docs/METHODOLOGY.md). For the
+ * calibrated per-DEX version use calibratedRoundTripCost (impact.ts). The earlier definition, an immediate re-sell into the
+ * moved pool, is immediateRoundTripCost: it is close to two fees at any size and understated Jupiter's round trip.
  */
 export function roundTripCost(sizeUsd: number, reserveUsd: number, feePct: number = DEFAULT_FEE_PCT): {
+  sizeUsd: number;
+  returnedUsd: number;
+  roundTripCostPct: number;
+} {
+  const X = Math.max(0, sizeUsd);
+  if (X === 0) return { sizeUsd: 0, returnedUsd: 0, roundTripCostPct: 0 };
+  const buy = swapCost(X, reserveUsd, feePct);
+  const sell = swapCost(buy.receivedUsd, reserveUsd, feePct);
+  return { sizeUsd: X, returnedUsd: sell.receivedUsd, roundTripCostPct: (1 - sell.receivedUsd / X) * 100 };
+}
+
+/**
+ * Immediate round trip: buy sizeUsd of the token, then immediately sell everything back into the
+ * (now moved) pool. Works in token units: quote reserve x (USD), base reserve y = x/P.
+ * Returns the % of sizeUsd lost. A lower bound (about two fees): the trade's impact is undone by the re-sell.
+ */
+export function immediateRoundTripCost(sizeUsd: number, reserveUsd: number, feePct: number = DEFAULT_FEE_PCT): {
   sizeUsd: number;
   returnedUsd: number;
   roundTripCostPct: number;

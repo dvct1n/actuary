@@ -3,6 +3,8 @@
 // Methodology and its known limits: docs/METHODOLOGY.md.
 import type { BacktestResult, BacktestSummary, Candle, PoolRecord, UnixSec } from "../types";
 import { DEFAULT_FEE_PCT, swapCost } from "./cost";
+import { calibratedCost, calibratedFeePct, type ImpactCalibration } from "./impact";
+import { IMPACT_CALIBRATION } from "./impact-calibration";
 import { poolDeath, type DeathConfig, type DeathResult } from "./death";
 import { computeFeatures } from "./features";
 import { dataVersion } from "./receipt";
@@ -79,6 +81,14 @@ export interface BacktestOptions {
    * trailing volume) or "sqrtProxy" (raw util.reserveAt, the bt1 behaviour; kept for diagnostics).
    */
   costLiquidity?: "estimate" | "sqrtProxy";
+  /**
+   * Execution-cost model of the honest variant: "calibrated" (default; the per-DEX-family model fitted on Jupiter quotes,
+   * src/lib/core/impact.ts, with the exact pump.fun curve) or "constant-product" (x*y=k on the reserve with a 0.25% default
+   * fee, the bt2 model; kept for comparison).
+   */
+  costModel?: "calibrated" | "constant-product";
+  /** Calibration for costModel "calibrated" (default IMPACT_CALIBRATION). */
+  calibration?: ImpactCalibration;
 }
 
 export type ExitReason = "tp" | "sl" | "time" | "death" | "endOfData";
@@ -137,8 +147,10 @@ export interface PoolCtx {
   bars: Candle[];
   death: DeathResult;
   start: UnixSec;
-  /** Fee used for this pool's swaps, percent: pool.feeTierPct, else DEFAULT_FEE_PCT (0.25). */
+  /** Fee used for this pool's swaps, percent: pool.feeTierPct, else the calibrated DEX default (DEFAULT_FEE_PCT, 0.25, for constant product). */
   feePct: number;
+  /** Calibration for the costs, null = constant product (swapCost). */
+  cal: ImpactCalibration | null;
 }
 
 /** A trade's price path (independent of its size). */
@@ -154,6 +166,10 @@ export interface TradePath {
   exitLiqUsd: number;
   entryVolume24hUsd: number;
   feePct: number;
+  /** CoinGecko dex id (calibrated costs). */
+  dex: string;
+  /** Calibration for the costs; null = constant product (swapCost). */
+  cal: ImpactCalibration | null;
   poolDied: boolean;
   poolDeadByEnd: boolean;
   p7d?: number;
@@ -253,6 +269,8 @@ function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOp
     exitLiqUsd: liq(pool, exitT),
     entryVolume24hUsd: vol24,
     feePct: ctx.feePct,
+    dex: pool.dex,
+    cal: ctx.cal,
     poolDied: death.deathT !== null && death.deathT <= exitT,
     poolDeadByEnd: death.died,
     p7d,
@@ -261,13 +279,21 @@ function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOp
 
 /** Economics of a path at a given size. Pure; costs only when `costs` is true. */
 export function costTrade(path: TradePath, sizeUsd: number, costs: boolean): Trade {
-  const entry = costs ? swapCost(sizeUsd, path.entryLiqUsd, path.feePct) : null;
+  // Calibrated: buy curve at entry, sell curve at exit, per DEX family (pump.fun: the exact curve at the bar's price).
+  const leg = (usd: number, liq: number, side: "buy" | "sell", px: number) => {
+    if (!path.cal) return swapCost(usd, liq, path.feePct);
+    const c = calibratedCost(usd, liq, path.dex, path.cal, { side, feePct: path.feePct, volume24hUsd: path.entryVolume24hUsd, ...(px > 0 ? { tokenPriceUsd: px } : {}) });
+    return { slippagePct: c.slippagePct, receivedUsd: usd * (1 - c.slippagePct / 100) };
+  };
+  const entry = costs ? leg(sizeUsd, path.entryLiqUsd, "buy", path.entryPrice) : null;
   const entryValueUsd = entry ? entry.receivedUsd : sizeUsd;
   const valueAtMid = entryValueUsd * (path.exitPrice / path.entryPrice);
-  const exit = costs ? swapCost(valueAtMid, path.exitLiqUsd, path.feePct) : null;
+  const exit = costs ? leg(valueAtMid, path.exitLiqUsd, "sell", path.exitPrice) : null;
   const exitUsd = exit ? exit.receivedUsd : valueAtMid;
-  const { feePct: _f, ...rest } = path;
+  const { feePct: _f, dex: _d, cal: _c, ...rest } = path;
   void _f;
+  void _d;
+  void _c;
   return {
     ...rest,
     entryUsd: sizeUsd,
@@ -412,6 +438,7 @@ function resolveEndT(pools: PoolWithHistory[], opts: BacktestOptions): UnixSec {
 
 export function preparePools(pools: PoolWithHistory[], opts: BacktestOptions = {}): PreparedPools {
   const endT = resolveEndT(pools, opts);
+  const cal = opts.costModel === "constant-product" ? null : (opts.calibration ?? IMPACT_CALIBRATION);
   const ctxs: PoolCtx[] = [...pools]
     .sort((a, b) => (a.address < b.address ? -1 : a.address > b.address ? 1 : 0))
     .map((pool) => ({
@@ -419,7 +446,8 @@ export function preparePools(pools: PoolWithHistory[], opts: BacktestOptions = {
       bars: toDailyBars(pool.candles),
       death: poolDeath(pool, { asOf: endT, config: opts.deathConfig }),
       start: poolStartT(pool as PoolRecord),
-      feePct: pool.feeTierPct ?? DEFAULT_FEE_PCT,
+      feePct: pool.feeTierPct ?? (cal ? calibratedFeePct(cal, pool.dex) : DEFAULT_FEE_PCT),
+      cal,
     }))
     .filter((c) => c.bars.length > 0);
   return { endT, ctxs };

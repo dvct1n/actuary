@@ -336,3 +336,75 @@ export async function measurePoolFee(
     return null;
   }
 }
+
+export interface PoolProbe {
+  /** One-way taker fee from a $1 buy + sell on the pool, %. null when the pool has no sell route (bonding curves). */
+  feePct: number | null;
+  /** $1 round trip on the pool lost more than 20%: the reported reserve is not tradable depth (or a transfer fee). */
+  pathological: boolean;
+  /** One buy on the pool near 1% of TVL: impact beyond the $1 buy, %. null when it did not come back. */
+  anchor: { sizeUsd: number; impactPct: number } | null;
+  label: string;
+  quotes: number;
+  latencyMs: number;
+}
+
+/** Size of the anchor quote: 1% of TVL, between $10 and $1M. */
+export const probeAnchorUsd = (reserveUsd: number) => Math.min(1e6, Math.max(10, 0.01 * reserveUsd));
+
+/**
+ * Probe the pool itself with Jupiter quotes restricted to it (onlyDirectRoutes + the DEX's labels; the route's ammKey must be
+ * the pool): a $1 buy and the matching sell (taker fee, pathological check) and one buy near 1% of TVL (anchor for the
+ * per-pool depth curve). 3 quotes; null when the DEX has no Jupiter label, the pool is not quoted on itself, or Jupiter fails.
+ */
+export async function probePool(
+  pool: { address: string; reserveUsd: number; baseToken: { address: string }; quoteToken: { address: string } },
+  dexLabels: string | undefined,
+  inputUsd: number,
+  f: Fetch = fetch,
+  timeoutMs = JUP_TIMEOUT_MS,
+  now: () => number = Date.now,
+): Promise<PoolProbe | null> {
+  const t0 = now();
+  if (!dexLabels || !(inputUsd > 0)) return null;
+  const sides = [pool.baseToken.address, pool.quoteToken.address];
+  const quoteMint = sides.includes(SOL_MINT) ? SOL_MINT : sides.includes(USDC_MINT) ? USDC_MINT : null;
+  if (!quoteMint) return null;
+  const token = sides.find((m) => m !== quoteMint);
+  if (!token) return null;
+  const usdPerUnit = (quoteMint === SOL_MINT ? inputUsd : 1) / 10 ** (quoteMint === SOL_MINT ? 9 : 6);
+  const direct = (inMint: string, outMint: string, amount: number) => {
+    const u = new URL(quoteUrl(inMint, outMint, amount));
+    u.searchParams.set("onlyDirectRoutes", "true");
+    u.searchParams.set("dexes", dexLabels);
+    return u.toString();
+  };
+  const onPool = (q: JupQuoteRaw) => q?.routePlan?.length === 1 && q.routePlan[0].swapInfo?.ammKey === pool.address && Number(q.outAmount) > 0;
+  let quotes = 0;
+  const get = async (url: string) => {
+    quotes++;
+    return (await getJson(f, url, timeoutMs)) as JupQuoteRaw;
+  };
+  try {
+    const anchorUsd = probeAnchorUsd(pool.reserveUsd);
+    const [buy, anch] = await Promise.all([get(direct(quoteMint, token, 1 / usdPerUnit)), get(direct(quoteMint, token, anchorUsd / usdPerUnit)).catch(() => null)]);
+    if (!onPool(buy)) return null;
+    const rate = (q: JupQuoteRaw) => Number(q.outAmount) / (Number(q.inAmount) * usdPerUnit); // token units per USD
+    const anchor = anch && onPool(anch) ? { sizeUsd: Number(anch.inAmount) * usdPerUnit, impactPct: Math.max(0, (1 - rate(anch) / rate(buy)) * 100) } : null;
+    let feePct: number | null = null;
+    let pathological = false;
+    try {
+      const sell = await get(direct(token, quoteMint, Number(buy.outAmount)));
+      if (onPool(sell)) {
+        const back = Number(sell.outAmount) / Number(buy.inAmount);
+        feePct = (1 - Math.sqrt(Math.max(0, back))) * 100;
+        pathological = back < 0.8;
+      }
+    } catch {
+      /* no sell route (bonding curve): fee unknown */
+    }
+    return { feePct, pathological, anchor, label: buy.routePlan?.[0]?.swapInfo?.label ?? "", quotes, latencyMs: now() - t0 };
+  } catch {
+    return null;
+  }
+}

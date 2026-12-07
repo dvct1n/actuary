@@ -5,6 +5,7 @@ import {
   lpExpectedValue,
   maxSizeForImpact,
   roundTripCost,
+  immediateRoundTripCost,
   swapCost,
 } from "../cost";
 
@@ -53,11 +54,25 @@ describe("constant-product swap cost", () => {
    *   cost = 1 - 9,945.50668/10,000 = 0.544933%
    * With fee 0 a round trip is exactly free (x*y=k is path independent).
    */
-  it("round trip", () => {
-    const r = roundTripCost(10_000, 200_000, 0.3);
+  it("immediate round trip", () => {
+    const r = immediateRoundTripCost(10_000, 200_000, 0.3);
     expect(r.returnedUsd).toBeCloseTo(9945.50668, 4);
     expect(r.roundTripCostPct).toBeCloseTo(0.544933, 5);
-    expect(roundTripCost(50_000, 200_000, 0).roundTripCostPct).toBeCloseTo(0, 10);
+    expect(immediateRoundTripCost(50_000, 200_000, 0).roundTripCostPct).toBeCloseTo(0, 10);
+  });
+
+  /*
+   * Round trip at an unchanged mid, x = 100,000, f = 0.3%, X = 10,000:
+   *   buy: X' = 9,970; received = 9,970*100,000/109,970 = 9,066.10894 (USD at mid)
+   *   sell: X' = 9,066.10894*0.997 = 9,038.91061; received = 9,038.91061*100,000/109,038.91061 = 8,289.61933
+   *   cost = 1 - 8,289.61933/10,000 = 17.10381%
+   */
+  it("round trip (buy now, sell at the same mid later)", () => {
+    const r = roundTripCost(10_000, 200_000, 0.3);
+    expect(r.returnedUsd).toBeCloseTo(8289.61933, 4);
+    expect(r.roundTripCostPct).toBeCloseTo(17.10381, 4);
+    expect(roundTripCost(1, 1e12, 0).roundTripCostPct).toBeCloseTo(0, 6);
+    expect(roundTripCost(0, 1e6).roundTripCostPct).toBe(0);
   });
 
   it("maxSizeForImpact inverts the impact formula", () => {

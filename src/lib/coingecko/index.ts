@@ -18,5 +18,6 @@ export type {
   RequestOptions,
   Query,
 } from "./client";
-export { mapPool, mapSecurity, mapOhlcvRow, parseOhlcvPage, mergeCandles, parseTimestampSec, stripNetworkPrefix, indexIncluded } from "./mapping";
+export { mapPool, poolMarketFields, mapSecurity, mapOhlcvRow, parseOhlcvPage, mergeCandles, parseTimestampSec, stripNetworkPrefix, indexIncluded } from "./mapping";
 export type * from "./api";
+export type { PoolMarketFields } from "./mapping";

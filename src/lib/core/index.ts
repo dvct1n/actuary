@@ -12,3 +12,4 @@ export * from "./strict-json";
 export * as synthetic from "./synthetic";
 export * from "./impact";
 export * from "./impact-calibration";
+export * from "./depth-check";

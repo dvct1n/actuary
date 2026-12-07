@@ -4,23 +4,26 @@ import {
   DAY,
   DEFAULT_DEATH_CONFIG,
   IMPACT_CALIBRATION,
+  JUPITER_DEX_LABELS,
   calibratedCost,
+  depthCheck,
   calibratedMaxSizeForImpact,
   computeFeatures,
   deathAwareKellySize,
   dexFamilyFromCoinGecko,
   familyParams,
+  maxSizeFromAnchor,
   poolDeath,
   poolStartT,
   predictDeath,
 } from "@/lib/core";
 import type { ImpactCalibration, SurvivalModel } from "@/lib/core";
-import { CoinGeckoError, indexIncluded, mapPool } from "@/lib/coingecko";
+import { CoinGeckoError, indexIncluded, mapPool, poolMarketFields, type PoolMarketFields } from "@/lib/coingecko";
 import { getTokenPools } from "@/lib/coingecko/token-pools";
 import type { PoolLiveState, PoolRecord, RiskCard } from "@/lib/types";
 import { getClient } from "./coingecko";
 import { prepareCandles } from "./dataset";
-import { fetchJupiterCost, type JupiterCost, type JupQuoteRaw } from "./jupiter-cost";
+import { SOL_MINT, fetchJupiterCost, probePool, type JupiterCost, type JupQuoteRaw, type PoolProbe } from "./jupiter-cost";
 import { fetchPoolHistory, getHistoryClient } from "./pool-history";
 
 export const NETWORK = "solana";
@@ -113,6 +116,10 @@ export interface VerdictInput {
   /** Which cap set maxSizeUsd (for the reason text). */
   binding?: "kelly" | "impact";
   poolState?: PoolLiveState;
+  /** CoinGecko-based depth warnings when no Jupiter quote could check the depth: CAUTION "depth unverified". */
+  depthUnverified?: string[];
+  /** The pool's own $1 round trip on Jupiter lost > 20%: CAUTION (the reserve is not tradable depth on this pool). */
+  probePathological?: { feePct: number | null };
 }
 
 /** Human-readable state, e.g. "inactive: no day with >= $100 volume since 2026-11-17". */
@@ -155,6 +162,11 @@ export function assessVerdict(x: VerdictInput): { verdict: RiskCard["verdict"]; 
     blocks.push(`BLOCK: all-in cost ${cost.toFixed(2)}%${src} (fee + impact) > ${block.costPct}%`);
   else if (cost !== null && cost > caution.costPct && cost <= block.costPct && !(imp !== null && imp > caution.priceImpactPct))
     cautions.push(`CAUTION: all-in cost ${cost.toFixed(2)}%${src} (fee + impact) > ${caution.costPct}%`);
+  if (x.depthUnverified?.length) cautions.push(`CAUTION: depth unverified: ${x.depthUnverified.join("; ")}, and no Jupiter quote could check it`);
+  if (x.probePathological)
+    cautions.push(
+      `CAUTION: a $1 round trip on this pool itself lost ${x.probePathological.feePct != null ? `${(100 - (1 - x.probePathological.feePct / 100) ** 2 * 100).toFixed(0)}%` : "more than 20%"}: its reported reserve is not tradable depth`,
+    );
   if (st?.status === "migrated") cautions.push(`CAUTION: ${poolStateText(st)}`);
   if (st?.status === "crashed") cautions.push(crashedReason(st));
   if (st?.status === "silent" && st.daysSilent >= SILENT_CAUTION_DAYS) {
@@ -273,13 +285,13 @@ export function pickBasePool(pools: PoolRecord[], mint: string): PoolRecord | un
 }
 
 /** Resolve a pool address or token mint to a mapped pool (+ raw token ids). */
-async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" | "token" }> {
+async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" | "token"; market?: PoolMarketFields }> {
   const major = majorQuoteAssetMessage(id);
   if (major) throw new BadInputError(major);
   const client = getClient();
   try {
     const r = await client.getPool(NETWORK, id, { ttlSec: 60 });
-    return { pool: mapPool(r.data, NETWORK, indexIncluded(r.included)), via: "pool" };
+    return { pool: mapPool(r.data, NETWORK, indexIncluded(r.included)), via: "pool", market: poolMarketFields(r.data) };
   } catch (e) {
     if (!(e instanceof CoinGeckoError) || (e.status !== 404 && e.status !== 400)) throw e;
   }
@@ -295,7 +307,8 @@ async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" 
   if (!pools.length) throw new NotFoundError(`No Solana pools found for token ${id}`);
   const pool = pickBasePool(pools, id);
   if (!pool) throw new NotFoundError(`No Solana pool found with token ${id} as its base token; enter a specific pool address instead.`);
-  return { pool, via: "token" };
+  const raw = (tp.data ?? []).find((p) => p.attributes.address === pool.address);
+  return { pool, via: "token", ...(raw ? { market: poolMarketFields(raw) } : {}) };
 }
 
 export interface RiskCardResponse {
@@ -372,6 +385,10 @@ export interface AssembleInput {
   jupiter?: JupiterCost | null;
   /** Why `jupiter` is null (shown on the card). */
   jupiterUnavailableReason?: string;
+  /** Jupiter quotes on the pool itself: measured fee, pathological check, depth anchor. */
+  probe?: PoolProbe | null;
+  /** CoinGecko market fields of the pool (depth check; token price for the pump.fun curve). */
+  market?: PoolMarketFields;
   calibration?: ImpactCalibration;
 }
 
@@ -384,8 +401,24 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   const poolState = livePoolState(x.historyCandles ? { ...rec, candles: x.historyCandles } : rec, now, x.windowDays ?? LIVE_WINDOW_DAYS, x.coverage);
   // Cost: the live Jupiter quote when available (executable), else the model calibrated on Jupiter quotes.
   const cal = x.calibration ?? IMPACT_CALIBRATION;
-  const mc = calibratedCost(sizeUsd, rec.reserveUsd, rec.dex, cal, rec.feeTierPct !== undefined ? { feePct: rec.feeTierPct } : {});
-  const modelCap = calibratedMaxSizeForImpact(rec.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, rec.dex, cal);
+  // Model cost: the fee measured on the pool when the probe has one (else CoinGecko's fee tier, else the DEX default), the
+  // family curve scaled through the probe's quote on the pool, or the exact pump.fun curve with CoinGecko's token price.
+  const probe = x.probe && !x.probe.pathological ? x.probe : null;
+  const targetIsBase = !isBothMajor(rec) && !STABLE_OR_SOL.has(rec.baseToken.address);
+  const tokenPriceUsd = (targetIsBase ? x.market?.basePriceUsd : x.market?.quotePriceUsd) ?? undefined;
+  const feePct = probe?.feePct != null ? probe.feePct : rec.feeTierPct;
+  const mc = calibratedCost(sizeUsd, rec.reserveUsd, rec.dex, cal, {
+    ...(feePct !== undefined ? { feePct } : {}),
+    ...(probe?.anchor ? { anchor: probe.anchor } : {}),
+    ...(tokenPriceUsd ? { tokenPriceUsd } : {}),
+    volume24hUsd: rec.volume24hUsd,
+  });
+  const modelCap =
+    mc.depthModel === "pool-anchored" && probe?.anchor
+      ? maxSizeFromAnchor(probe.anchor.sizeUsd, probe.anchor.impactPct, KELLY_ASSUMPTIONS.maxImpactPct, familyParams(cal, mc.family).p.buy.b)
+      : calibratedMaxSizeForImpact(rec.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, rec.dex, cal, rec.volume24hUsd);
+  // Depth check from CoinGecko fields alone (FDV is the base token's: only used when the token is the base side).
+  const dc = depthCheck({ reserveUsd: rec.reserveUsd, volume24hUsd: rec.volume24hUsd, dex: rec.dex, fdvUsd: targetIsBase ? x.market?.fdvUsd : null, chg24: x.market?.chg24Pct });
   const fee = mc.feePct;
   const j = x.jupiter ?? null;
   const priceImpactPct = j ? j.priceImpactPct : mc.impactPct;
@@ -417,6 +450,8 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     maxSizeUsd: kelly.maxSizeUsd,
     binding: kelly.binding,
     poolState,
+    depthUnverified: dc.suspect && !j && !x.probe ? dc.reasons : undefined,
+    probePathological: x.probe?.pathological ? x.probe : undefined,
   });
   const card: RiskCard = {
     pool: { address: rec.address, name: rec.name, dex: rec.dex, reserveUsd: rec.reserveUsd },
@@ -439,6 +474,9 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
       bandLevel: mc.bandLevel,
       impactCapUsd: modelCap,
       calibration: cal.version,
+      depthModel: mc.depthModel,
+      feeMeasured: mc.feeMeasured && probe?.feePct != null,
+      depthWarnings: dc.reasons,
     },
     jupiter: j
       ? {
@@ -458,6 +496,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
         }
       : null,
     ...(j ? {} : { jupiterUnavailableReason: x.jupiterUnavailableReason ?? "No live Jupiter quote" }),
+    poolProbe: x.probe ? { feePct: x.probe.feePct, pathological: x.probe.pathological, anchor: x.probe.anchor, quotes: x.probe.quotes, latencyMs: x.probe.latencyMs } : null,
     verdict: v.verdict,
     verdictReasons: v.reasons,
     dataVersion: x.dataVersion,
@@ -502,7 +541,7 @@ export async function buildLiveRiskCard(
 ): Promise<RiskCardResponse> {
   const t0 = Date.now();
   const client = getClient();
-  const { pool, via } = await resolvePool(id);
+  const { pool, via, market } = await resolvePool(id);
   // The token being evaluated: the requested mint if given, else the non-SOL/stable side.
   let target = pool.baseToken;
   let side: "base" | "quote" = "base";
@@ -519,7 +558,9 @@ export async function buildLiveRiskCard(
   const tJ = Date.now();
   let jupiterMs: number | null = null;
   const jdiag: { reason?: string } = {};
-  const [ohlcv, security, jupiter] = await Promise.all([
+  // SOL price for sizing the pool probe: CoinGecko's price of the pool's SOL side (no extra request).
+  const solUsd = pool.quoteToken.address === SOL_MINT ? market?.quotePriceUsd : pool.baseToken.address === SOL_MINT ? market?.basePriceUsd : 1;
+  const [ohlcv, security, jupiter, probe] = await Promise.all([
     // Full daily history back to pool creation (paged, capped, older pages cached), so an old crash is seen.
     fetchPoolHistory(`${pool.address}|${side}`, pool.createdAt, now, fetchPage),
     client.getSecurity(NETWORK, target.address).catch(() => undefined),
@@ -530,10 +571,12 @@ export async function buildLiveRiskCard(
           sizeUsd,
           maxImpactPct: KELLY_ASSUMPTIONS.maxImpactPct,
           modelB: familyParams(cal, dexFamilyFromCoinGecko(pool.dex)).p.buy.b,
-          modelCapUsd: calibratedMaxSizeForImpact(pool.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, pool.dex, cal),
+          modelCapUsd: calibratedMaxSizeForImpact(pool.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, pool.dex, cal, pool.volume24hUsd),
           diag: jdiag,
         }).then((r) => ((jupiterMs = Date.now() - tJ), r))
       : Promise.resolve(null),
+    // Quotes on the pool itself (fee, pathological check, depth anchor): 3 Jupiter quotes, null on any failure.
+    jupiterEnabled() && solUsd ? probePool(pool, JUPITER_DEX_LABELS[pool.dex], solUsd).catch(() => null) : Promise.resolve(null),
   ]);
   // Same convention as training: bar open -> bar close (+1 day), still-open bar dropped.
   const history = prepareCandles(ohlcv.candles, now);
@@ -553,6 +596,8 @@ export async function buildLiveRiskCard(
   const out = assembleRiskCard({
     rec,
     jupiter,
+    probe,
+    ...(market ? { market } : {}),
     jupiterUnavailableReason: jupiterEnabled() ? (jdiag.reason ?? "Jupiter request failed or timed out") : "Jupiter quotes are turned off on this server (ACTUARY_DISABLE_JUPITER=1)",
     calibration: cal,
     target: { address: target.address, symbol: target.symbol },

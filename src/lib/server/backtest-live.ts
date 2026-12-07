@@ -2,6 +2,7 @@
 // Shared by /api/backtest (live mode) and scripts/precompute.ts, so the precomputed grid holds exactly what the
 // live API would return for the same parameters.
 import {
+  POINT_IN_TIME_MASK,
   runBacktest,
   sweepBacktest,
   type BacktestOptions,
@@ -196,7 +197,7 @@ export function trimTrades<T extends { returnPct: number }>(t: T[]): { total: nu
 let splitCache: { key: string; split: BacktestSplit } | null = null;
 export async function getSplit(dsVersion: string, u: Universe): Promise<BacktestSplit> {
   if (splitCache?.key === dsVersion) return splitCache.split;
-  const masked = ((await getModelFile().catch(() => null))?.maskedFeatures as string[] | undefined) ?? ["logLiquidityUsd", "volToLiq"];
+  const masked = ((await getModelFile().catch(() => null))?.maskedFeatures as string[] | undefined) ?? [...POINT_IN_TIME_MASK];
   const split = makeSplit(u.pools, u.asOf, masked);
   splitCache = { key: dsVersion, split };
   return split;

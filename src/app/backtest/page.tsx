@@ -237,9 +237,9 @@ export default function BacktestPage() {
           <AlertDescription className="text-xs">
             Each trade uses 10% of current equity; honest mode pays the pool fee and price impact on entry and exit, from a per-DEX cost model calibrated on live Jupiter quotes (exact curve for pump.fun).
             With the survival filter on, the model is trained only on the first 70% of the data timeline and trades start after that
-            split, so results cover a shorter window. It is not fully out of time: the token security flags it uses were read at
-            snapshot time (lookahead; without them the filter&apos;s edge over a random filter mostly disappears), and honest-mode death
-            exits are dated with hindsight (docs/METHODOLOGY.md). A same-window unfiltered baseline is shown for comparison.
+            split, so results cover a shorter window. The filter&apos;s model and honest-mode death exits are point-in-time: no snapshot
+            security or liquidity inputs, and a pool is sold when the death rule fires on the data known then (docs/METHODOLOGY.md).
+            Costs still use a reserve proxy anchored at the end of the data. A same-window unfiltered baseline is shown for comparison.
             Fewer trades also means fewer costs: compare against a random filter of the same size before crediting the model
             (scripts/graveyard-story.ts does).
           </AlertDescription>

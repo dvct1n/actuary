@@ -22,6 +22,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   BACKTEST_VERSION,
+  POINT_IN_TIME_MASK,
   HONEST_VARIANT,
   NAIVE_VARIANT,
   preparePools,
@@ -95,7 +96,7 @@ async function main() {
   const ds = await getDataset();
   const u = await getUniverse();
   const mf = await getModelFile();
-  const masked = (mf.maskedFeatures as string[] | undefined) ?? ["logLiquidityUsd", "volToLiq"];
+  const masked = (mf.maskedFeatures as string[] | undefined) ?? [...POINT_IN_TIME_MASK];
   const split = makeSplit(u.pools, u.asOf, masked);
   const pre = preparePools(u.pools, { endT: u.asOf, deathConfig: DEATH_CFG });
   const fullOpts: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG };
@@ -212,7 +213,7 @@ async function main() {
     dataVersion: ds.dataVersion,
     snapshot: ds.file,
     universePools: u.pools.length,
-    split: { splitT: split.splitT, splitIso: new Date(split.splitT * 1000).toISOString(), trainFrac: TRAIN_FRAC, modelVersion: split.model.modelVersion, maskedFeatures: masked },
+    split: { splitT: split.splitT, splitIso: new Date(split.splitT * 1000).toISOString(), trainFrac: TRAIN_FRAC, modelVersion: split.model.modelVersion, maskedFeatures: split.maskedFeatures },
     testWindow: { startIso: new Date(split.splitT * 1000).toISOString(), endIso: new Date(u.asOf * 1000).toISOString() },
     sizing: "10% of marked-to-market equity per trade, $10,000 start, cash-limited",
     rules: { ...RULES, maxP7d: MAX_P7D, primaryMaxP7d: PRIMARY_MAX_P7D },

@@ -15,8 +15,9 @@
  *  3. Attribution of the honest portfolio's P&L (survivor vs graveyard price P&L, AMM costs, death exits).
  *  4. Consistency checks (same signals in both modes, equity curve = sum of trade P&L).
  *  5. The liquidity proxy: how often the sqrt-price proxy is implausibly small, and the entry-filter leak.
- * Runs with the bt1 settings (sqrt-proxy costs, fixed $ sizing), bt2 (constant-product costs) and the bt3 defaults
- * (calibrated per-DEX costs).
+ * Runs with the bt1 settings (sqrt-proxy costs, fixed $ sizing), bt2 (constant-product costs), bt3 (calibrated per-DEX
+ * costs; bt1-bt3 with hindsight-dated death exits) and the bt4 defaults (death exits when the rule fires point-in-time).
+ * --bt3Only: skip the bt1 and bt2 sections.
  */
 import {
   DAY,
@@ -190,13 +191,19 @@ async function main() {
     startT = Math.floor((tMin + (u.asOf - tMin) * TRAIN_FRAC) / DAY) * DAY;
     console.log(`test window: entries from ${new Date(startT * 1000).toISOString().slice(0, 10)}`);
   }
-  const opts1: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, costLiquidity: "sqrtProxy", costModel: "constant-product", startT };
-  const opts2: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, costModel: "constant-product", startT };
-  const opts3: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, startT };
+  // bt1-bt3 dated death exits with hindsight; bt4 (the default) exits when the rule fires point-in-time.
+  const hs = { deathExitTiming: "hindsight" } as const;
+  const opts1: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, costLiquidity: "sqrtProxy", costModel: "constant-product", startT, ...hs };
+  const opts2: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, costModel: "constant-product", startT, ...hs };
+  const opts3: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, startT, ...hs };
+  const opts4: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, startT };
   console.log(`# Backtest diagnosis — ${u.pools.length} pools, asOf ${new Date(u.asOf * 1000).toISOString()}`);
-  section("bt1 settings (sqrt-proxy costs, constant product, as originally shipped)", base, opts1, u.pools);
-  if (!args.bt3Only) section("bt2 (proxy floored by volume, constant-product costs)", base, opts2, u.pools);
-  section("bt3 defaults (bt2 + costs from the per-DEX model calibrated on Jupiter quotes)", base, opts3, u.pools);
+  if (!args.bt3Only) {
+    section("bt1 settings (sqrt-proxy costs, constant product, as originally shipped)", base, opts1, u.pools);
+    section("bt2 (proxy floored by volume, constant-product costs)", base, opts2, u.pools);
+  }
+  section("bt3 (bt2 + costs from the per-DEX model calibrated on Jupiter quotes; death exits dated with hindsight)", base, opts3, u.pools);
+  section("bt4 defaults (bt3 with point-in-time death exits)", base, opts4, u.pools);
   proxyReport(u.pools, base, u.asOf, startT);
 }
 

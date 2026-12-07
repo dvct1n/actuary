@@ -215,7 +215,7 @@ function HotFeatures({ s }: { s: HomeStats }) {
         </h2>
       </div>
       <div className="mt-10 grid gap-4 lg:grid-cols-3">
-        <article className={cn(card, "lg:-mt-2")} data-reveal data-testid="hot-risk">
+        <article className={card} data-reveal data-testid="hot-risk">
           <div className="flex items-center justify-between">
             <span className={cn("flex size-11 items-center justify-center rounded-xl border", TINT_TILE.indigo)}><ShieldAlert className="size-5" aria-hidden /></span>
             <span className={HOT_TAG}>Hot</span>

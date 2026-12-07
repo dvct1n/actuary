@@ -80,6 +80,32 @@ export interface TokenPoolInput {
   /** Fully diluted value of the pool's BASE token (for the depth check; only used when the token is the base). */
   fdvUsd?: number | null;
   chg24Pct?: number | null;
+  /** Activity fields for the learned-depth model (learned-depth.ts); all optional. */
+  activity?: PoolActivity;
+}
+
+/** CoinGecko activity fields of one pool (token -> pools list), for the learned-depth features. */
+export interface PoolActivity {
+  volume1hUsd?: number | null;
+  volume6hUsd?: number | null;
+  buys24?: number | null;
+  sells24?: number | null;
+  buyers24?: number | null;
+  sellers24?: number | null;
+  /** Pool creation, unix seconds (0 / absent: unknown). */
+  createdAt?: number | null;
+  /** Market cap of the base token (CoinGecko often reports 0 or none). */
+  mcapUsd?: number | null;
+  chg1hPct?: number | null;
+  chg6hPct?: number | null;
+  /** Token prices in USD and in SOL ("native"), base and quote side. */
+  basePriceUsd?: number | null;
+  basePriceNative?: number | null;
+  quotePriceUsd?: number | null;
+  quotePriceNative?: number | null;
+  /** The base / quote token has an id in CoinGecko's main (non-onchain) coin list. */
+  baseListed?: boolean;
+  quoteListed?: boolean;
 }
 
 export interface TokenVenue {

@@ -18,3 +18,5 @@ export * from "./token-impact-calibration";
 export * from "./sizing";
 export * from "./stats";
 export * from "./sizing-table";
+export * from "./learned-depth";
+export * from "./learned-depth-calibration";

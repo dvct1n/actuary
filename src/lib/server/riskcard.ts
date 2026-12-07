@@ -323,7 +323,8 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
   const out: string[] = [];
   if (card.costSource === "jupiter" && j) {
     out.push(
-      `Price impact and the impact cap come from live Jupiter quotes (best route, ${j.inputSymbol} -> token, impact measured against a $1 quote on the same route); ${est}.`,
+      `Price impact and the impact cap come from live Jupiter quotes (best route, ${j.inputSymbol} -> token, ` +
+        `${j.impactMethod === "jupiter-field" ? "impact from Jupiter's own priceImpactPct, which includes fees, because no $1 quote came back" : "impact measured against a $1 quote on the same DEXes"}); ${est}.`,
     );
     if (!j.withinModelBand)
       out.push(
@@ -444,6 +445,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
           outAmount: j.quote.outAmount,
           priceImpactPct: j.priceImpactPct,
           jupiterFieldImpactPct: j.jupiterFieldImpactPct,
+          impactMethod: j.impactMethod,
           slippagePct: j.slippagePct,
           routeLabels: j.routeLabels,
           impactCapUsd: j.impactCapUsd,

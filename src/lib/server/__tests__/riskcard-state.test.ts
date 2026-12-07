@@ -172,6 +172,7 @@ describe("assembleRiskCard", async () => {
     quote: { inputMint: SOL, outputMint: TOK, inAmount: "125000000", outAmount: "999", priceImpactPct: "0.001", slippageBps: 50 },
     priceImpactPct: 0.01,
     jupiterFieldImpactPct: 0.1,
+    impactMethod: "vs-1usd-quote",
     slippagePct: 0.3,
     routeLabels: ["Raydium"],
     impactCapUsd: 12_345,

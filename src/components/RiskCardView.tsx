@@ -29,7 +29,7 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
         <div>
           <span className="text-muted-foreground">Jupiter impact: </span>
           <span className="num text-foreground">{j ? `${j.priceImpactPct.toFixed(3)}%` : "unavailable"}</span>
-          {j && <span className="text-muted-foreground"> ({j.routeLabels.join(" > ") || "route n/a"})</span>}
+          {j && <span className="text-muted-foreground"> ({j.routeLabels.join(" > ") || "route n/a"}{j.impactMethod === "jupiter-field" ? "; Jupiter's field, incl. fees" : ""})</span>}
         </div>
         <div>
           <span className="text-muted-foreground">Model: </span>

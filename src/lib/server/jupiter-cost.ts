@@ -34,8 +34,10 @@ export interface JupiterCost {
   quote: JupQuoteRaw;
   /** 1 - rate(size) / rate($1) on Jupiter's route, %. Fees cancel; this is the price impact of the size. */
   priceImpactPct: number;
-  /** Jupiter's own priceImpactPct field, % (for reference). */
+  /** Jupiter's own priceImpactPct field, % (for reference; it includes fees, see docs/METHODOLOGY.md). */
   jupiterFieldImpactPct: number;
+  /** How priceImpactPct was measured: against a $1 quote on the same DEXes, or Jupiter's field when no $1 quote came back. */
+  impactMethod: "vs-1usd-quote" | "jupiter-field";
   /** 1 - output value at Jupiter's Price API mid / input value, % (fee + impact + route). null without a token price. */
   slippagePct: number | null;
   routeLabels: string[];
@@ -64,7 +66,12 @@ export interface JupiterCostInput {
 }
 
 async function getJson(f: Fetch, url: string, timeoutMs: number): Promise<unknown> {
-  const r = await f(url, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" } as RequestInit);
+  let r = await f(url, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" } as RequestInit);
+  if (r.status === 429) {
+    // One short retry on a rate limit (the public lite-api throttles bursts).
+    await new Promise((res) => setTimeout(res, 300));
+    r = await f(url, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" } as RequestInit);
+  }
   if (!r.ok) throw new Error(`Jupiter HTTP ${r.status}`);
   return r.json();
 }
@@ -191,26 +198,32 @@ export async function fetchJupiterCost(x: JupiterCostInput): Promise<JupiterCost
     };
     const usdIn = (q: JupQuoteRaw) => (Number(q.inAmount) / 10 ** decimals) * inputUsd;
     const rate = (q: JupQuoteRaw) => Number(q.outAmount) / usdIn(q); // token units per USD
-    const [tiny0, main] = await Promise.all([quoteAt(TINY_USD), quoteAt(x.sizeUsd)]);
+    const [tinyR, mainR] = await Promise.allSettled([quoteAt(TINY_USD), quoteAt(x.sizeUsd)]);
+    if (mainR.status === "rejected") return null;
+    const main = mainR.value;
+    // Without a $1 quote (no route for $1, error) Jupiter's own priceImpactPct field stands in (it includes fees).
+    const tiny0 = tinyR.status === "fulfilled" ? tinyR.value : null;
     // The $1 reference must sit on the same venues as the trade: else a tiny-capacity venue that beats the mid for $1
     // (e.g. a prop AMM) would read as impact. Re-quote $1 restricted to the trade's DEXes when the routes differ.
     const keys = (q: JupQuoteRaw) => (q.routePlan ?? []).map((r) => r.swapInfo?.ammKey ?? "").sort().join(",");
     const labels = [...new Set((main.routePlan ?? []).map((r) => r.swapInfo?.label).filter((l): l is string => !!l))];
     let tiny = tiny0;
-    if (keys(tiny0) !== keys(main) && labels.length) {
+    if ((!tiny0 || keys(tiny0) !== keys(main)) && labels.length) {
       try {
         tiny = await quoteAt(TINY_USD, { dexes: labels.join(","), direct: (main.routePlan ?? []).length === 1 });
       } catch {
         tiny = tiny0;
       }
     }
-    const tinyRate = rate(tiny);
-    const impactOf = (q: JupQuoteRaw) => Math.max(0, (1 - rate(q) / tinyRate) * 100);
+    const fieldPct = Number(main.priceImpactPct) * 100;
+    const tinyRate = tiny ? rate(tiny) : NaN;
+    const impactOf = (q: JupQuoteRaw) => (tiny ? Math.max(0, (1 - rate(q) / tinyRate) * 100) : Math.max(0, Number(q.priceImpactPct) * 100));
     const priceImpactPct = impactOf(main);
+    if (!Number.isFinite(priceImpactPct) || !Number.isFinite(fieldPct)) return null;
     // All-in vs Jupiter's Price API mid: needs the token's USD price and decimals (from the tiny quote and the price).
     const tokUsd = px[x.tokenMint];
     let slippagePct: number | null = null;
-    if (tokUsd) {
+    if (tokUsd && tiny) {
       // token decimals are unknown here; infer the units-per-token scale from the $1 quote and the mid price
       const unitsPerToken = 10 ** Math.round(Math.log10((tinyRate * tokUsd) as number));
       const outUsd = (Number(main.outAmount) / unitsPerToken) * tokUsd;
@@ -239,7 +252,8 @@ export async function fetchJupiterCost(x: JupiterCostInput): Promise<JupiterCost
       sizeUsd: x.sizeUsd,
       quote: main,
       priceImpactPct,
-      jupiterFieldImpactPct: Number(main.priceImpactPct) * 100,
+      jupiterFieldImpactPct: fieldPct,
+      impactMethod: tiny ? "vs-1usd-quote" : "jupiter-field",
       slippagePct,
       routeLabels: labels,
       impactCapUsd: search ? search.sizeUsd : null,

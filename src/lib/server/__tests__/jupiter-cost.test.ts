@@ -43,7 +43,7 @@ describe("fetchJupiterCost", () => {
   const solUsd = 200;
   const tokUsd = 0.01; // 6 decimals
   const depthUsd = 1_000_000;
-  function fakeFetch(opts: { failQuotes?: boolean; propVenue?: boolean } = {}) {
+  function fakeFetch(opts: { failQuotes?: boolean; propVenue?: boolean; failTiny?: boolean } = {}) {
     const urls: string[] = [];
     const f = (async (input: string | URL) => {
       const url = String(input);
@@ -52,6 +52,7 @@ describe("fetchJupiterCost", () => {
       if (opts.failQuotes) return new Response("no route", { status: 400 });
       const u = new URL(url);
       const lamports = Number(u.searchParams.get("amount"));
+      if (opts.failTiny && lamports < 1e8) return new Response("no route", { status: 400 });
       const usd = (lamports / 1e9) * solUsd;
       // A prop venue that beats the mid by 0.5% but only fills up to $2 (only without a dexes= filter).
       const prop = opts.propVenue && usd <= 2 && !u.searchParams.has("dexes");
@@ -84,6 +85,13 @@ describe("fetchJupiterCost", () => {
     const r = await fetchJupiterCost({ tokenMint: TOK, sizeUsd: 100, maxImpactPct: 2, modelB: 1, modelCapUsd: 20_000, fetchImpl: f });
     expect(r!.priceImpactPct).toBeCloseTo(cpImpact(depthUsd, 100), 3);
     expect(urls.some((u) => u.includes("dexes=Raydium") && u.includes("onlyDirectRoutes=true"))).toBe(true);
+  });
+  it("falls back to Jupiter's own impact field when no $1 quote comes back", async () => {
+    const { f } = fakeFetch({ failTiny: true });
+    const r = await fetchJupiterCost({ tokenMint: TOK, sizeUsd: 10_000, maxImpactPct: 2, modelB: 1, modelCapUsd: 20_000, fetchImpl: f });
+    expect(r!.impactMethod).toBe("jupiter-field");
+    expect(r!.priceImpactPct).toBeCloseTo(0.1, 10);
+    expect(r!.slippagePct).toBeNull();
   });
   it("returns null when Jupiter has no route (the card falls back to the model)", async () => {
     const { f } = fakeFetch({ failQuotes: true });

@@ -116,8 +116,10 @@ export interface JupiterCostSummary {
   inAmount: string;
   outAmount: string;
   priceImpactPct: number;
-  /** Jupiter's own priceImpactPct field, %. */
+  /** Jupiter's own priceImpactPct field, % (includes fees). */
   jupiterFieldImpactPct: number;
+  /** priceImpactPct measured against a $1 quote on the same DEXes, or Jupiter's field when no $1 quote came back. */
+  impactMethod: "vs-1usd-quote" | "jupiter-field";
   slippagePct: number | null;
   routeLabels: string[];
   impactCapUsd: number | null;

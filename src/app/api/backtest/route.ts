@@ -3,6 +3,7 @@ import { BACKTEST_GRID } from "@/lib/backtest-grid";
 import { MAX_SWEEP, SweepTooLargeError, ignoredTopLevel, liveSingle, liveSweep, parseBacktestBody } from "@/lib/server/backtest-live";
 import { errorResponse, hasRawSnapshot } from "@/lib/server/dataset";
 import { precomputedDescription, precomputedSingle, precomputedSweep } from "@/lib/server/precomputed";
+import { getBacktestStats } from "@/lib/server/backtest-stats";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -14,8 +15,10 @@ export const maxDuration = 60;
  */
 export async function GET() {
   try {
-    if (await hasRawSnapshot()) return NextResponse.json({ mode: "live", grid: BACKTEST_GRID, maxSweep: MAX_SWEEP });
-    return NextResponse.json(await precomputedDescription());
+    // stats: bootstrap intervals and multiple-testing results from data/models/stats-latest.json (scripts/stats.ts), or null.
+    const stats = await getBacktestStats();
+    if (await hasRawSnapshot()) return NextResponse.json({ mode: "live", grid: BACKTEST_GRID, maxSweep: MAX_SWEEP, stats });
+    return NextResponse.json({ ...(await precomputedDescription()), stats });
   } catch (e) {
     const { status, body } = errorResponse(e);
     return NextResponse.json(body, { status });

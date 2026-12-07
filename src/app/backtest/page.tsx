@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { FlaskConical, Grid3x3, Info, Play, Skull, TriangleAlert } from "lucide-react";
 import type { BacktestResult, BacktestSummary } from "@/lib/types";
+import type { BacktestStatsView } from "@/lib/server/backtest-stats";
 import { Panel } from "@/components/Attribution";
 import { EquityChart } from "@/components/Charts";
 import ReceiptButton from "@/components/ReceiptButton";
@@ -39,7 +40,7 @@ interface RunResp {
 interface Snapped { adjusted: string[] }
 interface SweepResp { results: BacktestResult[]; dataVersion: string; modelVersion: string | null; mode?: Mode; snapped?: Snapped }
 type Mode = "live" | "precomputed";
-interface ModeInfo { mode: Mode; note?: string }
+interface ModeInfo { mode: Mode; note?: string; stats?: BacktestStatsView | null }
 
 const fmtUsd = (n: number) => `$${n >= 1000 ? `${n / 1000}k` : n}`;
 
@@ -52,6 +53,48 @@ async function post<T>(body: unknown): Promise<T> {
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const summary = ({ equity: _e, ...rest }: BacktestSummary) => { void _e; return rest; };
 const p1 = (x: number) => `${x.toFixed(1)}%`;
+const ci = (c: [number, number]) => `[${c[0] >= 0 ? "+" : ""}${c[0].toFixed(1)}, ${c[1] >= 0 ? "+" : ""}${c[1].toFixed(1)}]`;
+const pv = (x: number) => (x < 0.001 ? "< 0.001" : x.toFixed(3));
+
+/** Bootstrap intervals and multiple-testing results (scripts/stats.ts): small and plain. */
+function SignificancePanel({ s }: { s: BacktestStatsView }) {
+  const r = s.representative;
+  const m = String(s.sweep.primaryMaxP7d);
+  const f = s.sweep.filter[m];
+  const fr = r.filterVsPlacebo[m];
+  const g = s.sweep.gap;
+  return (
+    <Panel
+      title="How sure are we?"
+      attribution={false}
+      description={`Out-of-time window from ${s.splitIso}. 95% block-bootstrap intervals (pools resampled with all their trades; "by day" = entry days resampled) and corrections for testing ${s.sweep.settings} settings.`}
+    >
+      <ul className="space-y-1.5 text-xs text-muted-foreground" data-testid="backtest-significance">
+        <li>
+          Representative setting (day {r.params.entryAgeDays}, &ge; {fmtUsd(r.params.minVolume24hUsd)} volume, hold {r.params.holdDays} days): naive{" "}
+          <span className="num text-foreground">{p1(r.naive.point)}</span> {ci(r.naive.ciPool)}, honest <span className="num text-foreground">{p1(r.honest.point)}</span>{" "}
+          {ci(r.honest.ciPool)}; honest minus naive {ci(r.gapCiPool)} pp.
+        </li>
+        <li>
+          Honest below naive: in all {g.positive} settings; Reality Check p {pv(g.rcPool)} (by day {pv(g.rcDay)}); significant one by one after Romano-Wolf in{" "}
+          <span className="num text-foreground">{g.rwPool}</span> of {s.sweep.settings} ({g.rwDay} by day), many settings have few naive trades.
+        </li>
+        <li>
+          Survival filter (maxP7d {m}) vs a random filter with the same keep rate: ahead in {f.positive} of {s.sweep.settings} settings, Reality Check p{" "}
+          <span className="num text-foreground">{pv(f.rcPool)}</span> (by day {pv(f.rcDay)}); significant one by one after Romano-Wolf in{" "}
+          <span className="num text-foreground">{f.rwPool}</span> ({f.rwDay} by day). At the representative setting the difference is {ci(fr.ciPool)} pp (p {pv(fr.pPool)}): not significant.
+        </li>
+        {Object.entries(s.sweep.filter)
+          .filter(([k]) => k !== m)
+          .map(([k, v]) => (
+            <li key={k}>
+              maxP7d {k}: Reality Check p {pv(v.rcPool)} (by day {pv(v.rcDay)}), {v.rwPool} settings after Romano-Wolf ({v.rwDay} by day).
+            </li>
+          ))}
+      </ul>
+    </Panel>
+  );
+}
 
 function LedgerCard({ title, subtitle, s, accent }: { title: string; subtitle: string; s: BacktestSummary; accent: "naive" | "honest" }) {
   const rows: [string, string][] = [
@@ -415,6 +458,8 @@ export default function BacktestPage() {
           <div className="mt-3 flex justify-end"><ReceiptButton build={sweepReceipt} label="Write sweep receipt" /></div>
         </Panel>
       )}
+
+      {mode?.stats && <SignificancePanel s={mode.stats} />}
     </div>
   );
 }

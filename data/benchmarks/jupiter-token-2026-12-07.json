@@ -1,0 +1,4256 @@
+{
+  "generatedAt": "2026-12-07T18:10:16.171Z",
+  "date": "2026-12-07",
+  "source": "Jupiter lite-api /swap/v1/quote best route (quotes only) vs CoinGecko onchain token -> pools lists",
+  "method": {
+    "split": "by token mint hash: ~50% train (depth multiplier), ~20% calibration (split-conformal band), ~30% test (held out)",
+    "measured": "impact vs the $1 best-route quote: buy SOL -> token, sell token -> SOL",
+    "singlePool": "calibratedCost on the deepest venue (family curve with turnover term; no Jupiter probe)",
+    "tokenWide": "optimalSplit over all venues (calibrated per-family curves, per-venue fee, hop cost), reserves x depth multiplier k",
+    "sizesUsd": [
+      100,
+      1000,
+      10000,
+      100000
+    ]
+  },
+  "counts": {
+    "candidateTokens": 241,
+    "candidateMultiVenue": 121,
+    "quotedTokens": 130,
+    "tokensWithObs": 124,
+    "multiVenueTokens": 79,
+    "singleVenueTokens": 45,
+    "observations": 855,
+    "bySplit": {
+      "train": 445,
+      "cal": 165,
+      "test": 245
+    },
+    "tokensBySplit": {
+      "train": 64,
+      "cal": 26,
+      "test": 34
+    },
+    "venuesPerMultiToken": {
+      "median": 4,
+      "max": 13
+    }
+  },
+  "majorHop": [
+    {
+      "sizeUsd": 1,
+      "costPct": -0.03660311912736525
+    },
+    {
+      "sizeUsd": 1000,
+      "costPct": -0.02173430168344037
+    }
+  ],
+  "depthMultiplierFit": {
+    "k": 1,
+    "grid": [
+      {
+        "k": 1,
+        "medAbsLog": 0.41683229722904086
+      },
+      {
+        "k": 1.6475,
+        "medAbsLog": 0.5699233466201709
+      },
+      {
+        "k": 2.7144,
+        "medAbsLog": 0.9274320260714274
+      },
+      {
+        "k": 4.4721,
+        "medAbsLog": 1.3174764911323151
+      },
+      {
+        "k": 7.3681,
+        "medAbsLog": 1.6769080356237178
+      },
+      {
+        "k": 12.1392,
+        "medAbsLog": 2.0005871557042822
+      },
+      {
+        "k": 20,
+        "medAbsLog": 2.295019399821895
+      }
+    ]
+  },
+  "venueRuleFit": {
+    "chosen": {
+      "otherQuote": "base-only",
+      "minShareOfDeepest": 0.05,
+      "impactMeasure": "depth-only",
+      "secondaryWeight": 0.05
+    },
+    "train": [
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 1,
+        "k": 1,
+        "medAbsLogRatio": 0.7621857860677586
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.5,
+        "k": 1,
+        "medAbsLogRatio": 0.6554460661331297
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.2,
+        "k": 1.105,
+        "medAbsLogRatio": 0.5776239590143536
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.1,
+        "k": 1,
+        "medAbsLogRatio": 0.5655154655585066
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.05,
+        "k": 1.491,
+        "medAbsLogRatio": 0.5790341523308695
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0,
+        "k": 1,
+        "medAbsLogRatio": 0.49497268928966365
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 1,
+        "k": 1,
+        "medAbsLogRatio": 0.7560458734880494
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.5,
+        "k": 1,
+        "medAbsLogRatio": 0.6632354160168702
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.2,
+        "k": 1.105,
+        "medAbsLogRatio": 0.5657727209303494
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.1,
+        "k": 1,
+        "medAbsLogRatio": 0.5115670434264882
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.05,
+        "k": 1,
+        "medAbsLogRatio": 0.4872760605486493
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0,
+        "k": 1,
+        "medAbsLogRatio": 0.49497268928966365
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 1,
+        "k": 1,
+        "medAbsLogRatio": 0.7002180581240938
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.5,
+        "k": 1,
+        "medAbsLogRatio": 0.6364954103876039
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.2,
+        "k": 1.105,
+        "medAbsLogRatio": 0.5300612933698516
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.1,
+        "k": 1,
+        "medAbsLogRatio": 0.535752125318468
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.05,
+        "k": 1,
+        "medAbsLogRatio": 0.5410160482578017
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0,
+        "k": 1,
+        "medAbsLogRatio": 0.49497268928966365
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 1,
+        "k": 1,
+        "medAbsLogRatio": 0.7050319193024912
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.5,
+        "k": 1,
+        "medAbsLogRatio": 0.6507377753037771
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.2,
+        "k": 1.105,
+        "medAbsLogRatio": 0.5418674558296086
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.1,
+        "k": 1,
+        "medAbsLogRatio": 0.499828252392128
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.05,
+        "k": 1,
+        "medAbsLogRatio": 0.487652473191445
+      },
+      {
+        "otherQuote": "none",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0,
+        "k": 1,
+        "medAbsLogRatio": 0.49497268928966365
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 1,
+        "k": 1,
+        "medAbsLogRatio": 0.808497802964278
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.5,
+        "k": 1,
+        "medAbsLogRatio": 0.652959003491369
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.2,
+        "k": 1.105,
+        "medAbsLogRatio": 0.5571321596568847
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.1,
+        "k": 1,
+        "medAbsLogRatio": 0.49488773278392933
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.05,
+        "k": 1.105,
+        "medAbsLogRatio": 0.500336610367437
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0,
+        "k": 1.2211,
+        "medAbsLogRatio": 0.4427433740533892
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 1,
+        "k": 1,
+        "medAbsLogRatio": 0.8424191612485319
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.5,
+        "k": 1,
+        "medAbsLogRatio": 0.6750749983255909
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.2,
+        "k": 1,
+        "medAbsLogRatio": 0.5527844498406214
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.1,
+        "k": 1,
+        "medAbsLogRatio": 0.4369779400378097
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.05,
+        "k": 1,
+        "medAbsLogRatio": 0.42559402177168504
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0,
+        "k": 1.2211,
+        "medAbsLogRatio": 0.44274337405338804
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 1,
+        "k": 1,
+        "medAbsLogRatio": 0.7672202505588858
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.5,
+        "k": 1,
+        "medAbsLogRatio": 0.632462610799799
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.2,
+        "k": 1,
+        "medAbsLogRatio": 0.5256146186179261
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.1,
+        "k": 1,
+        "medAbsLogRatio": 0.4662006704270591
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0.05,
+        "k": 1,
+        "medAbsLogRatio": 0.4647534654247169
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "vs-ref",
+        "secondaryWeight": 0,
+        "k": 1.2211,
+        "medAbsLogRatio": 0.4427433740533892
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 1,
+        "k": 1,
+        "medAbsLogRatio": 0.8179689190584385
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.5,
+        "k": 1,
+        "medAbsLogRatio": 0.6645006181447074
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.2,
+        "k": 1.105,
+        "medAbsLogRatio": 0.5406019815356817
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.1,
+        "k": 1,
+        "medAbsLogRatio": 0.4328768449523971
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0.05,
+        "k": 1,
+        "medAbsLogRatio": 0.41683229722904086
+      },
+      {
+        "otherQuote": "base-only",
+        "minShareOfDeepest": 0.05,
+        "impactMeasure": "depth-only",
+        "secondaryWeight": 0,
+        "k": 1.2211,
+        "medAbsLogRatio": 0.44274337405338804
+      }
+    ]
+  },
+  "calibration": {
+    "version": "jupiter-token-2026-12-07",
+    "fittedOn": "2026-12-07",
+    "depthMultiplier": 1,
+    "majorHopPct": 0.01,
+    "otherHopPct": 0.25,
+    "minReserveUsd": 1000,
+    "otherQuote": "base-only",
+    "minShareOfDeepest": 0.05,
+    "impactMeasure": "depth-only",
+    "secondaryWeight": 0.05,
+    "epsPct": 0.02,
+    "bandLevel": 0.9,
+    "band": {
+      "impact": [
+        -2.9812,
+        2.5644
+      ],
+      "n": 165,
+      "byGroup": {
+        "single": {
+          "impact": [
+            -2.9401,
+            4.4563
+          ],
+          "n": 53
+        },
+        "multi": {
+          "impact": [
+            -3.2004,
+            2.2721
+          ],
+          "n": 112
+        }
+      }
+    },
+    "trainTokens": 64,
+    "calTokens": 26
+  },
+  "calibrationSplitCoverage": 0.9272727272727272,
+  "heldOut": [
+    {
+      "group": "all",
+      "n": 245,
+      "tokens": 34,
+      "medianJupiterPct": 0.18623733654639096,
+      "singlePool": {
+        "n": 245,
+        "medAbsErrPp": 0.04104707539898996,
+        "biasPp": 0.0001984461238874191,
+        "medAbsLogRatio": 0.3299315420663196,
+        "medLogRatio": -0.0016427038725865817,
+        "within2x": 0.6326530612244898,
+        "bandCoverage": 0.9428571428571428
+      },
+      "tokenWideNaive": {
+        "n": 245,
+        "medAbsErrPp": 0.06888039044327154,
+        "biasPp": -0.008499754516588798,
+        "medAbsLogRatio": 0.4851009633627412,
+        "medLogRatio": 0.04809068739326339,
+        "within2x": 0.6
+      },
+      "tokenWide": {
+        "n": 245,
+        "medAbsErrPp": 0.04757150970849944,
+        "biasPp": -0.0030585227085988542,
+        "medAbsLogRatio": 0.3177823683960849,
+        "medLogRatio": 0.004528645801710862,
+        "within2x": 0.6326530612244898,
+        "bandCoverage": 0.9387755102040817
+      }
+    },
+    {
+      "group": "multi-venue",
+      "n": 176,
+      "tokens": 23,
+      "medianJupiterPct": 0.17021039048761843,
+      "singlePool": {
+        "n": 176,
+        "medAbsErrPp": 0.06308006201466848,
+        "biasPp": 0.00031964484946896035,
+        "medAbsLogRatio": 0.5167184239275304,
+        "medLogRatio": -0.003076559575055038,
+        "within2x": 0.5625,
+        "bandCoverage": 0.9261363636363636
+      },
+      "tokenWideNaive": {
+        "n": 176,
+        "medAbsErrPp": 0.161005528191277,
+        "biasPp": -0.023992551630386272,
+        "medAbsLogRatio": 0.6430670067197393,
+        "medLogRatio": 0.23587927514819546,
+        "within2x": 0.5170454545454546
+      },
+      "tokenWide": {
+        "n": 176,
+        "medAbsErrPp": 0.09334981646693641,
+        "biasPp": -0.008013324710726133,
+        "medAbsLogRatio": 0.5125477370677367,
+        "medLogRatio": 0.03115137829046344,
+        "within2x": 0.5625,
+        "bandCoverage": 0.9204545454545454
+      }
+    },
+    {
+      "group": "single-venue (control)",
+      "n": 69,
+      "tokens": 11,
+      "medianJupiterPct": 0.3196254517243591,
+      "singlePool": {
+        "n": 69,
+        "medAbsErrPp": 0.012834958893635395,
+        "biasPp": 0.00009911188378185394,
+        "medAbsLogRatio": 0.007333720629600915,
+        "medLogRatio": -0.0008152993562224875,
+        "within2x": 0.8115942028985508,
+        "bandCoverage": 0.9855072463768116
+      },
+      "tokenWideNaive": {
+        "n": 69,
+        "medAbsErrPp": 0.012834958893637172,
+        "biasPp": 0.00009911188377786928,
+        "medAbsLogRatio": 0.007333720629601803,
+        "medLogRatio": -0.0008152993562122735,
+        "within2x": 0.8115942028985508
+      },
+      "tokenWide": {
+        "n": 69,
+        "medAbsErrPp": 0.012834958893637172,
+        "biasPp": 0.00009911188377786928,
+        "medAbsLogRatio": 0.007333720629601803,
+        "medLogRatio": -0.0008152993562122735,
+        "within2x": 0.8115942028985508,
+        "bandCoverage": 0.9855072463768116
+      }
+    },
+    {
+      "group": "buy",
+      "n": 127,
+      "tokens": 34,
+      "medianJupiterPct": 0.16346986770753302,
+      "singlePool": {
+        "n": 127,
+        "medAbsErrPp": 0.044384383480910373,
+        "biasPp": 0.00028082389528016893,
+        "medAbsLogRatio": 0.27926595424868994,
+        "medLogRatio": -0.0017645824302197077,
+        "within2x": 0.6377952755905512,
+        "bandCoverage": 0.952755905511811
+      },
+      "tokenWideNaive": {
+        "n": 127,
+        "medAbsErrPp": 0.057352192378423705,
+        "biasPp": -0.0032431226103639688,
+        "medAbsLogRatio": 0.4609170138453673,
+        "medLogRatio": 0.004511761949056781,
+        "within2x": 0.6456692913385826
+      },
+      "tokenWide": {
+        "n": 127,
+        "medAbsErrPp": 0.047045446281529735,
+        "biasPp": -0.0007261786248879964,
+        "medAbsLogRatio": 0.28195635720950785,
+        "medLogRatio": 0.002875574442504192,
+        "within2x": 0.6220472440944882,
+        "bandCoverage": 0.952755905511811
+      }
+    },
+    {
+      "group": "sell",
+      "n": 118,
+      "tokens": 31,
+      "medianJupiterPct": 0.21478772185574702,
+      "singlePool": {
+        "n": 118,
+        "medAbsErrPp": 0.03393070416755284,
+        "biasPp": 0.0001629698698075841,
+        "medAbsLogRatio": 0.37019550604088414,
+        "medLogRatio": -0.0013041174692808855,
+        "within2x": 0.6271186440677966,
+        "bandCoverage": 0.9322033898305084
+      },
+      "tokenWideNaive": {
+        "n": 118,
+        "medAbsErrPp": 0.0928510661301285,
+        "biasPp": -0.0184492924845292,
+        "medAbsLogRatio": 0.6091853796921509,
+        "medLogRatio": 0.14268987202750338,
+        "within2x": 0.5508474576271186
+      },
+      "tokenWide": {
+        "n": 118,
+        "medAbsErrPp": 0.04837536614891502,
+        "biasPp": -0.004352853160460857,
+        "medAbsLogRatio": 0.3473727280130403,
+        "medLogRatio": 0.020729317066152553,
+        "within2x": 0.6440677966101694,
+        "bandCoverage": 0.923728813559322
+      }
+    },
+    {
+      "group": ">= $10k",
+      "n": 115,
+      "tokens": 33,
+      "medianJupiterPct": 1.6306423618390742,
+      "singlePool": {
+        "n": 115,
+        "medAbsErrPp": 0.21833200493256477,
+        "biasPp": 0.03360016718263184,
+        "medAbsLogRatio": 0.5464073516366463,
+        "medLogRatio": -0.0052822085910114724,
+        "within2x": 0.5739130434782609,
+        "bandCoverage": 0.9304347826086956
+      },
+      "tokenWideNaive": {
+        "n": 115,
+        "medAbsErrPp": 0.37427288986522367,
+        "biasPp": -0.008815558727470751,
+        "medAbsLogRatio": 0.6168001056561292,
+        "medLogRatio": 0.004511761949056781,
+        "within2x": 0.5304347826086957
+      },
+      "tokenWide": {
+        "n": 115,
+        "medAbsErrPp": 0.32049936197301454,
+        "biasPp": 0.012834958893637172,
+        "medAbsLogRatio": 0.5165831498513933,
+        "medLogRatio": -0.002314809739885737,
+        "within2x": 0.5652173913043478,
+        "bandCoverage": 0.9217391304347826
+      }
+    },
+    {
+      "group": "multi-venue >= $10k",
+      "n": 84,
+      "tokens": 23,
+      "medianJupiterPct": 1.1918996371997614,
+      "singlePool": {
+        "n": 84,
+        "medAbsErrPp": 0.5076682261316249,
+        "biasPp": 0.044844718112792226,
+        "medAbsLogRatio": 0.7564954524406806,
+        "medLogRatio": -0.18674638074724725,
+        "within2x": 0.4880952380952381,
+        "bandCoverage": 0.9166666666666666
+      },
+      "tokenWideNaive": {
+        "n": 84,
+        "medAbsErrPp": 0.7533150399479827,
+        "biasPp": -0.39457787104414943,
+        "medAbsLogRatio": 0.9312030758385423,
+        "medLogRatio": 0.22117678477473074,
+        "within2x": 0.42857142857142855
+      },
+      "tokenWide": {
+        "n": 84,
+        "medAbsErrPp": 0.5844038966423826,
+        "biasPp": 0.03263339815907651,
+        "medAbsLogRatio": 0.7162195606170285,
+        "medLogRatio": -0.12528508669355065,
+        "within2x": 0.47619047619047616,
+        "bandCoverage": 0.9047619047619048
+      }
+    },
+    {
+      "group": "$100",
+      "n": 65,
+      "tokens": 34,
+      "medianJupiterPct": 0.025004886508206425,
+      "singlePool": {
+        "n": 65,
+        "medAbsErrPp": 0.005949187610163331,
+        "biasPp": 0.00009911188378185394,
+        "medAbsLogRatio": 0.124129652906254,
+        "medLogRatio": -0.003164630545982483,
+        "within2x": 0.7076923076923077,
+        "bandCoverage": 0.9692307692307692
+      },
+      "tokenWideNaive": {
+        "n": 65,
+        "medAbsErrPp": 0.013169973991455919,
+        "biasPp": -0.003943657671456879,
+        "medAbsLogRatio": 0.2327622952334787,
+        "medLogRatio": 0.09856124651941744,
+        "within2x": 0.676923076923077
+      },
+      "tokenWide": {
+        "n": 65,
+        "medAbsErrPp": 0.008499754516588798,
+        "biasPp": -0.0007261786248879964,
+        "medAbsLogRatio": 0.09205858781785059,
+        "medLogRatio": 0.02168603827005655,
+        "within2x": 0.7230769230769231,
+        "bandCoverage": 0.9692307692307692
+      }
+    },
+    {
+      "group": "$1,000",
+      "n": 65,
+      "tokens": 34,
+      "medianJupiterPct": 0.12052761030900694,
+      "singlePool": {
+        "n": 65,
+        "medAbsErrPp": 0.022592711264164844,
+        "biasPp": -0.0004158672943205266,
+        "medAbsLogRatio": 0.27868543816801106,
+        "medLogRatio": 0.0028755744425721375,
+        "within2x": 0.6615384615384615,
+        "bandCoverage": 0.9384615384615385
+      },
+      "tokenWideNaive": {
+        "n": 65,
+        "medAbsErrPp": 0.033996890060727925,
+        "biasPp": -0.02072892336826282,
+        "medAbsLogRatio": 0.47927081092285384,
+        "medLogRatio": 0.199700097242141,
+        "within2x": 0.6461538461538462
+      },
+      "tokenWide": {
+        "n": 65,
+        "medAbsErrPp": 0.026753166032211784,
+        "biasPp": -0.015294876600779883,
+        "medAbsLogRatio": 0.24901275362689823,
+        "medLogRatio": 0.09490417314302979,
+        "within2x": 0.6615384615384615,
+        "bandCoverage": 0.9384615384615385
+      }
+    },
+    {
+      "group": "$10,000",
+      "n": 62,
+      "tokens": 33,
+      "medianJupiterPct": 0.7037404373435363,
+      "singlePool": {
+        "n": 62,
+        "medAbsErrPp": 0.06430638710647427,
+        "biasPp": 0.01097317154565669,
+        "medAbsLogRatio": 0.3885788158861968,
+        "medLogRatio": -0.003264368786122407,
+        "within2x": 0.6451612903225806,
+        "bandCoverage": 0.9354838709677419
+      },
+      "tokenWideNaive": {
+        "n": 62,
+        "medAbsErrPp": 0.23288621520252684,
+        "biasPp": -0.02578326475191628,
+        "medAbsLogRatio": 0.5429855669215606,
+        "medLogRatio": 0.038675158471034976,
+        "within2x": 0.5483870967741935
+      },
+      "tokenWide": {
+        "n": 62,
+        "medAbsErrPp": 0.06499603829747125,
+        "biasPp": 0.0021720665952074114,
+        "medAbsLogRatio": 0.3497186032130062,
+        "medLogRatio": -0.0007829844227341676,
+        "within2x": 0.6290322580645161,
+        "bandCoverage": 0.9193548387096774
+      }
+    },
+    {
+      "group": "$100,000",
+      "n": 53,
+      "tokens": 28,
+      "medianJupiterPct": 5.443659686196889,
+      "singlePool": {
+        "n": 53,
+        "medAbsErrPp": 0.6243006418499213,
+        "biasPp": 0.18224378749956927,
+        "medAbsLogRatio": 0.8055086058879413,
+        "medLogRatio": -0.00986892870891154,
+        "within2x": 0.49056603773584906,
+        "bandCoverage": 0.9245283018867925
+      },
+      "tokenWideNaive": {
+        "n": 53,
+        "medAbsErrPp": 0.8108829362511782,
+        "biasPp": -0.003186918133025074,
+        "medAbsLogRatio": 0.6289194634517083,
+        "medLogRatio": 0.00013336550254905433,
+        "within2x": 0.5094339622641509
+      },
+      "tokenWide": {
+        "n": 53,
+        "medAbsErrPp": 0.6140512397747933,
+        "biasPp": 0.1006702019403356,
+        "medAbsLogRatio": 0.7175958981593715,
+        "medLogRatio": -0.006618860985773356,
+        "within2x": 0.49056603773584906,
+        "bandCoverage": 0.9245283018867925
+      }
+    },
+    {
+      "group": "multi $100",
+      "n": 46,
+      "tokens": 23,
+      "medianJupiterPct": 0.019627155268342467,
+      "singlePool": {
+        "n": 46,
+        "medAbsErrPp": 0.008193367851379751,
+        "biasPp": 0.000032735027123855995,
+        "medAbsLogRatio": 0.25857472560180716,
+        "medLogRatio": -0.0013803761136270687,
+        "within2x": 0.6739130434782609,
+        "bandCoverage": 0.9565217391304348
+      },
+      "tokenWideNaive": {
+        "n": 46,
+        "medAbsErrPp": 0.017652670601825404,
+        "biasPp": -0.010459762439102294,
+        "medAbsLogRatio": 0.4804692360530076,
+        "medLogRatio": 0.15935090280350295,
+        "within2x": 0.6304347826086957
+      },
+      "tokenWide": {
+        "n": 46,
+        "medAbsErrPp": 0.010621696438789519,
+        "biasPp": -0.008781106179928111,
+        "medAbsLogRatio": 0.29103667281215384,
+        "medLogRatio": 0.06632451333382228,
+        "within2x": 0.6956521739130435,
+        "bandCoverage": 0.9565217391304348
+      }
+    },
+    {
+      "group": "multi $1,000",
+      "n": 46,
+      "tokens": 23,
+      "medianJupiterPct": 0.1078445141483586,
+      "singlePool": {
+        "n": 46,
+        "medAbsErrPp": 0.02815368051558468,
+        "biasPp": -0.0028015377402539326,
+        "medAbsLogRatio": 0.46868525348228984,
+        "medLogRatio": 0.06417565963837735,
+        "within2x": 0.5869565217391305,
+        "bandCoverage": 0.9130434782608695
+      },
+      "tokenWideNaive": {
+        "n": 46,
+        "medAbsErrPp": 0.06766050253617095,
+        "biasPp": -0.025955510350877953,
+        "medAbsLogRatio": 0.5982094149631432,
+        "medLogRatio": 0.437703104138617,
+        "within2x": 0.5652173913043478
+      },
+      "tokenWide": {
+        "n": 46,
+        "medAbsErrPp": 0.03454233530261752,
+        "biasPp": -0.0282203964779959,
+        "medAbsLogRatio": 0.49098245946798025,
+        "medLogRatio": 0.1799226386121342,
+        "within2x": 0.5869565217391305,
+        "bandCoverage": 0.9130434782608695
+      }
+    },
+    {
+      "group": "multi $10,000",
+      "n": 45,
+      "tokens": 23,
+      "medianJupiterPct": 0.43412275859635585,
+      "singlePool": {
+        "n": 45,
+        "medAbsErrPp": 0.1578429101375385,
+        "biasPp": 0.03386451827438117,
+        "medAbsLogRatio": 0.6281208184244709,
+        "medLogRatio": -0.07521916689778863,
+        "within2x": 0.5555555555555556,
+        "bandCoverage": 0.9111111111111111
+      },
+      "tokenWideNaive": {
+        "n": 45,
+        "medAbsErrPp": 0.37427288986522367,
+        "biasPp": -0.25794218498478294,
+        "medAbsLogRatio": 0.8565604816664427,
+        "medLogRatio": 0.23899625506291222,
+        "within2x": 0.4222222222222222
+      },
+      "tokenWide": {
+        "n": 45,
+        "medAbsErrPp": 0.1573245571219073,
+        "biasPp": 0.005817431735266609,
+        "medAbsLogRatio": 0.5297722113059349,
+        "medLogRatio": -0.05657884464744889,
+        "within2x": 0.5333333333333333,
+        "bandCoverage": 0.8888888888888888
+      }
+    },
+    {
+      "group": "multi $100,000",
+      "n": 39,
+      "tokens": 20,
+      "medianJupiterPct": 3.607266442717727,
+      "singlePool": {
+        "n": 39,
+        "medAbsErrPp": 1.4249897777872742,
+        "biasPp": 0.4158280838059363,
+        "medAbsLogRatio": 0.9742659663606522,
+        "medLogRatio": -0.5464073516366463,
+        "within2x": 0.41025641025641024,
+        "bandCoverage": 0.9230769230769231
+      },
+      "tokenWideNaive": {
+        "n": 39,
+        "medAbsErrPp": 1.9207344233833745,
+        "biasPp": -1.2392023901785065,
+        "medAbsLogRatio": 1.0102625933059513,
+        "medLogRatio": 0.19594422793433353,
+        "within2x": 0.4358974358974359
+      },
+      "tokenWide": {
+        "n": 39,
+        "medAbsErrPp": 1.368981548408077,
+        "biasPp": 0.41569381066396405,
+        "medAbsLogRatio": 0.8621381035963585,
+        "medLogRatio": -0.5218997403350247,
+        "within2x": 0.41025641025641024,
+        "bandCoverage": 0.9230769230769231
+      }
+    }
+  ],
+  "routes": {
+    "shareOfLegsOnCoinGeckoVenues": 0.5,
+    "labels": [
+      [
+        "BisonFi",
+        298
+      ],
+      [
+        "Meteora DLMM",
+        227
+      ],
+      [
+        "Whirlpool",
+        192
+      ],
+      [
+        "Raydium CLMM",
+        153
+      ],
+      [
+        "Meteora DAMM v2",
+        148
+      ],
+      [
+        "Raydium",
+        127
+      ],
+      [
+        "Scorch",
+        101
+      ],
+      [
+        "Hadron",
+        95
+      ],
+      [
+        "Pump.fun Amm",
+        69
+      ],
+      [
+        "Byreal",
+        60
+      ],
+      [
+        "Manifest",
+        54
+      ],
+      [
+        "Raydium CP",
+        37
+      ],
+      [
+        "GoonFi V2",
+        36
+      ],
+      [
+        "Deriverse",
+        32
+      ],
+      [
+        "Pump.fun",
+        28
+      ],
+      [
+        "Meteora",
+        23
+      ],
+      [
+        "Sanctum Prop S",
+        13
+      ],
+      [
+        "FluxBeam",
+        8
+      ],
+      [
+        "PancakeSwap",
+        8
+      ],
+      [
+        "MetaDAO",
+        8
+      ],
+      [
+        "VaultLiquidUnstake",
+        7
+      ],
+      [
+        "Sanctum",
+        6
+      ],
+      [
+        "Meteora DLMM Pro",
+        6
+      ],
+      [
+        "Denali",
+        4
+      ],
+      [
+        "Saber",
+        3
+      ]
+    ]
+  },
+  "tokens": [
+    {
+      "mint": "y1AZt42vceCmStjW4zetK3VoNarC1VxJ5iDjpiupump",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "DhHVd5s4hqBGnTkFztsK98WGPtYUJjpUCqNnWaNLWb4F",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH",
+      "split": "train",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "A17Ssu23iAdcwLx5YkZ7QxpgdLptpcsegfL9dBZJPhx2",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "3AVWFgZ2urZH62b7Lh7nSGjgymrmdb8N9LELvJ6vDmoN",
+          "dex": "meteora"
+        },
+        {
+          "address": "HW4DYbSJwHVe3BQcANXBYSBCnr9AMsR15hqDwaQAmxY7",
+          "dex": "meteora"
+        },
+        {
+          "address": "9VdYfkjSwaWF19CZygyG5tHmUGmfF3BhPGq7Hadxg3iP",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "B2HU7PEkoKmhkMhfZa5tFN3YJdwLeLq6Fg85saoo111",
+      "split": "train",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "6VxucyJRTbi6WzX3wSZe4bpW5eHHC4EeJrCcsJXhynPw",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "86FbfpLQCjAuZ3utsmzN8TqKnbZWzjF7jhRbC9mvUxCh",
+          "dex": "meteora"
+        },
+        {
+          "address": "7NzYfPf9KmDBE91xikbbE51rn4H2yLthZmhAa7NBuqp1",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "6AS3GxycFa1VEk8y9LNu8AkdybBPMganhuwQhCr2wjFZ",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "split": "train",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "4n9rkpKkPUGFquBh6UXqNYbaCNyBcFq9VwNbutwGX5d6",
+          "dex": "meteora"
+        },
+        {
+          "address": "7s9GwyhHTmszPpzYtLaUDFW3LYfuS6XCnFWrGqUk5X4n",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "9zuA8cjRTpTksweegVRFFuF7RgoWZ7FiVeU1bsTx8VxC",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "4tdiWAfestHKtTSyaaaS3smVyC994a5xyqH47RXvyupz",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      "split": "cal",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "EHdow7Yhmr1ac8Qff9Co1LhSosr38puA6zLd4cbJLdpV",
+          "dex": "byreal"
+        },
+        {
+          "address": "9ZzFS5poUyyd1BMogv9LmcihFvC7KTBC1mioTDtnCuGB",
+          "dex": "hadron"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv",
+      "split": "train",
+      "venues": 8,
+      "venueList": [
+        {
+          "address": "8HLazC9JupCbmQViNXmZCaQAHZ5opSk2YHH1Yim5SLaQ",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "AT2TVoJHLrT2N8c7bvEPp1km8tpjNdtSmeXZPPLBVSGQ",
+          "dex": "meteora"
+        },
+        {
+          "address": "39WocYEPr94xTaR7xpc9phndeH7cm1mBzQTkg7aHh1cZ",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "3Vj5gFHtctCTLU3u6XAjncjo5mKjAiD6VYU8dSNFL4mb",
+          "dex": "orca"
+        },
+        {
+          "address": "Ge2NifxbjwtbcZhcsPCVz9vt9iAeF1TcBfNdmrVXi69C",
+          "dex": "orca"
+        },
+        {
+          "address": "Aq7nhS8pDPRvPA2uWotwyk79aG8Hfegf5CdA3iXABxAR",
+          "dex": "meteora"
+        },
+        {
+          "address": "4HHcEXZvCYQjSpLrGei5GpRwaZPUmNqFs6eh1BXssfsj",
+          "dex": "raydium"
+        },
+        {
+          "address": "2KAjdTbJU6BqSMrXdZpm1gaNxFSsT6HcWgssgmwN4Va6",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "7xJyitSgMkx9uM9Wxsc5bukhXaeRah7W4LwkL3nWkbH5",
+      "split": "cal",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "7zgFCRquMiYRm4dNQdTMhPTUc7PZQZT4juRciHRpYG4E",
+          "dex": "raydium"
+        },
+        {
+          "address": "8r981XWerMueK35u5c6gXNfHnbg256Eh7rcAoDjnznNR",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "7atgF8KQo4wJrD5ATGX7t1V2zVvykPJbFfNeVf1icFv1",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "4G2u4fo1iLCu7kvbiaiNSdA9GtbAPbfj7kR6vaDsCQcy",
+          "dex": "fluxbeam"
+        },
+        {
+          "address": "2NSeiFRm5JgaHWsh9pADKJWcVLwjgxcJDAsgCypikKeT",
+          "dex": "fluxbeam"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "QQQvDYxG7g11Rr4rnaJqDddmP9ocH74YhE3mDaG37R9",
+      "split": "test",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "GMAV6P35r8mrUdiE8jJBjK6QzAMKQeTAuN1dbMAGsAZX",
+          "dex": "meteora"
+        },
+        {
+          "address": "Bozs9pP4XbCM3E6pyChEnztRp1YLbDo1CDkj3SW8TJnD",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "7C7jKkMJ84ovrcCsFmaAcPYXiFtKt8gnHXVZzHAQNmTF",
+          "dex": "meteora"
+        },
+        {
+          "address": "5DRuN7r7A5m2ZMb6a8QDJmJYBAKDMtFXKC6okRzoRZds",
+          "dex": "zerofi"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "8sWe4GzK1YqG3vyzKHf8ZyB1WB5asofw2o6TqgFePtPo",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "DCyrA6dumbKmSZk77cWv1wfZfjtBDYQjLjoHwvBxK3U1",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "split": "test",
+      "venues": 10,
+      "venueList": [
+        {
+          "address": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+          "dex": "orca"
+        },
+        {
+          "address": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+          "dex": "meteora"
+        },
+        {
+          "address": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+          "dex": "meteora"
+        },
+        {
+          "address": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+          "dex": "meteora"
+        },
+        {
+          "address": "5azLWnTEGdETPwjiXb55x6MUuqpK9QQAazNqihCxtcgq",
+          "dex": "orca"
+        },
+        {
+          "address": "DF5SshvX3XTKcvJNxi384FYvfeog7ih9kb89hGbaQBpA",
+          "dex": "byreal"
+        },
+        {
+          "address": "DXfnX2oCJAcfBC8A7MB1UamcrT9eeERxWP2RduHkrbN",
+          "dex": "meteora"
+        },
+        {
+          "address": "Gz5jYGoQoLEZrBwLoES9e3dzcXVATBEZ8xPvhTYq9d7u",
+          "dex": "zerofi"
+        },
+        {
+          "address": "R2wAWow4tP3mqCa3ifd8mk5j2HmN3xX2xdooJAirF5U",
+          "dex": "meteora"
+        },
+        {
+          "address": "FJXwta8NxkZDfeYL6DdkiKXbRs15FLwC4ZXpUPMy3eur",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "6FrrzDk5mQARGc1TDYoyVnSyRdds1t4PbtohCD6p3tgG",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "2e3WeM4WwdEqwTtRnWN3gJSbhNg1P6Aj2y7kEdfrYbix",
+          "dex": "orca"
+        },
+        {
+          "address": "EWivkwNtcxuPsU6RyD7Pfvs7u9Yv8nQ79tJ7xgGyPrp6",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "split": "test",
+      "venues": 8,
+      "venueList": [
+        {
+          "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+          "dex": "orca"
+        },
+        {
+          "address": "2TAgfogn8JRwwTnsGKUa6WUT5Xdv1iMEzfEDMor68X9C",
+          "dex": "orca"
+        },
+        {
+          "address": "BTccxxTFi7a9xJTE1exKn38Jgie35s6gNeRxd8DM61Rc",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "4GWh5saKgzoukhhj4Rh3p5FmPU6yPuAexV6FaH5JQYfm",
+          "dex": "raydium"
+        },
+        {
+          "address": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+          "dex": "meteora"
+        },
+        {
+          "address": "6CcaffJkS4tCaNEgcgVeiEJ6YXiqFfMTwqW4SKtwpfpS",
+          "dex": "zerofi"
+        },
+        {
+          "address": "ApoSSiAFFxLYtRoDxCQsm8aagxeaqDARSG3F8ksNneze",
+          "dex": "zerofi"
+        },
+        {
+          "address": "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "C8fU5GdfAt5mnw2RK7HE6XJGFNxHpaskZMkXxdm88888",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "JCLQiP7t1uxHiZHPotpUoVvPFFE48UxpkXHsVJJJvUrJ",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "4kjruqGHDsSqkMdFfCjV7Vb62HPFhtXyWc2t6JpQzDnz",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a",
+          "dex": "meteora"
+        },
+        {
+          "address": "5A15QUc6kMxw9dsVpVUv6ZdTTBeyWBN2scyy1MEQJFQs",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+          "dex": "orca"
+        },
+        {
+          "address": "4yrHms7ekgTBgJg77zJ33TsWrraqHsCXDtuSZqUsuGHb",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "split": "cal",
+      "venues": 9,
+      "venueList": [
+        {
+          "address": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "AfrddTGYwCVEQB1gxCAhR8i48o6qtxYqksdVkeLudEhg",
+          "dex": "orca"
+        },
+        {
+          "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+          "dex": "meteora"
+        },
+        {
+          "address": "BUVzsLLLG7GWoyJVoU31pXiBveazA6GXTavZ9VD3CwS9",
+          "dex": "raydium"
+        },
+        {
+          "address": "G4G5SzkbLFMhoSgHiQNeyJFt75sSDsL1rD8LVyT5xZbU",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "3sAkC4WCr1YgHeAXbVhaFtzCxbq7nVAuPrd8J3q1K5zt",
+          "dex": "raydium"
+        },
+        {
+          "address": "5BQCndqT4ZHv4PDqVX4kXD2rZNLfDb64akKd1ATrVwsz",
+          "dex": "orca"
+        },
+        {
+          "address": "6ash7NazTfoeszf7UkKufy8JLTZyaJJtCdkWvsjwpb1d",
+          "dex": "orca"
+        },
+        {
+          "address": "EDKkEn7sc7hKcCUiCYth6nS9KWr74aaY4iUBoK3fbC58",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+      "split": "train",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
+          "dex": "raydium"
+        },
+        {
+          "address": "4rXirvNDoBQK3c2LCyaw882Qy3LXkVES3ZTmH9K42x9K",
+          "dex": "meteora"
+        },
+        {
+          "address": "7scE1xANcoybiDgPiRZog6GNchrz1S7t7j5GqjkToxCu",
+          "dex": "meteora"
+        },
+        {
+          "address": "FFNAPnbgv2ED6KEoM46LNC22hSgY5fmSgkJ9javz3aXU",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+      "split": "train",
+      "venues": 6,
+      "venueList": [
+        {
+          "address": "5cvcHrD2uh2CXhmZnMHsTVWJW1qtyikVaN3MCJNaCKMh",
+          "dex": "meteora"
+        },
+        {
+          "address": "H1tk6dsTZniLopJPnHnNQ4L2PDSp7he1vS7sTLeNLZMo",
+          "dex": "meteora"
+        },
+        {
+          "address": "2NjYrAWmiNE4dRRB8am4p8mWcvBDg22aGB9AfQoU9RRJ",
+          "dex": "orca"
+        },
+        {
+          "address": "DtYKbQELgMZ3ihFUrCcCs9gy4djcUuhwgR7UpxVpP2Tg",
+          "dex": "orca"
+        },
+        {
+          "address": "D2G7dVp1tSsxKx9hs4PLvG5nECszWLg5A1YzahmFx8Pp",
+          "dex": "orca"
+        },
+        {
+          "address": "bNcdL9Hy85c9qb4hRavAUFtJUiyRPh3u96jerFqZQq6",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "split": "train",
+      "venues": 6,
+      "venueList": [
+        {
+          "address": "6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg",
+          "dex": "raydium"
+        },
+        {
+          "address": "AVs9TA4nWDzfPJE9gGVNJMVhcQy3V9PGazuz33BfG2RA",
+          "dex": "raydium"
+        },
+        {
+          "address": "DVa7Qmb5ct9RCpaU7UTpSaf3GVMYz17vNVU67XpdCRut",
+          "dex": "raydium"
+        },
+        {
+          "address": "2AXXcN6oN9bBT5owwmTH53C7QHUXvhLeu718Kqt8rvY2",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "Enfoa5Xdtirwa46xxa5LUVcQWe7EUb2pGzTjfvU7EBS1",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "8iQFhWyceGREsWnLM8NkG9GC8DvZunGZyMzuyUScgkMK",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "GooGLMvZtJZXHdNZy95RUrAMCCKxV6ghK3qE5ddBgVm5",
+      "split": "test",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "6rUBto3j8LLhdnauwzmgRETavD16CNrYAjPZxREsVojm",
+          "dex": "meteora"
+        },
+        {
+          "address": "JCTYQ5RdzEe9zFTbzhHDRaAMrLW5EY99wAiwpGYmnqNp",
+          "dex": "meteora"
+        },
+        {
+          "address": "7VCCqayp2EN5JhFAfe8LTxcU2yvw7KNjePLqDrWG1BhE",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "FERsbfdXGwGyifissXe76efJntVP47VNdB4Y7dk4mx9a",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5",
+      "split": "train",
+      "venues": 6,
+      "venueList": [
+        {
+          "address": "5khV9XKkMHD9Qzmg1Gz9Cy4qSkk9zhNnxUXGcSNQGars",
+          "dex": "meteora"
+        },
+        {
+          "address": "7jhhyxPUKpu42hPGSYwgMXbR2dtVJHKhs8DW3sAAgAvX",
+          "dex": "orca"
+        },
+        {
+          "address": "CZ5LCWPhFZPZxsb2756DbbScAEcErzzkm3T5Bj5n4pCi",
+          "dex": "orca"
+        },
+        {
+          "address": "HjmV2knJMnBtwQ8BYyeJ9bGwkuv554Ja6j74mNR9rRr8",
+          "dex": "meteora"
+        },
+        {
+          "address": "F4s88y2bKbiiZTwiYUv5wt7L4K7bDq1bsVgQjpZWgHEj",
+          "dex": "orca"
+        },
+        {
+          "address": "4MKCGZ9X9VYcFqkTTJhWBEVScw1EVPcW1SUrHx5TrPzK",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+      "split": "test",
+      "venues": 7,
+      "venueList": [
+        {
+          "address": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+          "dex": "meteora"
+        },
+        {
+          "address": "5hbf9JP8k5zdrZp9pokPypFQoBse5mGCmW6nqodurGcd",
+          "dex": "meteora"
+        },
+        {
+          "address": "67wVmkpahAtHTiV5QhYNSfhDSznBfP6UN3QjRswuZn4p",
+          "dex": "meteora"
+        },
+        {
+          "address": "AvpjYo2akRt8xCSWHVgcnXD6JwjiSdMK3gBFwCERWEyB",
+          "dex": "meteora"
+        },
+        {
+          "address": "HuPRxaBcjQYrHj6scpQxUa6QqJsS2iA1TXMEEuVWPhog",
+          "dex": "meteora"
+        },
+        {
+          "address": "3xNGdc58axYtrJ64STQz5TrdQWVtWHLR888iRBbWZnEe",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+      "split": "train",
+      "venues": 9,
+      "venueList": [
+        {
+          "address": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
+          "dex": "meteora"
+        },
+        {
+          "address": "8EzbUfvcRT1Q6RL462ekGkgqbxsPmwC5FMLQZhSPMjJ3",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "HQcY5n2zP6rW74fyFEhWeBd3LnJpBcZechkvJpmdb8cx",
+          "dex": "orca"
+        },
+        {
+          "address": "AqJ5JYNb7ApkJwvbuXxPnTtKeuizjvC1s2fkp382y9LC",
+          "dex": "orca"
+        },
+        {
+          "address": "6gpZ9JkLoYvpA5cwdyPZFsDw6tkbPyyXM5FqRqHxMCny",
+          "dex": "raydium"
+        },
+        {
+          "address": "8dxebMPEZjYJvE5JfC9iicZt9pkATBLW1PFgRHi5wGGv",
+          "dex": "orca"
+        },
+        {
+          "address": "ZfvDXXUhZDzDVsapffUyXHj9ByCoPjP4thL6YXcZ9ix",
+          "dex": "raydium"
+        },
+        {
+          "address": "EGyhb2uLAsRUbRx9dNFBjMVYnFaASWMvD6RE1aEf2LxL",
+          "dex": "raydium"
+        },
+        {
+          "address": "Hme4Jnqhdz2jAPUMnS7jGE5zv6Y1ynqrUEhmUAWkXmzn",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "split": "train",
+      "venues": 7,
+      "venueList": [
+        {
+          "address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+          "dex": "meteora"
+        },
+        {
+          "address": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+          "dex": "orca"
+        },
+        {
+          "address": "2QrWsSWrGvoAqkDC5XSGqjS752RWLaopqAaGrbugSxBL",
+          "dex": "meteora"
+        },
+        {
+          "address": "HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL",
+          "dex": "meteora"
+        },
+        {
+          "address": "HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU",
+          "dex": "meteora"
+        },
+        {
+          "address": "6cDtJkcJKFEsGDhptmgvy3XtbwyRqnW3GoGcmnwVzJ7U",
+          "dex": "meteora"
+        },
+        {
+          "address": "AUgbdzNob9S8MiVHm4Qruqz3VsZGoqtMZnSzv45juDbL",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "5vqdPAPQUp29UJoLMxGru3aAF1MuzRUUasMPwkUV7p4S",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "BLVxek8YMXUQhcKmMvrFTrzh5FXg8ec88Crp6otEaCMf",
+      "split": "test",
+      "venues": 10,
+      "venueList": [
+        {
+          "address": "4gBoX1q66Dnqc7H15w7eBBHcoCQ5DvWS2s4Erx6KQJRd",
+          "dex": "meteora"
+        },
+        {
+          "address": "BJsSymifLkwUq8r3KMSiFH6t5JbLLBd1VJDgzD7qYNxF",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "5ndJCHodeshEDoDKkzwJo9f3TH3Z8pPcutxCnnGXb9JT",
+          "dex": "meteora"
+        },
+        {
+          "address": "BsjSzSgYNWFnt8BC1gcGggVmwkRAWeyo51jrXe43xCpb",
+          "dex": "meteora"
+        },
+        {
+          "address": "6brdg3vMJab7o5y7prFtJMsnSmGX7AAi3okV9z3LwPZz",
+          "dex": "meteora"
+        },
+        {
+          "address": "BNDwVAT8QSRi72aCu93wrSE7LYW5cADAznepGvNQLVj7",
+          "dex": "meteora"
+        },
+        {
+          "address": "FFVu1Ld6Bcxt1hC5a1jzj76NX7VoW1nyZW2XPwT5Yx3K",
+          "dex": "meteora"
+        },
+        {
+          "address": "G7d1BZuz66xeqESkG1rHPtS1NVnxHSjXyH85gtPGHsyT",
+          "dex": "meteora"
+        },
+        {
+          "address": "FJRyfjwjTxcW6d5na84Q8tLx8FhDHMNhf9JyACUCFiU7",
+          "dex": "meteora"
+        },
+        {
+          "address": "4cGaSxaJaxpJ3zZdZdify53SDPXAReFRU8Xaf2hvwwFA",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
+      "split": "test",
+      "venues": 7,
+      "venueList": [
+        {
+          "address": "8V79sJMPkRuX2EmzBS8uKmfDrCLAbszboC4eJ5Kowvc5",
+          "dex": "raydium"
+        },
+        {
+          "address": "HDojZeCdUee8nczxsc9MeiMKVF961HqEFeKEvHw74xVR",
+          "dex": "meteora"
+        },
+        {
+          "address": "HBfkHGsEefSkLQqQz3xpLzUsA1EmaikfZ4Fni8empMUt",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "B6UWTbQjWXQCHK7wWmMSoK3tLPap42RYUNY4pSo3R2Ce",
+          "dex": "raydium"
+        },
+        {
+          "address": "BTRbsDfzQmNycJsufp5dYpmUnA1Hp7uqcwnJQNEZvQH9",
+          "dex": "orca"
+        },
+        {
+          "address": "G7iLGa5Y8CERJaW2asC4bMV5SWjijQ1y2SWU5sBdZxr2",
+          "dex": "raydium"
+        },
+        {
+          "address": "8EmTQvYgPRq6ndCiQeSgcTCPwfmcEg1SZr2qEGRwjLxi",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD",
+          "dex": "raydium"
+        },
+        {
+          "address": "AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ",
+          "dex": "meteora"
+        },
+        {
+          "address": "8uwFMFCUDi61rgT1e6bUuDEfaUcN6roSoL7qHkp2NtHk",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "3bC2e2RxcfvF9oP22LvbaNsVwoS2T98q6ErCRoayQYdq",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+      "split": "train",
+      "venues": 5,
+      "venueList": [
+        {
+          "address": "Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+          "dex": "pumpswap"
+        },
+        {
+          "address": "4XtavTkbwQpoTiQWswbyvBF3z4Cj5CjjfGGiDMZFk116",
+          "dex": "meteora"
+        },
+        {
+          "address": "GvR6ZGhxFrh2MDdzX2wLtEhCwaFKZPCRE1e2Hn4gFhtr",
+          "dex": "meteora"
+        },
+        {
+          "address": "DfHEafDf9vk6tJzo7UEUQK6hMWnikzFvvW55WsxDyJuU",
+          "dex": "meteora"
+        },
+        {
+          "address": "ATe287quS14THv5SjdCbXvBhNaPHepoytjdhHCJJ8Syd",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+      "split": "cal",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "ArisQNcbjXPJD7RgPRvysatX3xcfHPTbcTkfD8kDoZ9i",
+          "dex": "orca"
+        },
+        {
+          "address": "FgH1dEvyRQoAqJjbUzzKVoM1HYdxTqPwjEF82kDH1kVe",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "7SL2VnfYsChvog5oQY9Nmtqu1wceaMiQzWoqoLQpump",
+      "split": "cal",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "B4Wmjc6PvjCtU3qSVS3eTT9Mr4M5V5jBkRQctWANTc71",
+          "dex": "pumpswap"
+        },
+        {
+          "address": "B1ZJJDY63cZabq2HdG3tfYLHi56wvJuNZibJSdVtFKLr",
+          "dex": "meteora"
+        },
+        {
+          "address": "AsTbb4jVBh1SUEPRHqZ87aM39sdy8DDUZBvCvwBmMyYV",
+          "dex": "meteora"
+        },
+        {
+          "address": "9gAKLMXq27oLVwnkW1tJxCuGEcbS4GZ1w3Ar2DnsLz6W",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "split": "cal",
+      "venues": 7,
+      "venueList": [
+        {
+          "address": "6PTm7MkUmtsLU7w6dWrMHJAt8PnzoCgcZdKyTKEhUAPL",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "A89z1PrfSvgP19heVAGWg2QBAFtqworqTdXUVs1myCyk",
+          "dex": "zerofi"
+        },
+        {
+          "address": "FDamUzyiEA7Cq1VNiQcbhuHpfCmmcJfgA6DwQQ1hhLd2",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "7qZPiJ2Lvwh9DV9gUBH2EwConBE3RUrAvGRjpN8vTjtT",
+          "dex": "meteora"
+        },
+        {
+          "address": "27h3eFDS41Lhjranhnpiipnt64TLvw9hBBk6FAkDgqTP",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "9Zzf9rg8sqJKKNUjPURg6Y4MGHgJyHRKS2Boi1Rnn24q",
+          "dex": "raydium"
+        },
+        {
+          "address": "56QW1m7pe5TdbEg9hTqmCB943LT3PSauVyBdnX4UACXH",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "split": "test",
+      "venues": 13,
+      "venueList": [
+        {
+          "address": "GgoFghiA6Ca7YNmG6dRxwKQWkZhRK8ND47EREz46arot",
+          "dex": "meteora"
+        },
+        {
+          "address": "BFKBQT4yFZPtzyttHQayNmjDJYduvFaPXuytMgnaqexV",
+          "dex": "meteora"
+        },
+        {
+          "address": "4misp3ZaffwuvK5tMoG9z3gKmmsa5XAEE2nW2mnxEY6H",
+          "dex": "raydium"
+        },
+        {
+          "address": "GgB61FHx6PbuCixFnVat2KrDMDA3kCKLjep9rGKUN2Wd",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "6pm6pJ6wAGvRtrN4thGUijpKiJJPduJFzQQ6m5LqffUQ",
+          "dex": "orca"
+        },
+        {
+          "address": "9VjkGqSgKcPG3rYgMAt9GrC6EotvdMmUCD4oeArJVogd",
+          "dex": "raydium"
+        },
+        {
+          "address": "J8RoC6xGnZYozwiEyrLy7SWByq5ehxEA79coymrGVMR3",
+          "dex": "raydium"
+        },
+        {
+          "address": "B1w58REDpWVGjP5GmTymitxq4KHL11ytVkHBF2NLBnUw",
+          "dex": "raydium"
+        },
+        {
+          "address": "CgHuN3ajFijPidxiWStiDBUBkchWGNb8tVTGaNgYx9UJ",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "7pVRredXKdvRXZCtjXLohTrutqsSnJUpvGfQry12zpAs",
+          "dex": "raydium"
+        },
+        {
+          "address": "BUmkhAhpMnpSCPV8JrHdeFeww2yphQuxhPMnba3cJYdE",
+          "dex": "raydium"
+        },
+        {
+          "address": "5x8y1GPCPziuQZMCGLZZ87YDFnKebzPS617VHeDaYPEu",
+          "dex": "raydium"
+        },
+        {
+          "address": "xPe157Q8iKKsuWkKDydox87JrA6yuKxd6iNd7oGAXsx",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "9t1H1uDJ558iMPNkEPSN1fqkpC4XSPQ6cqSf6uEsTfTR",
+          "dex": "raydium"
+        },
+        {
+          "address": "AgeSxtVWWMojFWYNrXKnVp9cFuC5CQ7M4rzmrseLxfUj",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "TiMSdJrkVwUpeEWJpuqRvHt4wVS7uH77LbNPGGVJXNw",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "6H9LwRBATqsFTXtsiMmZhwncpXTezk1KLSJ4BC7jz1NU",
+          "dex": "raydium"
+        },
+        {
+          "address": "Apb6s7SHxckEBHuJoKmidjQb6jggR2h8U7dtjZDdwvcV",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "SQQQAa3gUxgnqcEsdjPA4RQNQBgB97TnG2hJhk2WaGE",
+      "split": "cal",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "7F5TkjYFn6tb1bdxLsnzjQEo5HthVRUE4iLjA82a1zxt",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "Fd1SUgkgqMbPHcdGv3ot36UoWUq5WTEuLquiY46pqvaM",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "KD5g2jWMwp7C2BM3XH2gXM7CrH1CxVHGu5ZkppzpTLg",
+      "split": "train",
+      "venues": 8,
+      "venueList": [
+        {
+          "address": "AfvPfhWKSJWkwDzDS1yhRCvbepWDhvqoJpFeHuHsEiao",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "FYjEtYFMnvoWgNLF6ZrgZbqMNRMvWPi9qUbXbyfyZJS4",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "8K5Z1Vf9NftP5xmgkhFaoeYHTEdKjBijJeNtCBHjF4as",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "DxoCWSg1DDeQi5cGkF4h7CdCKTMt8VCJY7CryHvRPhJY",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "7GPZaNa33JmFnt8CziTthrQfv6KuT3nJtF7eVadvWKSF",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "Gj3RogbmizbzzRCdg4ruGhQuXgdSE7Q8Qg6Vci4TnySx",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "ED51mWjXnNUpv1jmAmXLAU5ssakYrh5kvPVoVbKjxzLJ",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "CLb55px1kQVw1nfVYXSYJxKpj6yHmdDJYcFZ8RDeQywx",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+      "split": "train",
+      "venues": 6,
+      "venueList": [
+        {
+          "address": "9RqDTfwCx2SgxsvKpspQHc38HUo3B6hRd3oR9JR966Ps",
+          "dex": "orca"
+        },
+        {
+          "address": "5KqohoeGjTjyHAFJJywK4J7fkFuK82PfMyuseGgLKZu2",
+          "dex": "orca"
+        },
+        {
+          "address": "J6h5bf3iohBXtsRNRFAqFc5FeBCh3yAjxXGuiE1sTc5Q",
+          "dex": "orca"
+        },
+        {
+          "address": "A9RdNEf4T9x1eNPnEHFX1ABHS7J4e9kxBm43S3o5r9Kw",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "AWwk9TQTpp45Zpjr13PxeFsbgATJHYhb1UpGuw7QVKAV",
+          "dex": "orca"
+        },
+        {
+          "address": "5p58XYzEUuvceAb4momaQ943rTPLgigdBXtJNdnZTDJ9",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "HNg5PYJmtqcmzXrv6S9zP1CDKk5BgDuyFBxbvNApump",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "FyDF3vKQFbcvNTsBi7L7LremrFPmXKbQqgAgnPg1hXXd",
+          "dex": "raydium"
+        },
+        {
+          "address": "HcuGm8KuFCsMH9xxerKkdesKAnLRG6dVMCp7U4ECRraw",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "HMzvsEEmtzHhvZNw9uwbaG85HCTmFnkbhzUx16cy7ca3",
+          "dex": "pumpswap"
+        },
+        {
+          "address": "qhJ7kLjrE68sbDF11CpwMt3P9rqiwZtretM5ZzeAX6o",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "8wXtPeU6557ETkp9WHFY1n1EcU6NxDvbAggHGsMYiHsB",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "9tz6vYKiBDLYx2RnGWC5tESu4pyVE4jD6Tm56352UGte",
+          "dex": "raydium"
+        },
+        {
+          "address": "53BRULHHen8pGyeQ7xxppz6vFUTDVMCUjfNbwy2P2Wem",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
+      "split": "test",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "VY1ZQXjqBwvuWgVfTfhqanJe96GGoQrX7xZZDrWPGiT",
+          "dex": "orca"
+        },
+        {
+          "address": "H5zhyinHqif8sL6fkSKyYei1Qjuw2kcK9tN4EtxrcvfN",
+          "dex": "byreal"
+        },
+        {
+          "address": "CFC6n181TdaxSZWNxYH5MmoLsVAf2V94bzWSbdhu8TgH",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "2Wu1g2ft7qZHfTpfzP3wLdfPeV1is4EwQ3CXBfRYAciD",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "Cey9E5WixJCre9qa3nwBB2SZKjPF1PEbh94ingxFeBrs",
+          "dex": "meteora"
+        },
+        {
+          "address": "4SStTr7PWUFh6DJcbfas8zHpsqSwt1Q37X2qfDa7WW1w",
+          "dex": "meteora"
+        },
+        {
+          "address": "G8ZQZbiu436ujHNZ3yq8PYG4iGZswJd3LEKKUekKiEk",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "9999FVbjHioTcoJpoBiSjpxHW6xEn3witVuXKqBh2RFQ",
+      "split": "train",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "8yswq8vqEDeTrN2Ez1Bdq2hRekzvFZgMxrdfUKVaNBtQ",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "6RJePHREXq6SyyypWzdtA6ncLb2bx5BcYmpwaotT8BeR",
+          "dex": "orca"
+        },
+        {
+          "address": "8cZgoNY3gQujc5h4x2TPg9oZyK3Z1ra2nMvn4nLbPWYE",
+          "dex": "meteora"
+        },
+        {
+          "address": "84bxScwCL84xBLMpFCNbmCkAYn2TPt2XvmKXD2HzQQuv",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "ARXwZkNAtzPfdcoqQiduJn8EPv9fKiDfGn2KyggyDrFs",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "FrrzSeT56FHgMruMaEWsC5qL1wFZecMFs2stUypAyJvw",
+          "dex": "meteora"
+        },
+        {
+          "address": "CG57vftDHV6M67mPT2Q5JXGRTtoiXf3fSdFUGtYVfYjJ",
+          "dex": "byreal"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "3Uq381E8SfUit1AG5zXMQC9VmjJJJDMzenPm26DkvLeK",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "E8eQ1j7r1EaknRfkfkTrtUaeFBrw5rzcJGL7Kzj3WNf3",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "65iH8k736QNhuUHm1tt8X7yJXpJ517HPPq8BrVdwring",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "8fSUYVnTy4r5fZUksjzKexLq2Tx96K3UPdYRvW5XWJ9t",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "5zXu4FATpAK1fEfReQYCUuxAydo4eUTLEpeYAPuzWzbn",
+          "dex": "meteora"
+        },
+        {
+          "address": "38XwbJPewvxWkcaW78YtLyVg6ZUUWttkALTykmUmSiWk",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "CREDBHvVqREBCAxMihzr8D1nepHMr2gmQoZWpmgGmeta",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "6yv1EcBitVUdf3YS4GTHdLmwrGGiPYT2jrh2xDjCxYQQ",
+          "dex": "metadao"
+        },
+        {
+          "address": "NsoQMPMyzegUxy5HVYYjKmGUS7hutRXC1tdopQ1UR7E",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "split": "train",
+      "venues": 5,
+      "venueList": [
+        {
+          "address": "6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "BS9uyGV6XmNnPkM4f3xgxCdQEaFv7RSKs6fwrpvYHxfL",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "27x6aSxcAm6SoazoxmmTtFg6fWMQuNmdKJmHagq1DUZy",
+          "dex": "byreal"
+        },
+        {
+          "address": "4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "Fae5dWVntUt6zbWu2voXxioDpMii7SqQwtsxBmoVCsHR",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "5z3EqYQo9HiCEs3R84RCDMu2n7anpDMxRhdK8PSWmrRC",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "5uTwG3y3F5cx4YkodgTjWEHDrX5HDKZ5bZZ72x8eQ6zE",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "AGazYig7A8Co6ZapAPterBRLitdiP6AAaWiPH8jWLend",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "Gkn3NWwF8prNKeS7rqknQsmoZhDfCADKvxGN2a63jrWC",
+          "dex": "raydium"
+        },
+        {
+          "address": "CKDCbfF3QvbKdGoDWePKtv5fHiiXwdunTdfbVH7WZGrR",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "split": "train",
+      "venues": 11,
+      "venueList": [
+        {
+          "address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+          "dex": "orca"
+        },
+        {
+          "address": "31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777",
+          "dex": "meteora"
+        },
+        {
+          "address": "BqnpCdDLPV2pFdAaLnVidmn3G93RP2p5oRdGEY2sJGez",
+          "dex": "orca"
+        },
+        {
+          "address": "5Dp922oSaj9rdLHTxZzq1B7QV7KmwY7U7K1JNCRhc45J",
+          "dex": "zerofi"
+        },
+        {
+          "address": "3ne4mWqdYuNiYrYZC9TrA3FcfuFdErghH97vNPbjicr1",
+          "dex": "orca"
+        },
+        {
+          "address": "AtcGozT6i1GR3wJAjVwRwmt7qbHqZrBUqKs2DcMAKoVe",
+          "dex": "meteora"
+        },
+        {
+          "address": "8QaXeHBrShJTdtN1rWCccBxpSVvKksQ2PCu5nufb2zbk",
+          "dex": "orca"
+        },
+        {
+          "address": "GtKKKs3yaPdHbQd2aZS4SfWhy8zQ988BJGnKNndLxYsN",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "G7mw1d83ismcQJKkzt62Ug4noXCjVhu3eV7U5EMgge6Z",
+          "dex": "raydium"
+        },
+        {
+          "address": "278P6iwdEeX5tUFMGxmi2tii3EAho4iHzfiroKLKCQKj",
+          "dex": "meteora"
+        },
+        {
+          "address": "HVNwzt7Pxfu76KHCMQPTLuTCLTm6WnQ1esLv4eizseSv",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+      "split": "train",
+      "venues": 4,
+      "venueList": [
+        {
+          "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+          "dex": "orca"
+        },
+        {
+          "address": "4kdxjt8pKEW4qV4ji4HANixwswDJw3Egn8L4x2BEWQqT",
+          "dex": "meteora"
+        },
+        {
+          "address": "5NQTw1WqVEt6wP1LmohsrYDyJp2NDipdv6eULVNByXMb",
+          "dex": "meteora"
+        },
+        {
+          "address": "55BrDTCLWayM16GwrMEQU57o4PTm6ceF9wavSdNZcEiy",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "J3mfHoQb27xHL1xUYsoPfU1vZHbzCeK7fZYvsWeYdoge",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "BRfodpEwqjjecN9u2i8mV6h6dT9ANbfG5hUeX76yPtkL",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "6BYkYojW6ZE7jkRhGpMb2WQMVFSZkTmYkJ1bhRKnux8b",
+          "dex": "meteora-dbc"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "3uXACfojUrya7VH51jVC1DCHq3uzK4A7g469Q954LABS",
+      "split": "cal",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "6MjqFccyQQE56YKgzrnYiXp7Agp3pnDRQGnTsN5ttUHT",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "Aoj4HtrRZX4ZrMdty7L5nMVB7Pc4h7U1ymeA3Y1ougWS",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL",
+      "split": "cal",
+      "venues": 11,
+      "venueList": [
+        {
+          "address": "4ucRRukotNEH4egVhR3xyQ7biLs5YWzNuCJwbas2TCpr",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "7EYkZpoiVGHAysnzvgw6UxyjdKvtfDmyXu1nLdARFRT5",
+          "dex": "meteora"
+        },
+        {
+          "address": "AwAZxy7kvMkKfNrKJNoyQpyQaNwHyhE3irHD4W2ueswN",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "CqhZE9j8c7zBziKVTZCKJwwFjfvVY9PBq1VT9HhSYooc",
+          "dex": "orca"
+        },
+        {
+          "address": "grpZJs45MSNxXTmtoccNACFyu8u47Mz8QkySRVMwWqc",
+          "dex": "byreal"
+        },
+        {
+          "address": "8JVHXRJmYPe7WEimGbzb9QnUwHU4yDjktAgfgSpYBFUv",
+          "dex": "orca"
+        },
+        {
+          "address": "GX7mNaRKiQ9zSRL4xKb9xz7Vwa6NiicvfZoRUBLtNzqi",
+          "dex": "meteora"
+        },
+        {
+          "address": "3ezPt5bF5ahknjTupuHqakJa7fxu1az1VcCpvusmtZcw",
+          "dex": "orca"
+        },
+        {
+          "address": "CtJZSV7o7TsvDXrjiDKkDsGrBEYPCFPSxCumHpoJZmvM",
+          "dex": "orca"
+        },
+        {
+          "address": "3QGf55pfoRTn7qxVmuKAP3qhBwPEpUu1H6a1W5beHk1F",
+          "dex": "orca"
+        },
+        {
+          "address": "Eu8QRjxSA8qnh1w2kEtp4DqRGBJ8YZLA6y45UA4VcJ2c",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "split": "cal",
+      "venues": 8,
+      "venueList": [
+        {
+          "address": "CeaZcxBNLpJWtxzt58qQmfMBtJY8pQLvursXTJYGQpbN",
+          "dex": "orca"
+        },
+        {
+          "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+          "dex": "orca"
+        },
+        {
+          "address": "7ubS3GccjhQY99AYNKXjNJqnXjaokEdfdV915xnCb96r",
+          "dex": "meteora"
+        },
+        {
+          "address": "4v8ufj8Hj7UvFgtofQJAtzUud5xomwZfEqfCTHZ4wM72",
+          "dex": "orca"
+        },
+        {
+          "address": "9Gx2jRszQQxTrExaoLxztgwsbMcWSVLRBsXGojHHAQo7",
+          "dex": "pancakeswap-v3-solana"
+        },
+        {
+          "address": "CgurzM8AZeWbxS7yDkRr3uMWxvTqtVTtpjwtr8aZVjcQ",
+          "dex": "pancakeswap-v3-solana"
+        },
+        {
+          "address": "HDhWhQCBrSh9xNWmNtsTi86eWj3yCoEiaRodjgNydo1b",
+          "dex": "meteora"
+        },
+        {
+          "address": "J2gBtnqvzBkWEeNHKrph5WRckxD1waWhVEjRUrUhGhjc",
+          "dex": "zerofi"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "7GdpaeSzvkx1a78rRkU11KstM1x8naMmMmmpWQnQSEAS",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "Fc6NsEMazYGWWQCR6UQSSx8AXV85Qcoa5taJmRbHgZvy",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "D12EGYWwgj7S981m6rbvs8LJrWo6s9JZVNVpLDHiHVbJ",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
+          "dex": "meteora"
+        },
+        {
+          "address": "3qCiZdvg6GeU9jr3f57het9FDVuKej4zv5ZeJhmDmpXL",
+          "dex": "pumpswap"
+        },
+        {
+          "address": "FfuihjSNbeL2sT2Wk5eGtJHEJjmgVee9dXPhpWmn4yRc",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "Df6yfrKC8kZE3KNkrHERKzAetSxbrWeniQfyJY4Jpump",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "93tjgwff5Ac5ThyMi8C4WejVVQq4tuMeMuYW1LEYZ7bu",
+          "dex": "raydium"
+        },
+        {
+          "address": "5k4vYSLmmRj8EWVNjxs9F29B92MaoAWSgqbXobz5VBon",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "6CAsXfiCXZfP8APCG6Vma2DFMindopxiqYQN4LSQfhoC",
+      "split": "cal",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "5qJCeYWzvkrKuD1r7bQDus8ffm2vjrunxNUht6NTeise",
+          "dex": "orca"
+        },
+        {
+          "address": "DbRUHWgc6xmdzn619JWFjCMYJRNZmDsDYSdbsbiF7i6b",
+          "dex": "pancakeswap-v3-solana"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "6XAex22fAkvjenHg89jHzrcMKZdCU1nZJjdr25jsUaaa",
+          "dex": "meteora"
+        },
+        {
+          "address": "GueLj9zGt35QNiJW4RWf7WvtJi1rid9hPYpMP25wuR5A",
+          "dex": "byreal"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "DTiBAEcwuXusjfr7DJ3S84nnRBTo2npcHxbYiNtybk1B",
+          "dex": "meteora"
+        },
+        {
+          "address": "8iibPkw7zbNHMPcihHeBgcL7rDnHteZb2NfvTy8bNm7d",
+          "dex": "meteora"
+        },
+        {
+          "address": "C1cq3X7JvzcWCLx6TXa9KEwMGmemK8WHXurh8bfjN73k",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "DSUvc5qf5LJHHV5e2tD184ixotSnCnwj7i4jJa4Xsrmt",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "7dUKUopcNWW6CcU4eRxCHh1uiMh32zDrmGf6ufqhxann",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "8ssUoNgsmob23argRdQayyMJbvy41hZxwzvXnviFnSvU",
+          "dex": "raydium"
+        },
+        {
+          "address": "8pCjZ9RDTvUtcAkacZ5BKhK8PguwMkiFqpL5fuUCA4Ek",
+          "dex": "pancakeswap-v3-solana"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "Bn9oW3GVKQdgNJG5w5P53dbuZfUtAehwFAniZYry68T8",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "EQp1nZgMJPkbvoYeCkrFpAUdhfzM65TvxtXdBc2BjGN5",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "63LfDmNb3MQ8mw9MtZ2To9bEA2M71kZUUGq5tiJxcqj9",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "4xxM4cdb6MEsCxM52xvYqkNbzvdeWWsPDZrBcTqVGUar",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+      "split": "test",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "BCDdHonby65iduz3Ev3c9v5XjNkzyu5e56KRFHpBM4T9",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "AQAGYQsdU853WAKhXM79CgNdoyhrRwXvYHX6qrDyC1FS",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "TKLSidmLVt3cqGaaodG8tyRzoANfQwoh67AccjmubeZ",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "CGYxcqLiJEoYapZrU7uVGBGfEE15pXDV4mB9AQ8Fsuff",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof",
+      "split": "cal",
+      "venues": 5,
+      "venueList": [
+        {
+          "address": "FZ8MJvdTPbp8juhtFCCzb7LsKunhexgzShGQ59SUJkNL",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "AmXR6YeshKfnx23gQpJkktUXoGb7cAXi5hWk3w2pw1a3",
+          "dex": "orca"
+        },
+        {
+          "address": "B5dL1cPzmzhz3F4ucoUzKnTNSnpybEoHrC4McTYMHkef",
+          "dex": "meteora"
+        },
+        {
+          "address": "HAWNPF6UZ8YgWisd2gsECNSchdn3hQTEujsZtGxKM1MW",
+          "dex": "orca"
+        },
+        {
+          "address": "82RPEfyp6Xa7bBwUDC4HEQsDDt5777m6uPGLExiQxHyX",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "H2xZNz84xkWYzJFpijvdpcekT27B3j2rVBmcqmVTBAGS",
+      "split": "cal",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "Bm2bvPDWHMz9yUVLRTrAN2QP4aajUXgrd1K7UGowvnv1",
+          "dex": "bags-fm"
+        },
+        {
+          "address": "GakDvwPnKfscqmvxShtqMUnNfxXRkHk7U88BEjsqz2w6",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "split": "train",
+      "venues": 5,
+      "venueList": [
+        {
+          "address": "HnhpJPJgBG2KwniMTNW8cVBHvk1hFog3RC3kjnyc23tD",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "HNXTRVNoi63PZvBnVmZCUBouyF76zQbXHYtUpZcxKinc",
+          "dex": "orca"
+        },
+        {
+          "address": "DL3WhGJRCuKJPcE95YRJxHbRer5ofqc6QzxEC1rRajK3",
+          "dex": "meteora"
+        },
+        {
+          "address": "DLZhgwhLVCQWucBVSmY7QwKgcDCQaVvNwQ3DnAoatYzy",
+          "dex": "meteora"
+        },
+        {
+          "address": "JCWhn7o8Lrj8Sf5c6caWngksVD2zb9eMEbQS4z619kFB",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "8Ne5fhU1B7RuBB6v3GhJ9ixuLUJYcRfP9MCEhCuNtsss",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "BT9ZKmryCEbjBz7shP1c9titEGF7L9UQKdSNkME8ERJF",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "AtFKRo6ja43LZJaLwUuCbVTkgLAnweh9kwGopnYMiUpp",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "5BVPUWwq6ttruNj4KL91BwFLdhtBjznB4CtGPzzK6LFG",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "XSTuo1fV7HHMhs4BYiwtrWSLsMCJNrooH2AssWTYZqP",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "4tSYkRZovRM3bW6iLFRANwrUQ9A2xT85KnDuUdksj5B4",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
+      "split": "train",
+      "venues": 5,
+      "venueList": [
+        {
+          "address": "DQfkVMGvZzqdq5jwoCRAyD26rJEioPM6kRGjC7BYts5P",
+          "dex": "jup-lend-amm"
+        },
+        {
+          "address": "AM8rYsQewRaDXt5wimrzEoJuJ7LxLdr1Pur897fkXDgT",
+          "dex": "jup-lend-amm"
+        },
+        {
+          "address": "4tgA77vUnDaTADqGJYhJYT1Qf8nnukxFGohoXR3tzPau",
+          "dex": "orca"
+        },
+        {
+          "address": "DZ2vZJMLKt1cExzyFeyoGV3panTJufRFMiLXJKSa2mPP",
+          "dex": "meteora"
+        },
+        {
+          "address": "EUGzX8kKvbLB55idiETEdXm6NZzB3Dz7c1ui6wGhcviR",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "DBRiDgJAMsM95moTzJs7M9LnkGErpbv9v6CUR1DXnUu5",
+      "split": "test",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "E5H5BXLranyJFHEzvR3R2j6kGDQ3Fnx8sPKSsgYqyya8",
+          "dex": "meteora"
+        },
+        {
+          "address": "3Tz1hb9FfnVQZH8uRWdQ8Y8PE6z8c7hH1F8eJXHus3ra",
+          "dex": "meteora"
+        },
+        {
+          "address": "GD5eJhDmVcosRoU2H27LoFCuYERMTe4Mf1ooban6ba9T",
+          "dex": "humidifi"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "oreoU2P8bN6jkk3jbaiVxYnG1dCXcYxwhwyK9jSybcp",
+      "split": "train",
+      "venues": 13,
+      "venueList": [
+        {
+          "address": "C7hF6MvQwErhsf1KrFvnKzdArb9PsofFiwZdipo9c7cz",
+          "dex": "meteora"
+        },
+        {
+          "address": "3Mt1bpU3fnSXyPEm66HKKXyQTpLWrwYziPLqwTqK4ZT7",
+          "dex": "meteora"
+        },
+        {
+          "address": "27ExzqiGapKFd6NhffapRfdSkuykTVUqY5qeuNnrzBNm",
+          "dex": "orca"
+        },
+        {
+          "address": "7XNR3Ysqg2MbfQX8iMWD4iEF96h2GMsWNT8eZYsLTmua",
+          "dex": "meteora"
+        },
+        {
+          "address": "6iMKsFAkkvXS6E1Q4hyHARQkLn3HFLrwTo1JStLw5q2p",
+          "dex": "meteora"
+        },
+        {
+          "address": "FMhuUk4EDLBykp5S6gw14fMbvKsFoFVg5YuuSvMn3fWh",
+          "dex": "meteora"
+        },
+        {
+          "address": "4b14YJiML4rBJfiQ9SABaffGqrhsCxbb6zztjSv76Cvg",
+          "dex": "meteora"
+        },
+        {
+          "address": "6WTbShSrtQfqNipe8xYUKbdNk31jVXwhaEeQWkMn8mtR",
+          "dex": "meteora"
+        },
+        {
+          "address": "HDXwfUjyKSgi9ndPv9koguBtjFoXRM12k656u17JNmhz",
+          "dex": "meteora"
+        },
+        {
+          "address": "Fst56e9WtMH8ZDZpj5boWqrHrHZuJ2gmknNtsBSB39tK",
+          "dex": "meteora"
+        },
+        {
+          "address": "FxeRAf7vpaHjH2pzPQhR5bdh85gMLni11k7izjwaJMAa",
+          "dex": "raydium"
+        },
+        {
+          "address": "BhvrAuQDDZ7kjrRD5pyU6TFdxFEqiZntMnc8Uumye15L",
+          "dex": "meteora"
+        },
+        {
+          "address": "Vc49WKg7j66BYhvNNZw3FzxLmqUtjhnncX7LxNp3xMV",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ",
+      "split": "cal",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "cb4GFRgEitfu5qtxfRMiqzsaVPwgbD3HEor4cs2jFpn",
+          "dex": "pumpswap"
+        },
+        {
+          "address": "57JmG2uos4wGFtBuerGS2azHEPBBnp8FJRgeLmnx8uXV",
+          "dex": "meteora"
+        },
+        {
+          "address": "F6HVCtf8UnBiCz7nKMTGTHrDNYTmS7sbw4CgoMSN9Dr5",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
+          "dex": "raydium"
+        },
+        {
+          "address": "HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
+          "dex": "orca"
+        },
+        {
+          "address": "8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "split": "test",
+      "venues": 5,
+      "venueList": [
+        {
+          "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "38rXq2BuwdNcfnwydw6S2srpNK9N4gVzf39f69suPMsF",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo",
+          "dex": "orca"
+        },
+        {
+          "address": "GjLusGo2z3mnXPmebhhNt9ocMDJgfdxrDFctVF8Ev3Kg",
+          "dex": "byreal"
+        },
+        {
+          "address": "FCn5zw4gAcfRpQgst5ThFuzBGXbbJ6RocVErgC4vJ9j1",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "61V8vBaqAGMpgDQi4JcAwo1dmBGHsyhzodcPqnEVpump",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "J3b6dvheS2Y1cbMtVz5TCWXNegSjJDbUKxdUVDPoqmS7",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "Bybit2vBJGhPF52GBdNaQfUJ6ZpThSgHBobjWZpLPb4B",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "87pbGHxigtjdMovzkAAFEe8XFVTETjDomoEFfpSFd2yD",
+          "dex": "byreal"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "split": "cal",
+      "venues": 6,
+      "venueList": [
+        {
+          "address": "Hp53XEtt4S8SvPCXarsLSdGfZBuUr5mMmZmX2DRNXQKp",
+          "dex": "orca"
+        },
+        {
+          "address": "ERgpKaq59Nnfm9YRVAAhnq16cZhHxGcDoDWCzXbhiaNw",
+          "dex": "meteora"
+        },
+        {
+          "address": "2uoKbPEidR7KAMYtY4x7xdkHXWqYib5k4CutJauSL3Mc",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "BoeMUkCLHchTD31HdXsbDExuZZfcUppSLpYtV3LZTH6U",
+          "dex": "meteora"
+        },
+        {
+          "address": "Etb72AHGeCAcD72s3PVtzdQGnkYNd2ny4ULb6YgKi58",
+          "dex": "jup-lend-amm"
+        },
+        {
+          "address": "5hWJUNTtEtKmKgDXpthJXXRRmJrz5vJ7uJzrUNVdrwLg",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5",
+      "split": "test",
+      "venues": 5,
+      "venueList": [
+        {
+          "address": "879F697iuDJGMevRkRcnW21fcXiAeLJK1ffsw2ATebce",
+          "dex": "raydium"
+        },
+        {
+          "address": "59qVCM5YsmbaPwuQGjjseVh9FeFHGcVsMnguL1KCNmUs",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "7q6qU4YzceHrpwd5cL3VR5sj2HDYWWCaY7he4ojGg9fC",
+          "dex": "orca"
+        },
+        {
+          "address": "DfbqG5R4SewZsoV9eZyRDrcKzy6ujvkHWNh6xWCLitXc",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "HZo3cJWP52mHZZUqXjiwFZiG3PNPrbYqhcx2pWTncRmk",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "split": "cal",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B",
+          "dex": "orca"
+        },
+        {
+          "address": "9R9nmGDRdLLwWjc9raRjaRoZZNXiXQBEPGFRj6SfSkPQ",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+      "split": "test",
+      "venues": 6,
+      "venueList": [
+        {
+          "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+          "dex": "raydium-clmm"
+        },
+        {
+          "address": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+          "dex": "meteora"
+        },
+        {
+          "address": "7VwJchiKpGR1W3AiDiwDWwV5V2eLjaxeCBGH6cA5Ax9d",
+          "dex": "meteora"
+        },
+        {
+          "address": "XcATqTyxC2JCT8mUqC1buEEiBWEpaBUPXg81ErnBvWD",
+          "dex": "meteora"
+        },
+        {
+          "address": "QAuuVfhgscPGHmC2RegqEkV1ZCjfDatvmDbdyBtYbUA",
+          "dex": "zerofi"
+        },
+        {
+          "address": "2HmUEB8WXgoC797RPh97the6tnJcpp7kHxpQjZRFTdkv",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5",
+          "dex": "meteora"
+        },
+        {
+          "address": "9JP6Tavze8innkv5sQHaNFpEF4WQZyQQcZY97hYM8BgA",
+          "dex": "meteora"
+        },
+        {
+          "address": "9XVKRT2D53LEDyA5jyhBLMEv23kw91iNrXBzvghUDfT9",
+          "dex": "zerofi"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "AUuCEHQ7sm2i5GmaHrpE961voWcTY8U6mgrkhcV7pump",
+      "split": "train",
+      "venues": 5,
+      "venueList": [
+        {
+          "address": "CN5L4sc6NJEHYGcLX2Rdz9qk4FgTdphJVLWgjNGGovYQ",
+          "dex": "raydium"
+        },
+        {
+          "address": "E7NDNE6dGfZ9GCegojpgWATjLQNsrHt5jNTqA6dtYpU7",
+          "dex": "meteora"
+        },
+        {
+          "address": "BaE7uwrXXtk6STzxWThEzwm5WUY8YL7FVy7DnQtDCw5q",
+          "dex": "meteora"
+        },
+        {
+          "address": "H2RHDtz9HyXSVBJXAh4QJofkfjVKLrjeFNA9ehT2Mzb9",
+          "dex": "meteora"
+        },
+        {
+          "address": "HABiUQvg1mSxGfXfaaYvDA2DMETSxXyby66N9gZhuSsH",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "Ax5dAamJPeuaLpFUzs9FdcpoUhHDcxyjPzxCJQidjups",
+      "split": "train",
+      "venues": 2,
+      "venueList": [
+        {
+          "address": "CP222Ubb6wY2J3EnMbMmEGGQdgGWDcUADa358LDN7HxX",
+          "dex": "meteora-damm-v2"
+        },
+        {
+          "address": "CcLeVSjRogyYCrpmG2VgZMWbqigRa2KrapW7tnqguGh",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+      "split": "train",
+      "venues": 3,
+      "venueList": [
+        {
+          "address": "3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK",
+          "dex": "orca"
+        },
+        {
+          "address": "2nJjE2ba3iGtefN4UNM1KN5FdYCwssU4Bzhc8URceqh6",
+          "dex": "orca"
+        },
+        {
+          "address": "7E2VdM6xYRYsUxMsTcofCcwT3JMMfCnBoHaRnZ8z3mZW",
+          "dex": "meteora"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "DSKsi4GQpKhmNkVp5L3axoxxPX2b3mZs1Lr8xdVLQewj",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "8hMamAWJAY3q5Npwbpc5xb9o4kDD1bScWtKq65x4PNue",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "76ULxxCQPM6rfND1hyABWkL46e7zxfirMrSdtLonnQWM",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "AiFDiSyCoWv55eBwDZ63EUYArnFDLtWz7GvXvG1frA3y",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "DUQo8EsfS1Pr7C4rf3h3usjuYixLmZbMUyChAXjvQzQD",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "7GgaLh8GDyLk7Ndt8J2vWMAg4JZgySuGPJbdkmetgdrb",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "BMPm2RhWGvApDS8d2YRe1twrXkByhT57uAdyQ1y8pump",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "CvQWm72oswFCni93V5ihQ1Fwh7Fo6bPYsJRkHMpf2QT",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "kvxDkEQnxcWhoDoxzpnFTuegjstDQyQp44rRAsypump",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "8PGGLn2dtqMiTsYuy91HMGc9RWrZquAFTtUPhBLsCh4S",
+          "dex": "pumpswap"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "5vw1AJ2z6pET514KH2VVPxokkKFn42x19BDT9KQopump",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "5KbXATnq2wMGAxb6LBZoAvp2syiyQeyWYWCVkj4wMpFT",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "7h9izmrH9zxdzDqnxEi63iwo1ALbSpjnBbfzJ8BiTv15",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "E82ZagC8xDviKGqBFC4R1G1cRVBK22msykvjVJHjLCTy",
+          "dex": "raydium-clmm"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "8haWVQBS1Dcq4UiAUrZVZqqYxC3cQucDwGDwx2Ykpump",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "2C5Ls14PZWCT5WNoGidwvVWU1dhE6qKqsAPzrA8XbWXH",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "J96Bv1Pq2WvAjcyL5Pijc96mLqGnXQ3a1g7hAbmTpump",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "F5EkzterHTdVQKL5Z4u3atHAqPi6SZEYzuDnZCviyv85",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "BjUnrJRMopduDQdLqjtxLpZkXpZXaADJfFa3DG49BThL",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "2G2UgetckacoxNywpFbkrmd8FiTyYAfywP4dAMDKkrBn",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "BLbiCHXhX4McdHFLFQxntk8muZf1SAp34gXi4xrPpump",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "2GEQSPLDRXB28KavUSUBviGwav3XAXSW3ypQbLBEUWky",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "5KGxUbJ2vLbETzUNemJ4NJkUpFBTJ6SyPM7yp9zFd2gY",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "FpA6rk47wCigk5mZ8f1oY5GqMjj3qoX8XZkBgiy5qtE5",
+          "dex": "pumpswap"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "FG53WF6VGMb3eg19A76p4x6Ht267q2kze89h79MhZ9CB",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "GjL64phbYz8E5UxuFtfCGNLXU9hsrG4aja2zFHJZtzEQ",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "3Tg6YnNrfPdFfsY14MaNsDMWLseAyrUDS3myJtbaJN6f",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "CixcofsPwHnYWjsoDxXxvLd6uM5fH7w8MFPL9mpQpqtX",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "DQgUXpSMaBRUFYR68HQT2v1dhALrevDerPq8W18Qpump",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "CBETUEM4pfk9V63Z14DP7x3DJTcKNuoddHbHU9uz2GQA",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "4KxtNWc5XTL3cuyc8PJMchqB6RYggvEFeMub727GBAGS",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "4WzfxBthxkz3YdFrJV9VUwN3pPXGRnCojLCUrMeyLcjR",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "HZ2fyTPPZYvxz4GaTrdc533DTWEkGaQaBirJg1Z6x9za",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "6q3GwvqMkaJGHDYybTsh3dL1kpbPwDZGXUWqxyWQDYme",
+          "dex": "orca"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "2r52MbciXsbQAUGcqYbSzZzkwXhLAjQmM6oSMDAfLoat",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "3ZnkW48NwGL4u1DXpBrAcBrG8eMvm2fqcdJfgZUrLMAQ",
+          "dex": "raydium-launchlab"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "DqLEfuN1msGBb8nBmcALBygaSerseidnbWgqo1tfpump",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "HWZVCYc1HkteDYM9L5LhWGkpYHqT1hx5XJAMgTj8DVAM",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "DYHe8XLXtdDoFHYp5zxjjqqthkN85esNettvdeSgKQhy",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "A3BXHzvtY6KguMWPDSAtSMckEietRnGPBGYKYdbqt98f",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000
+      ]
+    },
+    {
+      "mint": "G8LfyGVsjsLzetJ5RWZVAhMo4H9cb58ET1Z6gEZJQdPM",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "ATEQDF6jZwBfqy5jYzLEfjMNxzdk9k32XDmVFjGZEBsc",
+          "dex": "raydium"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "k9PfhDZGrr4SFrvTZCmBetTD56CGTyDDBKtDYXhpump",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "4qxuM17w23wP815wJsoBkmd3hTp2YNPDH9zQnofhhnV4",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "2M2mndufdKUx4msNNCBCMdPsH4f3ueEi9PxAfyHemoon",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "4owJPs2Y7wYpJD1zfPvqPRyAxBJiS5vPmJLoabLdtMWx",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000
+      ]
+    },
+    {
+      "mint": "6Tk3uHQpLDtd4Qob5fduLjfhXxAasWgvdo8hYeswxMiL",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "Ebf8ssrkwuqFtCheCvH4HUHu7cRU6TRZkkUom9VPBQj4",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "DNjBSeDye4eHSyeB9f4viGD4J7nSRtSojjATZMumpump",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "CEkSTL7YRsxsqKpBSGen8H1ZBMngebo8CP3P98PRt4EB",
+          "dex": "pump-fun"
+        }
+      ],
+      "sizesUsd": [
+        100
+      ]
+    },
+    {
+      "mint": "gF9dBuFerSNcD4F37EZnXqKouPxejU1pjMzM32Ppump",
+      "split": "cal",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "AvEnWyT5nZeiSrtXfLxSGimSh7C8BjfP1eQvPxPvRQjw",
+          "dex": "pumpswap"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "LQqEyF7brJ4BK6wUowYaJNCG3M9pvWyHtb83mCupump",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "9Arc97yv1dtMsnGubcLyoBsL5im4ScJkixjmmPDxJLmZ",
+          "dex": "pumpswap"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "64RAhMkFeqy3WjERfbYEPCWa2rWj9ggVzkg5oAGcpump",
+      "split": "test",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "RhYxcvD29v7F8UdKpxJkoW1X68xD9J8ueKd8fatY8Dk",
+          "dex": "pumpswap"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    },
+    {
+      "mint": "2bpT3ksMdwdZ6DuHyq3FDUr7HDwvZ5DRZoT1fUPALJaH",
+      "split": "train",
+      "venues": 1,
+      "venueList": [
+        {
+          "address": "9B8xXGabWeEfCLzwHAwwbjZjQamiFsh7WC8Y5bkvPbqP",
+          "dex": "meteora-damm-v2"
+        }
+      ],
+      "sizesUsd": [
+        100,
+        1000,
+        10000,
+        100000
+      ]
+    }
+  ]
+}

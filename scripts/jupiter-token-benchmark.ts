@@ -36,8 +36,8 @@ import {
   conformalQuantiles,
   errStats,
   hash32,
-  optimalSplit,
   quantile,
+  splitImpactPct,
   splitVenues,
   tokenVenues,
   type TokenImpactCalibration,
@@ -309,19 +309,28 @@ function observations(tokens: Map<string, TokenEntry>, runs: TokenRun[]): Obs[] 
   return out;
 }
 
-function tokenPred(o: Obs, k: number, hops: { major: number; other: number }): number {
+type Measure = "vs-ref" | "depth-only";
+interface Variant {
+  measure: Measure;
+  w: number;
+}
+const NAIVE: Variant = { measure: "vs-ref", w: 1 };
+function tokenPred(o: Obs, k: number, hops: { major: number; other: number }, vr: Variant): number {
   const v = o.tokenVenues.map((x) => ({ ...x, hopPct: x.hop === "none" ? 0 : x.hop === "major" ? hops.major : hops.other }));
-  return optimalSplit(o.sizeUsd, splitVenues(v, cal, o.side), { depthMultiplier: k }).impactPct;
+  return splitImpactPct(o.sizeUsd, splitVenues(v, cal, o.side, vr.w), { depthMultiplier: k, impactMeasure: vr.measure });
 }
 
 const lr = (pred: number, meas: number) => Math.log(meas + EPS) - Math.log(pred + EPS);
 const median = (xs: number[]) => quantile(xs, 0.5);
 
-function fitK(train: Obs[], hops: { major: number; other: number }): { k: number; grid: Array<{ k: number; medAbsLog: number }> } {
+function fitK(train: Obs[], hops: { major: number; other: number }, vr: Variant): { k: number; grid: Array<{ k: number; medAbsLog: number }> } {
   const grid: Array<{ k: number; medAbsLog: number }> = [];
-  for (let lk = 0; lk <= Math.log(20) + 1e-9; lk += Math.log(20) / 60) {
-    const k = Number(Math.exp(lk).toFixed(4));
-    grid.push({ k, medAbsLog: median(train.map((o) => Math.abs(lr(tokenPred(o, k, hops), o.jupPct)))) });
+  // k in [1, 20], log-spaced: unobserved venues can only add depth.
+  for (let i = 0; i <= 30; i++) {
+    const k = Number(Math.exp((i / 30) * Math.log(20)).toFixed(4));
+    // Criterion: the mean over trade sizes of the median |log ratio| at that size (every size counts equally).
+    const per = SIZES.map((sz) => train.filter((o) => o.sizeUsd === sz).map((o) => Math.abs(lr(tokenPred(o, k, hops, vr), o.jupPct)))).filter((x) => x.length);
+    grid.push({ k, medAbsLog: per.reduce((a, x) => a + median(x), 0) / per.length });
   }
   const best = grid.reduce((a, b) => (b.medAbsLog < a.medAbsLog ? b : a));
   return { k: best.k, grid };
@@ -348,6 +357,8 @@ function bandAround(pred: number, q: [number, number]): [number, number] {
 }
 
 type OtherQuote = "all" | "base-only" | "none";
+/** Held-out rows for orders of at least this size (large enough to spread over venues). */
+const FIT_MIN_USD = 10_000;
 
 async function analyze() {
   const stored = JSON.parse(await readFile(path.join(SCRATCH, "tokens.json"), "utf8")) as TokenEntry[];
@@ -357,24 +368,37 @@ async function analyze() {
   const majorHop = TOKEN_IMPACT_DEFAULTS.majorHopPct;
   const hops = { major: majorHop, other: TOKEN_IMPACT_DEFAULTS.otherHopPct };
   // Venue rule for pools against non-major tokens: chosen on TRAIN tokens together with k.
-  const fits = (["none", "base-only", "all"] as OtherQuote[]).map((mode) => {
-    const tokens = new Map(stored.map((t) => [t.mint, withVenues(t, { otherQuote: mode })]));
-    const obs = observations(tokens, R.runs);
-    const fit = fitK(obs.filter((o) => o.split === "train"), hops);
-    const best = fit.grid.find((g) => g.k === fit.k)!.medAbsLog;
-    console.log(`venue rule ${mode}: k = ${fit.k}, train median |log ratio| ${fmt(best)} (k=1: ${fmt(fit.grid[0].medAbsLog)})`);
-    return { mode, tokens, obs, fit, best };
-  });
+  // Every variant is scored on the same tokens: those with a venue under the strictest rule (a pool against SOL / USDC / USDT).
+  const common = new Set(stored.filter((t) => withVenues(t, { otherQuote: "none" }).venues.length > 0).map((t) => t.mint));
+  // "all" (pools where the token is the QUOTE of a non-major token) is reported in the counts but not a candidate: the depth check
+  // cannot read such a pool's FDV rule (it is the other token's), and in this sample it let pools like a $1.6B fake-stablecoin
+  // pool become a token's deepest venue.
+  const fits = (["none", "base-only"] as OtherQuote[]).flatMap((mode) =>
+    [0, 0.05].flatMap((minShare) => {
+      const tokens = new Map(stored.filter((t) => common.has(t.mint)).map((t) => [t.mint, withVenues(t, { otherQuote: mode, minShareOfDeepest: minShare })]));
+      const obs = observations(tokens, R.runs);
+      return (["vs-ref", "depth-only"] as Measure[]).flatMap((measure) =>
+        [1, 0.5, 0.2, 0.1, 0.05, 0].map((w) => {
+          const vr = { measure, w };
+          const fit = fitK(obs.filter((o) => o.split === "train"), hops, vr);
+          const best = fit.grid.find((g) => g.k === fit.k)!.medAbsLog;
+          console.log(`other ${mode.padEnd(9)} minShare ${minShare.toFixed(2)} ${measure.padEnd(10)} w ${w.toFixed(2)}: k = ${fit.k}, train median |log ratio| ${fmt(best)} (k=1: ${fmt(fit.grid[0].medAbsLog)})`);
+          return { mode, minShare, vr, tokens, obs, fit, best };
+        }),
+      );
+    }),
+  );
   const chosen = fits.reduce((a, b) => (b.best < a.best - 1e-9 ? b : a));
-  const { tokens, obs, fit } = chosen;
+  const { tokens, obs, fit, vr } = chosen;
+  const measure = vr.measure;
   const by = (s: Split) => obs.filter((o) => o.split === s);
   const train = by("train");
   const calib = by("cal");
   const test = by("test");
   const k = fit.k;
-  console.log(`chosen venue rule ${chosen.mode}; train ${train.length} obs / ${new Set(train.map((o) => o.mint)).size} tokens; k = ${k}; major hop ${majorHop}%`);
+  console.log(`chosen: other ${chosen.mode}, minShare ${chosen.minShare}, ${measure}, w ${vr.w}; train ${train.length} obs / ${new Set(train.map((o) => o.mint)).size} tokens; k = ${k}; major hop ${majorHop}%`);
   // Split-conformal band on calibration tokens: overall and per group (>= 30 residuals).
-  const resid = (os: Obs[]) => os.map((o) => lr(tokenPred(o, k, hops), o.jupPct));
+  const resid = (os: Obs[]) => os.map((o) => lr(tokenPred(o, k, hops, vr), o.jupPct));
   const qAll = conformalQuantiles(resid(calib), 0.1);
   const byGroup: TokenImpactCalibration["band"]["byGroup"] = {};
   for (const g of ["single", "multi"] as const) {
@@ -391,6 +415,9 @@ async function analyze() {
     otherHopPct: hops.other,
     minReserveUsd: TOKEN_IMPACT_DEFAULTS.minReserveUsd,
     otherQuote: chosen.mode,
+    minShareOfDeepest: chosen.minShare,
+    impactMeasure: measure,
+    secondaryWeight: vr.w,
     epsPct: EPS,
     bandLevel: 0.9,
     band: { impact: qAll.map((x) => Number(x.toFixed(4))) as [number, number], n: calib.length, ...(Object.keys(byGroup).length ? { byGroup } : {}) },
@@ -404,6 +431,8 @@ async function analyze() {
     ["single-venue (control)", (o) => o.group === "single"],
     ["buy", (o) => o.side === "buy"],
     ["sell", (o) => o.side === "sell"],
+    [">= $10k", (o) => o.sizeUsd >= FIT_MIN_USD],
+    ["multi-venue >= $10k", (o) => o.group === "multi" && o.sizeUsd >= FIT_MIN_USD],
     ...SIZES.map((s) => [`$${s.toLocaleString("en-US")}`, (o: Obs) => o.sizeUsd === s] as [string, (o: Obs) => boolean]),
     ...SIZES.map((s) => [`multi $${s.toLocaleString("en-US")}`, (o: Obs) => o.group === "multi" && o.sizeUsd === s] as [string, (o: Obs) => boolean]),
   ];
@@ -415,19 +444,20 @@ async function analyze() {
       tokens: new Set(os.map((o) => o.mint)).size,
       medianJupiterPct: median(os.map((o) => o.jupPct)),
       singlePool: evalRows(os.map((o) => ({ pred: o.singlePct, meas: o.jupPct, band: bandAround(o.singlePct, qSingle) }))),
-      tokenWideK1: evalRows(os.map((o) => ({ pred: tokenPred(o, 1, hops), meas: o.jupPct }))),
+      // The plain split: every venue at its CoinGecko reserve (w = 1), no unobserved depth (k = 1), fee-aware impact.
+      tokenWideNaive: evalRows(os.map((o) => ({ pred: tokenPred(o, 1, hops, NAIVE), meas: o.jupPct }))),
       tokenWide: evalRows(os.map((o) => {
-        const p = tokenPred(o, k, hops);
+        const p = tokenPred(o, k, hops, vr);
         return { pred: p, meas: o.jupPct, band: bandAround(p, qFor(o)) };
       })),
     };
   });
-  console.log("\nHeld-out (test tokens): median |err| pp / median log ratio (meas/pred) / within 2x / 90% band coverage");
+  console.log("\nHeld-out (test tokens): median |err| pp / median |log ratio| / median log ratio (meas/pred) / within 2x / 90% band coverage");
   for (const h of heldOut) {
-    const c = (e: ReturnType<typeof evalRows>) => `${fmt(e.medAbsErrPp)} / ${fmt(e.medLogRatio, 2)} / ${fmt(e.within2x, 2)}${e.bandCoverage !== undefined ? ` / ${fmt(e.bandCoverage, 2)}` : ""}`;
-    console.log(`${h.group.padEnd(24)} n=${String(h.n).padStart(4)} tok=${String(h.tokens).padStart(3)} jup med ${fmt(h.medianJupiterPct)} | single ${c(h.singlePool)} | token k=1 ${c(h.tokenWideK1)} | token ${c(h.tokenWide)}`);
+    const c = (e: ReturnType<typeof evalRows>) => `${fmt(e.medAbsErrPp)} / ${fmt(e.medAbsLogRatio, 2)} / ${fmt(e.medLogRatio, 2)} / ${fmt(e.within2x, 2)}${e.bandCoverage !== undefined ? ` / ${fmt(e.bandCoverage, 2)}` : ""}`;
+    console.log(`${h.group.padEnd(22)} n=${String(h.n).padStart(4)} tok=${String(h.tokens).padStart(3)} jup ${fmt(h.medianJupiterPct)} | single ${c(h.singlePool)} | naive split ${c(h.tokenWideNaive)} | token-wide ${c(h.tokenWide)}`);
   }
-  const calCov = evalRows(calib.map((o) => ({ pred: tokenPred(o, k, hops), meas: o.jupPct, band: bandAround(tokenPred(o, k, hops), qFor(o)) })));
+  const calCov = evalRows(calib.map((o) => ({ pred: tokenPred(o, k, hops, vr), meas: o.jupPct, band: bandAround(tokenPred(o, k, hops, vr), qFor(o)) })));
   // Route facts: share of Jupiter's route legs on CoinGecko-listed venues (multi-venue tokens), and hop counts.
   const multiObs = obs.filter((o) => o.group === "multi");
   const labelCounts: Record<string, number> = {};
@@ -468,7 +498,10 @@ async function analyze() {
     },
     majorHop: R.hop,
     depthMultiplierFit: { k, grid: fit.grid.filter((_, i) => i % 5 === 0 || fit.grid[i].k === k) },
-    venueRuleFit: { chosen: chosen.mode, train: fits.map((f) => ({ otherQuote: f.mode, k: f.fit.k, medAbsLogRatio: f.best })) },
+    venueRuleFit: {
+      chosen: { otherQuote: chosen.mode, minShareOfDeepest: chosen.minShare, impactMeasure: measure, secondaryWeight: vr.w },
+      train: fits.map((f) => ({ otherQuote: f.mode, minShareOfDeepest: f.minShare, impactMeasure: f.vr.measure, secondaryWeight: f.vr.w, k: f.fit.k, medAbsLogRatio: f.best })),
+    },
     calibration: tcal,
     calibrationSplitCoverage: calCov.bandCoverage,
     heldOut,

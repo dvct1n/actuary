@@ -462,6 +462,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
       majorHopPct: tcal.majorHopPct,
       otherHopPct: tcal.otherHopPct,
       otherQuote: tcal.otherQuote,
+      ...(tcal.minShareOfDeepest !== undefined ? { minShareOfDeepest: tcal.minShareOfDeepest } : {}),
     });
     const tc = tokenWideCost(sizeUsd, venues, cal, tcal, "buy");
     if (tc)

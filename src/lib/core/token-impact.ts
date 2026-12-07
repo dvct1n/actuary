@@ -60,6 +60,11 @@ export const TOKEN_IMPACT_DEFAULTS = {
    * for a route back to SOL); "all" keeps both; "none" keeps only pools against SOL / USDC / USDT.
    */
   otherQuote: "base-only" as "all" | "base-only" | "none",
+  /**
+   * Venues below this share of the deepest venue's reserve are dropped (0 keeps all): CoinGecko's reserve and the default fee
+   * of a small secondary pool are the least reliable inputs (out-of-range concentrated liquidity, dynamic fees).
+   */
+  minShareOfDeepest: 0,
 } as const;
 
 /** A pool that trades the token, as CoinGecko lists it. */
@@ -107,7 +112,7 @@ export function tokenVenues(
   tokenMint: string,
   inputMint: string,
   cal: ImpactCalibration,
-  opts: { minReserveUsd?: number; majorHopPct?: number; otherHopPct?: number; maxVenues?: number; otherQuote?: "all" | "base-only" | "none" } = {},
+  opts: { minReserveUsd?: number; majorHopPct?: number; otherHopPct?: number; maxVenues?: number; otherQuote?: "all" | "base-only" | "none"; minShareOfDeepest?: number } = {},
 ): { venues: TokenVenue[]; dropped: DroppedVenue[] } {
   const minR = opts.minReserveUsd ?? TOKEN_IMPACT_DEFAULTS.minReserveUsd;
   const majorHop = opts.majorHopPct ?? TOKEN_IMPACT_DEFAULTS.majorHopPct;
@@ -153,6 +158,15 @@ export function tokenVenues(
     });
   }
   venues.sort((a, b) => b.reserveUsd - a.reserveUsd || (a.address < b.address ? -1 : 1));
+  const minShare = opts.minShareOfDeepest ?? TOKEN_IMPACT_DEFAULTS.minShareOfDeepest;
+  if (minShare > 0 && venues.length) {
+    const cut = minShare * venues[0].reserveUsd;
+    for (let i = venues.length - 1; i >= 1; i--)
+      if (venues[i].reserveUsd < cut) {
+        const [v] = venues.splice(i, 1);
+        dropped.push({ address: v.address, dex: v.dex, reserveUsd: v.reserveUsd, reason: `below ${(minShare * 100).toFixed(0)}% of the deepest venue's reserve` });
+      }
+  }
   for (const v of venues.slice(maxV)) dropped.push({ address: v.address, dex: v.dex, reserveUsd: v.reserveUsd, reason: `beyond the ${maxV} deepest venues` });
   return { venues: venues.slice(0, maxV), dropped };
 }
@@ -260,11 +274,22 @@ export function optimalSplit(sizeUsd: number, venues: SplitVenue[], opts: { dept
   };
 }
 
-/** Split venues for a side: each venue's calibrated family curve (turnover term folded in), fee and hop. */
-export function splitVenues(venues: TokenVenue[], cal: ImpactCalibration, side: "buy" | "sell"): SplitVenue[] {
-  return venues.map((v) => {
+/**
+ * Split venues for a side: each venue's calibrated family curve (turnover term folded in), fee and hop. secondaryWeight w
+ * scales the reserve of every venue but the deepest (venues come deepest first from tokenVenues): CoinGecko's reserve of a
+ * secondary pool is a less reliable measure of the depth Jupiter finds there (stale or out-of-range liquidity).
+ */
+export function splitVenues(venues: TokenVenue[], cal: ImpactCalibration, side: "buy" | "sell", secondaryWeight = 1): SplitVenue[] {
+  const deepest = venues.reduce((m, v, i) => (v.reserveUsd > venues[m].reserveUsd ? i : m), 0);
+  return venues.map((v, i) => {
     const { p } = familyParams(cal, v.family);
-    return { id: v.address, reserveUsd: v.reserveUsd, curve: withTurnover(side === "sell" ? p.sell : p.buy, p.turnover, v.volume24hUsd, v.reserveUsd), feePct: v.feePct, hopPct: v.hopPct };
+    return {
+      id: v.address,
+      reserveUsd: i === deepest ? v.reserveUsd : secondaryWeight * v.reserveUsd,
+      curve: withTurnover(side === "sell" ? p.sell : p.buy, p.turnover, v.volume24hUsd, v.reserveUsd),
+      feePct: v.feePct,
+      hopPct: v.hopPct,
+    };
   });
 }
 
@@ -274,11 +299,22 @@ export interface TokenImpactCalibration {
   fittedOn: string;
   /** Unobserved extra depth: every observed reserve is multiplied by this (fitted on train tokens). */
   depthMultiplier: number;
+  /** Weight of the secondary venues' reserves (splitVenues), fitted on train tokens. Absent: 1. */
+  secondaryWeight?: number;
   majorHopPct: number;
   otherHopPct: number;
   minReserveUsd: number;
   /** Venue rule for pools against non-major tokens (tokenVenues), chosen on the train tokens. */
   otherQuote: "all" | "base-only" | "none";
+  /** Relative venue cutoff (tokenVenues minShareOfDeepest), chosen on the train tokens. */
+  minShareOfDeepest?: number;
+  /**
+   * Which impact the model reports, chosen on the train tokens: "vs-ref" (the fee-aware split, beyond the cheapest venue's
+   * fee + hop, the way Jupiter's impact is measured) or "depth-only" (the split by depth alone, every fee and hop set to 0: fee
+   * differences between venues, which rest on per-DEX default fees, then neither steer the split nor count as impact; the
+   * all-in cost still comes from the fee-aware split). Absent: "vs-ref".
+   */
+  impactMeasure?: "vs-ref" | "depth-only";
   epsPct: number;
   bandLevel: number;
   /** Split-conformal log((jup + eps) / (pred + eps)) quantiles on the calibration tokens, by venue-count group when it had enough points. */
@@ -308,18 +344,26 @@ function bandAround(predPct: number, q: [number, number], eps: number): [number,
   return [Math.min(lo, predPct), Math.max(hi, predPct)];
 }
 
+/** The impact the calibration reports (see TokenImpactCalibration.impactMeasure), %. Monotone in size either way. */
+export function splitImpactPct(sizeUsd: number, sv: SplitVenue[], tcal: Pick<TokenImpactCalibration, "impactMeasure" | "depthMultiplier">): number {
+  const v = tcal.impactMeasure === "depth-only" ? sv.map((x) => ({ ...x, feePct: 0, hopPct: 0 })) : sv;
+  return optimalSplit(sizeUsd, v, { depthMultiplier: tcal.depthMultiplier }).impactPct;
+}
+
 /** Token-wide cost of a size with its band. null without a venue. */
 export function tokenWideCost(sizeUsd: number, venues: TokenVenue[], cal: ImpactCalibration, tcal: TokenImpactCalibration, side: "buy" | "sell" = "buy"): TokenCost | null {
   if (!venues.length) return null;
-  const r = optimalSplit(sizeUsd, splitVenues(venues, cal, side), { depthMultiplier: tcal.depthMultiplier });
+  const sv = splitVenues(venues, cal, side, tcal.secondaryWeight ?? 1);
+  const r = optimalSplit(sizeUsd, sv, { depthMultiplier: tcal.depthMultiplier });
+  const imp = tcal.impactMeasure === "depth-only" ? splitImpactPct(sizeUsd, sv, tcal) : r.impactPct;
   const q = (venues.length > 1 ? tcal.band.byGroup?.multi : tcal.band.byGroup?.single)?.impact ?? tcal.band.impact;
   const byId = new Map(venues.map((v) => [v.address, v]));
   return {
     sizeUsd: r.sizeUsd,
     side,
     venues: venues.length,
-    impactPct: r.impactPct,
-    impactBandPct: r.sizeUsd > 0 ? bandAround(r.impactPct, q, tcal.epsPct) : [0, 0],
+    impactPct: imp,
+    impactBandPct: r.sizeUsd > 0 ? bandAround(imp, q, tcal.epsPct) : [0, 0],
     allInPct: r.allInPct,
     refCostPct: r.refCostPct,
     bandLevel: tcal.bandLevel,
@@ -336,8 +380,8 @@ export function tokenWideCost(sizeUsd: number, venues: TokenVenue[], cal: Impact
 export function tokenWideMaxSize(maxImpactPct: number, venues: TokenVenue[], cal: ImpactCalibration, tcal: TokenImpactCalibration): number {
   if (!venues.length || !(maxImpactPct > 0)) return 0;
   if (maxImpactPct >= 100) return Number.POSITIVE_INFINITY;
-  const sv = splitVenues(venues, cal, "buy");
-  const imp = (s: number) => optimalSplit(s, sv, { depthMultiplier: tcal.depthMultiplier }).impactPct;
+  const sv = splitVenues(venues, cal, "buy", tcal.secondaryWeight ?? 1);
+  const imp = (s: number) => splitImpactPct(s, sv, tcal);
   let lo = Math.log(1e-2);
   let hi = Math.log(1e12);
   if (imp(Math.exp(hi)) <= maxImpactPct) return Math.exp(hi);

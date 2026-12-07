@@ -178,6 +178,8 @@ export function cardSummaryText(r: RiskCardResponse, sizeUsd: number): string {
     : st === "crashed" ? " Dead by the crash rule but still trading: the model's probabilities are out of sample." : "";
   return (
     `Verdict ${c.verdict.toUpperCase()}.${reasons} ${death}${silent} ` +
-    `Slippage for $${sizeUsd.toLocaleString("en-US")}: ${c.slippagePct.toFixed(2)}% on ${c.pool.name} (${c.pool.dex}).`
+    `Slippage for $${sizeUsd.toLocaleString("en-US")}: ${c.slippagePct.toFixed(2)}% on ${c.pool.name} (${c.pool.dex}), ` +
+    `price impact ${c.priceImpactPct.toFixed(2)}% (${c.costSource === "jupiter" ? "live Jupiter quote" : "model estimate"}` +
+    `${c.modelCost && c.costSource === "jupiter" ? `; model ${c.modelCost.priceImpactPct.toFixed(2)}%` : ""}).`
   );
 }

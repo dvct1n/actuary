@@ -76,7 +76,7 @@ export async function GET(req: Request) {
             <Row label="P(death) 30 days" p={c.death?.p30d ?? null} />
           </div>
           <div style={{ display: "flex", marginTop: "auto", justifyContent: "space-between", fontSize: 22, color: "#a1a1aa" }}>
-            <span>{`slippage $${q.sizeUsd.toLocaleString("en-US")} trade: ${c.slippagePct.toFixed(2)}% | model ${c.modelVersion}`}</span>
+            <span>{`$${q.sizeUsd.toLocaleString("en-US")} trade: cost ${c.slippagePct.toFixed(2)}%, impact ${c.priceImpactPct.toFixed(2)}% (${c.costSource === "jupiter" ? "Jupiter" : "model"}) | model ${c.modelVersion}`}</span>
             <span>Data: CoinGecko</span>
           </div>
         </Frame>

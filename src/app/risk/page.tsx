@@ -35,8 +35,10 @@ interface RiskResp {
   bankrollUsd: number;
   kelly: { fraction: number; kellyUsd: number; impactCapUsd: number; binding: "kelly" | "impact" };
   assumptions: { note: string; winProbGivenSurvival: number; payoffB: number; kellyMultiplier: number; maxImpactPct: number };
-  thresholds: { block: { p7d: number; priceImpactPct: number }; caution: { p7d: number; priceImpactPct: number } };
+  thresholds: { block: { p7d: number; priceImpactPct: number; costPct?: number }; caution: { p7d: number; priceImpactPct: number; costPct?: number } };
   caveats: string[];
+  /** The Jupiter quote the server used for the card (same size); null when Jupiter failed. */
+  jupiterQuote?: JupQuote | null;
 }
 type Inputs = RiskInputs;
 const KEY = "actuary:paper-trades";
@@ -101,9 +103,13 @@ export default function RiskPage() {
       if (!r.ok) throw new Error(j.error ?? `Risk card request failed (HTTP ${r.status})`);
       const rc = j as RiskResp;
       setCard(rc);
-      setAnalyzed({ input: v.input, size: v.size, unit: v.unit, bankroll: v.bankroll, sizeSol, sizeUsd });
+      // The card's cost came from this server-side Jupiter quote: reuse it so the paper trade records exactly what was analyzed.
+      const sq = rc.jupiterQuote && rc.card.jupiter?.inputSymbol === "SOL" ? rc.jupiterQuote : null;
+      setAnalyzed({ input: v.input, size: v.size, unit: v.unit, bankroll: v.bankroll, sizeSol: sq ? Number(sq.inAmount) / 1e9 : sizeSol, sizeUsd });
       // Quote against the resolved token mint (the input may have been a pool address). SOL -> SOL is not a swap.
-      if (rc.baseToken.address === SOL_MINT) {
+      if (sq) {
+        setQuote(sq);
+      } else if (rc.baseToken.address === SOL_MINT) {
         setQuoteErr("No Jupiter quote: this card is for SOL itself, and the swap input is SOL.");
       } else {
         try { setQuote(await getQuote(rc.baseToken.address, sizeSol * 1e9)); } catch { setQuoteErr("Jupiter quote unavailable: Jupiter returned no route for this token and size right now. The risk card above does not depend on it."); }
@@ -209,7 +215,7 @@ export default function RiskPage() {
               <RiskCardView card={card.card}>
                 <div className="space-y-1.5 text-muted-foreground">
                   <p>
-                    Verdict rules: block if the pool is already dead by the app&apos;s rule (no day with &ge; $100 volume for more than 14 days, or a &gt;95% crash with no recovery unless the pool still trades actively), P(death 7d) &ge; {card.thresholds.block.p7d * 100}% or price impact &gt; {card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}%, impact &gt; {card.thresholds.caution.priceImpactPct}%, the pool crashed &gt;95% but still trades actively, the pool has been silent for 1 or more full days, or the trade size exceeds the max size.
+                    Verdict rules: block if the pool is already dead by the app&apos;s rule (no day with &ge; $100 volume for more than 14 days, or a &gt;95% crash with no recovery unless the pool still trades actively), P(death 7d) &ge; {card.thresholds.block.p7d * 100}%, price impact &gt; {card.thresholds.block.priceImpactPct}% or all-in cost (fee + impact) &gt; {card.thresholds.block.costPct ?? card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}%, impact &gt; {card.thresholds.caution.priceImpactPct}%, all-in cost &gt; {card.thresholds.caution.costPct ?? card.thresholds.caution.priceImpactPct}%, the pool crashed &gt;95% but still trades actively, the pool has been silent for 1 or more full days, or the trade size exceeds the max size.
                   </p>
                 </div>
               </RiskCardView>
@@ -233,11 +239,15 @@ export default function RiskPage() {
               </div>
             </Panel>
 
-            <Panel title="Jupiter quote" attribution={false} description="Live route for the trade size, from the Jupiter API.">
+            <Panel title="Jupiter quote" attribution={false} description={card.card.costSource === "jupiter" ? "The live route the card's verdict and sizing used (Jupiter API)." : "Live route for the trade size, from the Jupiter API."}>
               {quote ? (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <Stat label="You pay" value={`${(Number(quote.inAmount) / 1e9).toLocaleString(undefined, { maximumFractionDigits: 4 })} SOL`} />
-                  <Stat label="Price impact" value={`${(Number(quote.priceImpactPct) * 100).toFixed(3)}%`} />
+                  <Stat
+                    label="Price impact"
+                    value={`${(card.card.costSource === "jupiter" && card.card.jupiter ? card.card.jupiter.priceImpactPct : Number(quote.priceImpactPct) * 100).toFixed(3)}%`}
+                    hint={card.card.costSource === "jupiter" && card.card.jupiter ? `vs a $1 quote; Jupiter field ${card.card.jupiter.jupiterFieldImpactPct.toFixed(3)}%` : "Jupiter's priceImpactPct"}
+                  />
                   <Stat label="Route" value={<span className="text-sm">{routeLabels(quote) || "n/a"}</span>} className="col-span-2 sm:col-span-1" />
                   <Stat label={`Out (${card.baseToken.symbol} base units)`} value={Number(quote.outAmount).toLocaleString()} hint="before decimals" className="col-span-2 sm:col-span-1" />
                 </div>
@@ -256,7 +266,7 @@ export default function RiskPage() {
             <Panel title="Sizing" attribution={false} description={`Bankroll ${usd0(card.bankrollUsd)}`}>
               <div className="grid grid-cols-2 gap-2">
                 <Stat label="Kelly fraction" value={`${(card.kelly.fraction * 100).toFixed(1)}%`} hint={`= ${usd0(card.kelly.kellyUsd)}`} />
-                <Stat label="Impact cap" value={usd0(card.kelly.impactCapUsd)} hint={`price impact <= ${card.assumptions.maxImpactPct}%`} />
+                <Stat label="Impact cap" value={usd0(card.kelly.impactCapUsd)} hint={`price impact <= ${card.assumptions.maxImpactPct}% (${card.card.costSource === "jupiter" && card.card.jupiter?.impactCapUsd != null ? "Jupiter quotes" : "model"})`} />
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
                 Sizing: death-aware Kelly {(card.kelly.fraction * 100).toFixed(1)}% = {usd0(card.kelly.kellyUsd)}, impact cap {usd0(card.kelly.impactCapUsd)} (binding: <span className="text-foreground">{card.kelly.binding}</span>).

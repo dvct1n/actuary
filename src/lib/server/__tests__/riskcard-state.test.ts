@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { DAY } from "@/lib/core";
 import type { Candle, PoolRecord } from "@/lib/types";
 import { getModel } from "../dataset";
-import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, livePoolState } from "../riskcard";
+import type { JupiterCost } from "../jupiter-cost";
+import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, costCaveats, livePoolState } from "../riskcard";
 
 const NOW = 1_765_000_000 - (1_765_000_000 % DAY); // midnight UTC
 const SOL = "So11111111111111111111111111111111111111112";
@@ -124,7 +125,9 @@ describe("assembleRiskCard", async () => {
     expect(r.card.verdict).toBe("caution");
     expect(r.caveats).toContain(SILENT_NO_MODEL_CAVEAT);
     expect(r.caveats).not.toContain(SILENT_POOL_CAVEAT);
-    for (const t of [...r.caveats.filter((c) => c !== BOTH_MAJOR_CAVEAT), ...r.card.verdictReasons]) expect(t).not.toMatch(/model/i);
+    // No claim about the death model (the cost caveats name the cost model, which does apply to both-major pools).
+    const cost = new Set(costCaveats(r.card));
+    for (const t of [...r.caveats.filter((c) => c !== BOTH_MAJOR_CAVEAT && !cost.has(c)), ...r.card.verdictReasons]) expect(t).not.toMatch(/model/i);
   });
   it("crash-dead but actively trading -> CAUTION with the crash date; same pool not trading -> BLOCK (interrogate-2 #1)", () => {
     // Peak 1.0 until 300 days ago, then 0.01 (a 99% crash, never back above 10%), still trading $50k a day.
@@ -158,5 +161,57 @@ describe("assembleRiskCard", async () => {
     expect(r.card.death).toBeNull();
     expect(r.card.verdict).toBe("ok");
     expect(r.caveats).toContain(BOTH_MAJOR_CAVEAT);
+  });
+
+  // Jupiter-primary cost: the verdict and the impact cap use the live quote; the model estimate and band ride along.
+  const jup = (o: Partial<JupiterCost> = {}): JupiterCost => ({
+    inputMint: SOL,
+    inputSymbol: "SOL",
+    inputUsd: 200,
+    sizeUsd: 25,
+    quote: { inputMint: SOL, outputMint: TOK, inAmount: "125000000", outAmount: "999", priceImpactPct: "0.001", slippageBps: 50 },
+    priceImpactPct: 0.01,
+    jupiterFieldImpactPct: 0.1,
+    slippagePct: 0.3,
+    routeLabels: ["Raydium"],
+    impactCapUsd: 12_345,
+    impactCapMethod: "jupiter-search",
+    impactCapQuotedImpactPct: 1.9,
+    quotes: 5,
+    latencyMs: 400,
+    ...o,
+  });
+  const healthy = () => pool(bars(90, () => 50_000));
+  it("uses the Jupiter quote for the verdict and the impact cap when present", () => {
+    const r = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 25, jupiter: jup() });
+    expect(r.card.costSource).toBe("jupiter");
+    expect(r.card.priceImpactPct).toBe(0.01);
+    expect(r.card.slippagePct).toBe(0.3);
+    expect(r.kelly.impactCapUsd).toBe(12_345);
+    expect(r.card.jupiter?.withinModelBand).toBe(true);
+    expect(r.jupiterQuote?.outAmount).toBe("999");
+    expect(r.card.modelCost?.family).toBe("cpmm");
+    expect(r.caveats.some((c) => /live Jupiter quotes/.test(c))).toBe(true);
+    const big = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 25, jupiter: jup({ priceImpactPct: 6, slippagePct: 6.3 }) });
+    expect(big.card.verdict).toBe("block");
+    expect(big.card.verdictReasons.join(" ")).toMatch(/price impact 6\.00% \(Jupiter quote\) > 5%/);
+    expect(big.card.jupiter?.withinModelBand).toBe(false);
+    expect(big.caveats.some((c) => /On-chain depth differs from the TVL-based estimate/.test(c))).toBe(true);
+  });
+  it("a high fee shows up as all-in cost: CAUTION above 2%, BLOCK above 5%, even with no impact", () => {
+    const c = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 25, jupiter: jup({ priceImpactPct: 0, slippagePct: 3.4 }) });
+    expect(c.card.verdict).toBe("caution");
+    expect(c.card.verdictReasons.join(" ")).toMatch(/all-in cost 3\.40% \(Jupiter quote\)/);
+    const b = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 25, jupiter: jup({ priceImpactPct: 0, slippagePct: 7 }) });
+    expect(b.card.verdict).toBe("block");
+  });
+  it("falls back to the calibrated model without Jupiter, and says so", () => {
+    const r = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 25, jupiter: null });
+    expect(r.card.costSource).toBe("model");
+    expect(r.card.jupiter).toBeNull();
+    expect(r.jupiterQuote).toBeNull();
+    expect(r.card.priceImpactPct).toBeCloseTo(r.card.modelCost!.priceImpactPct, 12);
+    expect(r.kelly.impactCapUsd).toBeCloseTo(r.card.modelCost!.impactCapUsd, 6);
+    expect(r.caveats.some((c) => /No live Jupiter quote/.test(c))).toBe(true);
   });
 });

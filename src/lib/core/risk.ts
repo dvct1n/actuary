@@ -151,6 +151,8 @@ export interface KellySizeInput extends KellyInput {
   feePct?: number;
   /** Maximum acceptable curve price impact, % (default 2). */
   maxImpactPct?: number;
+  /** Impact cap in USD from a better source (Jupiter search or the calibrated model); overrides the constant-product cap. */
+  impactCapUsd?: number;
 }
 
 export interface KellySize extends KellyResult {
@@ -164,7 +166,10 @@ export interface KellySize extends KellyResult {
 export function deathAwareKellySize(i: KellySizeInput): KellySize {
   const k = deathAwareKelly(i);
   const kellyUsd = k.fraction * Math.max(0, i.bankrollUsd);
-  const impactCapUsd = maxSizeForImpact(i.reserveUsd, i.maxImpactPct ?? 2, i.feePct ?? DEFAULT_FEE_PCT);
+  const impactCapUsd =
+    i.impactCapUsd !== undefined && i.impactCapUsd >= 0 && !Number.isNaN(i.impactCapUsd)
+      ? i.impactCapUsd
+      : maxSizeForImpact(i.reserveUsd, i.maxImpactPct ?? 2, i.feePct ?? DEFAULT_FEE_PCT);
   const binding = impactCapUsd < kellyUsd ? "impact" : "kelly";
   return { ...k, kellyUsd, impactCapUsd, maxSizeUsd: Math.min(kellyUsd, impactCapUsd), binding };
 }

@@ -1,19 +1,34 @@
 // Risk card assembly (server-side). Pure thresholds live in RISK_THRESHOLDS.
-import { CLMM_CAVEAT, COINGECKO_DEATH_CONFIG, DAY, DEFAULT_DEATH_CONFIG, DEFAULT_FEE_PCT, poolStartT, computeFeatures, deathAwareKellySize, poolDeath, predictDeath, swapCost } from "@/lib/core";
-import type { SurvivalModel } from "@/lib/core";
+import {
+  COINGECKO_DEATH_CONFIG,
+  DAY,
+  DEFAULT_DEATH_CONFIG,
+  IMPACT_CALIBRATION,
+  calibratedCost,
+  calibratedMaxSizeForImpact,
+  computeFeatures,
+  deathAwareKellySize,
+  dexFamilyFromCoinGecko,
+  familyParams,
+  poolDeath,
+  poolStartT,
+  predictDeath,
+} from "@/lib/core";
+import type { ImpactCalibration, SurvivalModel } from "@/lib/core";
 import { CoinGeckoError, indexIncluded, mapPool } from "@/lib/coingecko";
 import { getTokenPools } from "@/lib/coingecko/token-pools";
 import type { PoolLiveState, PoolRecord, RiskCard } from "@/lib/types";
 import { getClient } from "./coingecko";
 import { prepareCandles } from "./dataset";
+import { fetchJupiterCost, type JupiterCost, type JupQuoteRaw } from "./jupiter-cost";
 import { fetchPoolHistory, getHistoryClient } from "./pool-history";
 
 export const NETWORK = "solana";
 
 /** Single source of truth for the verdict. block beats caution. */
 export const RISK_THRESHOLDS = {
-  block: { p7d: 0.5, priceImpactPct: 5 },
-  caution: { p7d: 0.2, priceImpactPct: 2 },
+  block: { p7d: 0.5, priceImpactPct: 5, costPct: 5 },
+  caution: { p7d: 0.2, priceImpactPct: 2, costPct: 2 },
 } as const;
 
 /** Sizing assumptions (documented on the card). Not estimated from data. */
@@ -85,6 +100,14 @@ export interface VerdictInput {
   /** null: not applicable (both-major pool); the death rules are skipped. */
   p7d: number | null;
   priceImpactPct: number;
+  /**
+   * All-in cost of the trade (fee + impact), %. Judgement call: the same 2% / 5% lines as price impact, because a
+   * dynamic or scheduled fee (seen up to several % on DLMM and DAMM v2 pools in the Jupiter benchmark) costs the trader
+   * just like impact does, while the impact measure cancels it.
+   */
+  costPct?: number;
+  /** Where the impact came from, named in the reason text ("Jupiter quote" or "model"). */
+  impactSource?: "jupiter" | "model";
   sizeUsd?: number;
   maxSizeUsd?: number;
   /** Which cap set maxSizeUsd (for the reason text). */
@@ -120,11 +143,18 @@ export function assessVerdict(x: VerdictInput): { verdict: RiskCard["verdict"]; 
   if (x.p7d !== null && !Number.isFinite(x.p7d)) blocks.push("BLOCK: death probability could not be computed");
   if (!Number.isFinite(x.priceImpactPct)) blocks.push("BLOCK: price impact could not be computed");
   const p = x.p7d !== null && Number.isFinite(x.p7d) ? x.p7d : null;
+  const src = x.impactSource === "jupiter" ? " (Jupiter quote)" : x.impactSource === "model" ? " (model estimate)" : "";
   const imp = Number.isFinite(x.priceImpactPct) ? x.priceImpactPct : null;
   if (p !== null && p >= block.p7d) blocks.push(`BLOCK: P(death 7d) ${(p * 100).toFixed(1)}% >= ${block.p7d * 100}%`);
-  if (imp !== null && imp > block.priceImpactPct) blocks.push(`BLOCK: price impact ${imp.toFixed(2)}% > ${block.priceImpactPct}%`);
+  if (imp !== null && imp > block.priceImpactPct) blocks.push(`BLOCK: price impact ${imp.toFixed(2)}%${src} > ${block.priceImpactPct}%`);
   if (p !== null && p < block.p7d && p >= caution.p7d) cautions.push(`CAUTION: P(death 7d) ${(p * 100).toFixed(1)}% >= ${caution.p7d * 100}%`);
-  if (imp !== null && imp <= block.priceImpactPct && imp > caution.priceImpactPct) cautions.push(`CAUTION: price impact ${imp.toFixed(2)}% > ${caution.priceImpactPct}%`);
+  if (imp !== null && imp <= block.priceImpactPct && imp > caution.priceImpactPct) cautions.push(`CAUTION: price impact ${imp.toFixed(2)}%${src} > ${caution.priceImpactPct}%`);
+  // All-in cost: only when the impact rule did not already fire at the same level (the cost includes the impact).
+  const cost = x.costPct !== undefined && Number.isFinite(x.costPct) ? x.costPct : null;
+  if (cost !== null && cost > block.costPct && !(imp !== null && imp > block.priceImpactPct))
+    blocks.push(`BLOCK: all-in cost ${cost.toFixed(2)}%${src} (fee + impact) > ${block.costPct}%`);
+  else if (cost !== null && cost > caution.costPct && cost <= block.costPct && !(imp !== null && imp > caution.priceImpactPct))
+    cautions.push(`CAUTION: all-in cost ${cost.toFixed(2)}%${src} (fee + impact) > ${caution.costPct}%`);
   if (st?.status === "migrated") cautions.push(`CAUTION: ${poolStateText(st)}`);
   if (st?.status === "crashed") cautions.push(crashedReason(st));
   if (st?.status === "silent" && st.daysSilent >= SILENT_CAUTION_DAYS) {
@@ -278,7 +308,35 @@ export interface RiskCardResponse {
   assumptions: typeof KELLY_ASSUMPTIONS;
   thresholds: typeof RISK_THRESHOLDS;
   caveats: string[];
-  live: { candles: number; asOf: number };
+  live: { candles: number; asOf: number; latencyMs?: { total: number; jupiter: number | null } };
+  /** The raw Jupiter quote the card used (requested size, SOL -> token), for the paper trade and the optional mainnet swap. */
+  jupiterQuote: JupQuoteRaw | null;
+}
+
+/** Cost caveat: what the verdict's cost number is, and whether Jupiter agrees with the model. */
+export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "jupiter" | "priceImpactPct">): string[] {
+  const m = card.modelCost;
+  const j = card.jupiter;
+  if (!m) return [];
+  const band = `${m.impactBandPct[0].toFixed(2)}-${m.impactBandPct[1].toFixed(2)}%`;
+  const est = `model estimate ${m.priceImpactPct.toFixed(2)}% (${Math.round(m.bandLevel * 100)}% band ${band}; ${m.family} fit on live Jupiter quotes, see docs/METHODOLOGY.md)`;
+  const out: string[] = [];
+  if (card.costSource === "jupiter" && j) {
+    out.push(
+      `Price impact and the impact cap come from live Jupiter quotes (best route, ${j.inputSymbol} -> token, impact measured against a $1 quote on the same route); ${est}.`,
+    );
+    if (!j.withinModelBand)
+      out.push(
+        `On-chain depth differs from the TVL-based estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside the model's ${Math.round(m.bandLevel * 100)}% band (${band}). ` +
+          "Jupiter may route through other pools, or the pool's liquidity sits in a narrow price range.",
+      );
+  } else {
+    out.push(
+      `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${est}. ` +
+        "Concentrated-liquidity pools can deviate a lot from a TVL-based estimate, especially for trades above about 1% of TVL.",
+    );
+  }
+  return out;
 }
 
 /** Days of daily candles the model features use (unchanged since training: the features see the last 100 days). */
@@ -309,6 +367,9 @@ export interface AssembleInput {
   dataVersion: string;
   windowDays?: number;
   securityMissing?: boolean;
+  /** Live Jupiter cost for the requested size (null / absent: the calibrated model is used). */
+  jupiter?: JupiterCost | null;
+  calibration?: ImpactCalibration;
 }
 
 /** Pure part of the card: features, model, cost, Kelly, dead/silent check, verdict and caveats. */
@@ -318,8 +379,16 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   const bothMajor = isBothMajor(rec);
   const death = bothMajor ? null : predictDeath(model, features);
   const poolState = livePoolState(x.historyCandles ? { ...rec, candles: x.historyCandles } : rec, now, x.windowDays ?? LIVE_WINDOW_DAYS, x.coverage);
-  const fee = rec.feeTierPct ?? DEFAULT_FEE_PCT;
-  const cost = swapCost(sizeUsd, rec.reserveUsd, fee);
+  // Cost: the live Jupiter quote when available (executable), else the model calibrated on Jupiter quotes.
+  const cal = x.calibration ?? IMPACT_CALIBRATION;
+  const mc = calibratedCost(sizeUsd, rec.reserveUsd, rec.dex, cal, rec.feeTierPct !== undefined ? { feePct: rec.feeTierPct } : {});
+  const modelCap = calibratedMaxSizeForImpact(rec.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, rec.dex, cal);
+  const fee = mc.feePct;
+  const j = x.jupiter ?? null;
+  const priceImpactPct = j ? j.priceImpactPct : mc.impactPct;
+  // Jupiter's all-in cost needs a token USD price; without one, apply the model fee to Jupiter's impact.
+  const slippagePct = j ? (j.slippagePct ?? (1 - (1 - fee / 100) * (1 - j.priceImpactPct / 100)) * 100) : mc.slippagePct;
+  const impactCapUsd = j && j.impactCapUsd !== null ? j.impactCapUsd : modelCap;
   // Death probability used for sizing: 1 for a pool that is already dead (so no size is recommended),
   // 0 for a both-major pool (as LP Lab does), else the model's p7d.
   const dKelly = poolState.status === "dead" ? 1 : death ? death.p7d : 0;
@@ -334,10 +403,13 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     reserveUsd: rec.reserveUsd,
     feePct: fee,
     maxImpactPct: KELLY_ASSUMPTIONS.maxImpactPct,
+    impactCapUsd,
   });
   const v = assessVerdict({
     p7d: death ? death.p7d : null,
-    priceImpactPct: cost.priceImpactPct,
+    priceImpactPct,
+    costPct: slippagePct,
+    impactSource: j ? "jupiter" : "model",
     sizeUsd,
     maxSizeUsd: kelly.maxSizeUsd,
     binding: kelly.binding,
@@ -348,10 +420,39 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     features,
     death,
     poolState,
-    slippagePct: cost.slippagePct,
-    priceImpactPct: cost.priceImpactPct,
+    slippagePct,
+    priceImpactPct,
     feePct: fee,
     maxSizeUsd: kelly.maxSizeUsd,
+    costSource: j ? "jupiter" : "model",
+    modelCost: {
+      family: mc.family,
+      familyFit: mc.familyFit,
+      feePct: mc.feePct,
+      priceImpactPct: mc.impactPct,
+      slippagePct: mc.slippagePct,
+      impactBandPct: mc.impactBandPct,
+      slippageBandPct: mc.slippageBandPct,
+      bandLevel: mc.bandLevel,
+      impactCapUsd: modelCap,
+      calibration: cal.version,
+    },
+    jupiter: j
+      ? {
+          inputSymbol: j.inputSymbol,
+          inAmount: j.quote.inAmount,
+          outAmount: j.quote.outAmount,
+          priceImpactPct: j.priceImpactPct,
+          jupiterFieldImpactPct: j.jupiterFieldImpactPct,
+          slippagePct: j.slippagePct,
+          routeLabels: j.routeLabels,
+          impactCapUsd: j.impactCapUsd,
+          impactCapMethod: j.impactCapMethod,
+          withinModelBand: j.priceImpactPct >= mc.impactBandPct[0] - 1e-9 && j.priceImpactPct <= mc.impactBandPct[1] + 1e-9,
+          quotes: j.quotes,
+          latencyMs: j.latencyMs,
+        }
+      : null,
     verdict: v.verdict,
     verdictReasons: v.reasons,
     dataVersion: x.dataVersion,
@@ -369,7 +470,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     );
   } else if (poolState.status === "silent" || poolState.status === "migrated") caveats.push(bothMajor ? SILENT_NO_MODEL_CAVEAT : SILENT_POOL_CAVEAT);
   if (bothMajor) caveats.push(BOTH_MAJOR_CAVEAT);
-  caveats.push(CLMM_CAVEAT);
+  caveats.push(...costCaveats(card));
   if (x.securityMissing) caveats.push("Token security data was unavailable; holder concentration and authority flags use model defaults.");
   if (rec.candles.length < 8) caveats.push("Fewer than 8 daily candles: return and volatility features are weak.");
   return {
@@ -383,6 +484,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     thresholds: RISK_THRESHOLDS,
     caveats,
     live: { candles: rec.candles.length, asOf: now },
+    jupiterQuote: j ? j.quote : null,
   };
 }
 
@@ -393,6 +495,7 @@ export async function buildLiveRiskCard(
   model: SurvivalModel,
   dataVersion: string,
 ): Promise<RiskCardResponse> {
+  const t0 = Date.now();
   const client = getClient();
   const { pool, via } = await resolvePool(id);
   // The token being evaluated: the requested mint if given, else the non-SOL/stable side.
@@ -407,10 +510,23 @@ export async function buildLiveRiskCard(
   const hc = getHistoryClient();
   const fetchPage = async (before: number | undefined) =>
     (await hc.getPoolOhlcv(NETWORK, pool.address, "day", { token: side, limit: 1000, maxPages: 1, toTs: before, ttlSec: 300 })).candles;
-  const [ohlcv, security] = await Promise.all([
+  const cal = IMPACT_CALIBRATION;
+  const tJ = Date.now();
+  let jupiterMs: number | null = null;
+  const [ohlcv, security, jupiter] = await Promise.all([
     // Full daily history back to pool creation (paged, capped, older pages cached), so an old crash is seen.
     fetchPoolHistory(`${pool.address}|${side}`, pool.createdAt, now, fetchPage),
     client.getSecurity(NETWORK, target.address).catch(() => undefined),
+    // Live Jupiter quotes (in parallel with CoinGecko; bounded requests and time; null on any failure).
+    jupiterEnabled()
+      ? fetchJupiterCost({
+          tokenMint: target.address,
+          sizeUsd,
+          maxImpactPct: KELLY_ASSUMPTIONS.maxImpactPct,
+          modelB: familyParams(cal, dexFamilyFromCoinGecko(pool.dex)).p.buy.b,
+          modelCapUsd: calibratedMaxSizeForImpact(pool.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, pool.dex, cal),
+        }).then((r) => ((jupiterMs = Date.now() - tJ), r))
+      : Promise.resolve(null),
   ]);
   // Same convention as training: bar open -> bar close (+1 day), still-open bar dropped.
   const history = prepareCandles(ohlcv.candles, now);
@@ -427,8 +543,10 @@ export async function buildLiveRiskCard(
         `: it has not traded, so it is inactive (dead by the app's rule) or brand new.`,
     );
   }
-  return assembleRiskCard({
+  const out = assembleRiskCard({
     rec,
+    jupiter,
+    calibration: cal,
     target: { address: target.address, symbol: target.symbol },
     via,
     now,
@@ -440,4 +558,11 @@ export async function buildLiveRiskCard(
     coverage: { fromT: ohlcv.fromT, complete: ohlcv.complete },
     securityMissing: !security,
   });
+  out.live.latencyMs = { total: Date.now() - t0, jupiter: jupiterMs };
+  return out;
+}
+
+/** Live Jupiter quotes in the risk card; ACTUARY_DISABLE_JUPITER=1 turns them off (the model is used). */
+export function jupiterEnabled(): boolean {
+  return process.env.ACTUARY_DISABLE_JUPITER !== "1";
 }

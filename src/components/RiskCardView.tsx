@@ -12,10 +12,50 @@ const usd = (x: number) => `$${x.toLocaleString("en-US", { maximumFractionDigits
 
 type Verdict = RiskCard["verdict"];
 export const VERDICT: Record<Verdict, { label: string; icon: LucideIcon; variant: "success" | "warning" | "danger"; text: string; box: string; summary: string }> = {
-  ok: { label: "OK", icon: CircleCheck, variant: "success", text: "text-success", box: "border-success/30 bg-success/[0.06]", summary: "Death risk and price impact are under the caution thresholds." },
-  caution: { label: "CAUTION", icon: TriangleAlert, variant: "warning", text: "text-warning", box: "border-warning/30 bg-warning/[0.06]", summary: "Elevated death risk or price impact, a silent pool, or the size is above the death-aware max." },
-  block: { label: "BLOCK", icon: OctagonX, variant: "danger", text: "text-danger", box: "border-danger/30 bg-danger/[0.06]", summary: "The pool is already dead, or death risk or price impact is above the block threshold." },
+  ok: { label: "OK", icon: CircleCheck, variant: "success", text: "text-success", box: "border-success/30 bg-success/[0.06]", summary: "Death risk, price impact and all-in cost are under the caution thresholds." },
+  caution: { label: "CAUTION", icon: TriangleAlert, variant: "warning", text: "text-warning", box: "border-warning/30 bg-warning/[0.06]", summary: "Elevated death risk, price impact or all-in cost, a silent pool, or the size is above the death-aware max." },
+  block: { label: "BLOCK", icon: OctagonX, variant: "danger", text: "text-danger", box: "border-danger/30 bg-danger/[0.06]", summary: "The pool is already dead, or death risk, price impact or all-in cost is above the block threshold." },
 };
+
+/** "Model vs Jupiter" row: the executable Jupiter impact next to the calibrated model estimate and its band. */
+export function ModelVsJupiter({ card }: { card: RiskCard }) {
+  const m = card.modelCost!;
+  const j = card.jupiter;
+  const band = `${m.impactBandPct[0].toFixed(2)}-${m.impactBandPct[1].toFixed(2)}%`;
+  return (
+    <div className="col-span-2 rounded-2xl border bg-surface p-3 text-xs sm:col-span-3" data-testid="model-vs-jupiter">
+      <div className="mb-1.5 font-medium text-muted-foreground">Model vs Jupiter</div>
+      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-3">
+        <div>
+          <span className="text-muted-foreground">Jupiter impact: </span>
+          <span className="num text-foreground">{j ? `${j.priceImpactPct.toFixed(3)}%` : "unavailable"}</span>
+          {j && <span className="text-muted-foreground"> ({j.routeLabels.join(" > ") || "route n/a"})</span>}
+        </div>
+        <div>
+          <span className="text-muted-foreground">Model: </span>
+          <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span>
+          <span className="text-muted-foreground"> ({Math.round(m.bandLevel * 100)}% band {band})</span>
+        </div>
+        <div>
+          {j ? (
+            j.withinModelBand ? (
+              <span className="text-success">Jupiter inside the model band</span>
+            ) : (
+              <span className="text-warning">Diverges: on-chain depth differs from the TVL-based estimate</span>
+            )
+          ) : (
+            <span className="text-muted-foreground">Verdict uses the model estimate</span>
+          )}
+        </div>
+        <div className="sm:col-span-3 text-muted-foreground">
+          Impact cap ({card.costSource === "jupiter" && j?.impactCapUsd != null ? `Jupiter ${j.impactCapMethod === "jupiter-search" ? "search" : "interpolated"}` : "model"}):{" "}
+          <span className="num text-foreground">{usd(card.costSource === "jupiter" && j?.impactCapUsd != null ? j.impactCapUsd : m.impactCapUsd)}</span>
+          {j && <> · model cap {usd(m.impactCapUsd)} · {j.quotes} Jupiter quotes in {j.latencyMs} ms</>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /** Verdict as a badge: icon + text label, never color alone. */
 export function VerdictBadge({ verdict, className }: { verdict: Verdict; className?: string }) {
@@ -115,9 +155,10 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Reserve" value={usd(card.pool.reserveUsd)} />
-        <Stat label="Slippage (size)" value={`${card.slippagePct.toFixed(3)}%`} />
-        <Stat label="Price impact" value={`${card.priceImpactPct.toFixed(3)}%`} />
-        <Stat label="Fee" value={`${card.feePct}%`} />
+        <Stat label="Slippage (size)" value={`${card.slippagePct.toFixed(3)}%`} hint={card.costSource === "jupiter" ? "Jupiter quote" : card.costSource === "model" ? "model estimate" : undefined} />
+        <Stat label="Price impact" value={`${card.priceImpactPct.toFixed(3)}%`} hint={card.costSource === "jupiter" ? "Jupiter quote" : card.costSource === "model" ? "model estimate" : undefined} />
+        <Stat label="Fee" value={`${Number(card.feePct.toFixed(3))}%`} hint={card.modelCost ? `${card.modelCost.family} default` : undefined} />
+        {card.modelCost && <ModelVsJupiter card={card} />}
         <Stat
           label="Last day with volume >= $100"
           value={card.poolState.lastActiveT ? `${card.poolState.daysSilent}d ago` : `none in ${card.poolState.windowDays}d`}

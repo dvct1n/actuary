@@ -159,6 +159,9 @@ async function main() {
     const quote = await p.getByText("You pay", { exact: true }).isVisible().catch(() => false);
     const quoteMsg = await p.getByText(/Jupiter quote unavailable/).isVisible().catch(() => false);
     c(`Jupiter quote shown (${quote ? "quote" : quoteMsg ? "unavailable message" : "nothing"})`, quote);
+    const mvj = p.getByTestId("model-vs-jupiter");
+    c("Model vs Jupiter row rendered", await mvj.isVisible());
+    c(`Model vs Jupiter row has a Jupiter impact (${((await mvj.textContent()) ?? "").slice(0, 80)})`, /Jupiter impact: \d/.test((await mvj.textContent()) ?? ""));
     await p.evaluate(() => window.scrollTo(0, 330));
     await p.waitForTimeout(300);
     await snap("03-risk-card.png");

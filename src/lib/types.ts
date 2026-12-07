@@ -95,6 +95,39 @@ export interface PoolLiveState {
   activity?: { activeDaysLast7: number; volume24hUsd: number };
 }
 
+export interface CostEstimate {
+  family: string;
+  /** false when the DEX family had too few benchmark pools and the global fit was used. */
+  familyFit: boolean;
+  feePct: number;
+  priceImpactPct: number;
+  slippagePct: number;
+  impactBandPct: [number, number];
+  slippageBandPct: [number, number];
+  bandLevel: number;
+  /** Largest size under the impact cap by the model, USD. */
+  impactCapUsd: number;
+  calibration: string;
+}
+
+export interface JupiterCostSummary {
+  inputSymbol: "SOL" | "USDC";
+  /** Input amount in the input token's base units, and the output amount in the token's base units. */
+  inAmount: string;
+  outAmount: string;
+  priceImpactPct: number;
+  /** Jupiter's own priceImpactPct field, %. */
+  jupiterFieldImpactPct: number;
+  slippagePct: number | null;
+  routeLabels: string[];
+  impactCapUsd: number | null;
+  impactCapMethod: "jupiter-search" | "jupiter-interpolated" | null;
+  /** true when Jupiter's impact lies inside the model's 90% band. */
+  withinModelBand: boolean;
+  quotes: number;
+  latencyMs: number;
+}
+
 export interface RiskCard {
   pool: Pick<PoolRecord, "address" | "name" | "dex" | "reserveUsd">;
   features: PoolFeatures;
@@ -104,10 +137,19 @@ export interface RiskCard {
   poolState: PoolLiveState;
   /** One line per verdict rule that fired, e.g. "CAUTION: size $100 is above the illustrative Kelly cap of $38". Empty when OK. */
   verdictReasons: string[];
-  slippagePct: number; // for the requested size
+  /** All-in cost for the requested size, %: Jupiter's quote when costSource is "jupiter" (vs Jupiter's mid), else the model. */
+  slippagePct: number;
+  /** Price impact for the requested size, %: Jupiter (vs a $1 quote on the same route) when costSource is "jupiter", else the model. Drives the verdict. */
   priceImpactPct: number;
+  /** Model fee (per-DEX default from the Jupiter benchmark), %. */
   feePct: number;
   maxSizeUsd: number; // death-aware Kelly cap
+  /** Which cost the verdict and sizing used: a live Jupiter quote (executable) or the calibrated model (fallback). */
+  costSource?: "jupiter" | "model";
+  /** Calibrated model estimate for this pool, with its 90% band (src/lib/core/impact.ts). */
+  modelCost?: CostEstimate;
+  /** Live Jupiter quote summary; null when Jupiter failed or timed out (the model is used instead). */
+  jupiter?: JupiterCostSummary | null;
   verdict: "ok" | "caution" | "block";
   dataVersion: string; // snapshot hash
   modelVersion: string;

@@ -109,27 +109,74 @@ export interface SnappedParams {
   survivalThreshold: number | null;
 }
 
-/** Snap UI params to the grid. `adjusted` lists every change, in words, for the response and the UI. */
+/** Snap UI params to the grid. `adjusted` lists every change (snapped, defaulted or ignored), in words. */
 export function snap(ui: UiParams): { used: SnappedParams; adjusted: string[] } {
   const adjusted: string[] = [];
-  const pick = (label: string, values: readonly number[], x: number) => {
+  const pick = (label: keyof UiParams, values: readonly number[], given: number | undefined, def: number) => {
+    const x = given ?? def;
     const v = nearest(values, x);
-    if (v !== x) adjusted.push(`${label} ${x} -> ${v}`);
+    if (given === undefined) adjusted.push(`${label} not given -> ${v} (default)`);
+    else if (v !== x) adjusted.push(`${label} ${x} -> ${v}`);
     return v;
   };
-  const entryAgeDays = pick("entryAgeDays", BACKTEST_GRID.entryAgeDays, ui.entryAgeDays ?? 2);
-  const minVolume24hUsd = pick("minVolume24hUsd", BACKTEST_GRID.minVolume24hUsd, ui.minVolume24hUsd ?? 50_000);
-  const holdDays = pick("holdDays", BACKTEST_GRID.holdDays, ui.holdDays ?? 30);
+  const entryAgeDays = pick("entryAgeDays", BACKTEST_GRID.entryAgeDays, ui.entryAgeDays, 2);
+  const minVolume24hUsd = pick("minVolume24hUsd", BACKTEST_GRID.minVolume24hUsd, ui.minVolume24hUsd, 50_000);
+  const holdDays = pick("holdDays", BACKTEST_GRID.holdDays, ui.holdDays, 30);
   const tp = ui.tpPct ?? 0;
   const sl = ui.slPct ?? 0;
   const exit = nearestExit(tp, sl);
-  if (exit.tpPct !== (tp > 0 ? tp : 0) || exit.slPct !== (sl > 0 ? sl : 0)) adjusted.push(`tpPct/slPct ${tp}/${sl} -> ${exit.tpPct}/${exit.slPct}`);
+  if (exit.tpPct !== (tp > 0 ? tp : 0) || exit.slPct !== (sl > 0 ? sl : 0)) adjusted.push(`tpPct/slPct ${tp}/${sl} -> ${exit.tpPct}/${exit.slPct} (${exit.id})`);
   const survivalFilter = ui.survivalFilter === true;
-  const survivalThreshold = survivalFilter ? pick("survivalThreshold", BACKTEST_GRID.survivalThreshold, ui.survivalThreshold ?? 0.8) : null;
+  const survivalThreshold = survivalFilter ? pick("survivalThreshold", BACKTEST_GRID.survivalThreshold, ui.survivalThreshold, 0.8) : null;
   if (ui.minReserveUsd !== undefined && ui.minReserveUsd > 0) adjusted.push("minReserveUsd ignored (not in the grid)");
   if (ui.positionUsd !== undefined && ui.positionUsd > 0) adjusted.push("positionUsd ignored (grid uses 10% of equity per trade)");
   else if (ui.positionFrac !== undefined && ui.positionFrac !== 0.1) adjusted.push("positionFrac ignored (grid uses 0.1)");
   return { used: { entryAgeDays, minVolume24hUsd, holdDays, exit, survivalFilter, survivalThreshold }, adjusted };
+}
+
+/**
+ * Sweep dimensions -> grid exits and hold days, reporting every snap, unknown id, fallback and collapsed duplicate.
+ * Exported for tests.
+ */
+export function snapSweep(used: SnappedParams, sw: SweepSpec): { exits: GridExit[]; holds: number[]; adjusted: string[] } {
+  const adjusted: string[] = [];
+  const holds: number[] = [];
+  for (const h of sw.holdDays) {
+    const v = nearest(BACKTEST_GRID.holdDays, h);
+    if (v !== h) adjusted.push(`sweep.holdDays ${h} -> ${v}`);
+    if (!holds.includes(v)) holds.push(v);
+  }
+  if (!holds.length) holds.push(used.holdDays);
+
+  let exits: GridExit[] = [];
+  let requested = 1;
+  if (sw.exits.length) {
+    const known = new Set(BACKTEST_GRID.exits.map((e) => e.id));
+    for (const id of sw.exits) if (!known.has(id)) adjusted.push(`sweep.exits "${id}" ignored (unknown exit rule; valid: ${[...known].join(", ")})`);
+    exits = BACKTEST_GRID.exits.filter((e) => sw.exits.includes(e.id));
+    requested = new Set(sw.exits).size;
+    if (sw.tpPct.length || sw.slPct.length) adjusted.push("sweep.tpPct/slPct ignored (sweep.exits given)");
+  } else if (sw.tpPct.length || sw.slPct.length) {
+    const ids = new Set<string>();
+    const tps = sw.tpPct.length ? sw.tpPct : [0];
+    const sls = sw.slPct.length ? sw.slPct : [0];
+    for (const tp of tps)
+      for (const sl of sls) {
+        const e = nearestExit(tp, sl);
+        if (e.tpPct !== (tp > 0 ? tp : 0) || e.slPct !== (sl > 0 ? sl : 0)) adjusted.push(`sweep tpPct/slPct ${tp}/${sl} -> ${e.tpPct}/${e.slPct} (${e.id})`);
+        ids.add(e.id);
+      }
+    requested = tps.length * sls.length;
+    exits = BACKTEST_GRID.exits.filter((e) => ids.has(e.id));
+  } else exits = [used.exit];
+  if (!exits.length) {
+    exits = [used.exit];
+    adjusted.push(`sweep: no valid exit rule, using ${used.exit.id}`);
+  }
+  const reqCombos = requested * (sw.holdDays.length || 1);
+  const runs = exits.length * holds.length;
+  if (runs < reqCombos) adjusted.push(`sweep: ${reqCombos} requested combinations map to ${runs} distinct grid runs`);
+  return { exits, holds, adjusted };
 }
 
 function keyFor(p: SnappedParams, window: "full" | "test", filter: "off" | number): string {
@@ -164,9 +211,11 @@ function precomputedInfo(used: SnappedParams, adjusted: string[]) {
   };
 }
 
-export async function precomputedSingle(ui: UiParams) {
+export async function precomputedSingle(ui: UiParams, extraAdjusted: string[] = []) {
   const g = await getGrid();
-  const { used, adjusted } = snap(ui);
+  const snapped = snap(ui);
+  const used = snapped.used;
+  const adjusted = [...snapped.adjusted, ...extraAdjusted];
   const on = used.survivalFilter;
   const r = run(g, keyFor(used, on ? "test" : "full", on ? used.survivalThreshold! : "off"));
   const baseline = on ? run(g, keyFor(used, "test", "off")).result : undefined;
@@ -184,22 +233,14 @@ export async function precomputedSingle(ui: UiParams) {
 }
 
 /** Sweep = subset of the grid: exit rules x hold days, other parameters snapped from the base request. */
-export async function precomputedSweep(ui: UiParams, sw: SweepSpec) {
+export async function precomputedSweep(ui: UiParams, sw: SweepSpec, extraAdjusted: string[] = []) {
   const g = await getGrid();
   const { used, adjusted } = snap(ui);
+  const s = snapSweep(used, sw);
   const on = used.survivalFilter;
-  const holds = sw.holdDays.length ? [...new Set(sw.holdDays.map((h) => nearest(BACKTEST_GRID.holdDays, h)))] : [used.holdDays];
-  let exits: GridExit[];
-  if (sw.exits.length) exits = BACKTEST_GRID.exits.filter((e) => sw.exits.includes(e.id));
-  else if (sw.tpPct.length || sw.slPct.length) {
-    const ids = new Set<string>();
-    for (const tp of sw.tpPct.length ? sw.tpPct : [0]) for (const sl of sw.slPct.length ? sw.slPct : [0]) ids.add(nearestExit(tp, sl).id);
-    exits = BACKTEST_GRID.exits.filter((e) => ids.has(e.id));
-  } else exits = [used.exit];
-  if (!exits.length) exits = [used.exit];
   const results: BacktestResult[] = [];
-  for (const exit of exits) {
-    for (const holdDays of holds) {
+  for (const exit of s.exits) {
+    for (const holdDays of s.holds) {
       const r = run(g, keyFor({ ...used, exit, holdDays }, on ? "test" : "full", on ? used.survivalThreshold! : "off")).result;
       results.push({ ...r, naive: { ...r.naive, equity: [] }, honest: { ...r.honest, equity: [] } });
     }
@@ -207,8 +248,8 @@ export async function precomputedSweep(ui: UiParams, sw: SweepSpec) {
   return {
     results,
     ...common(g, on),
-    ...precomputedInfo(used, adjusted),
-    sweep: { exits: exits.map((e) => e.id), holdDays: holds },
+    ...precomputedInfo(used, [...adjusted, ...s.adjusted, ...extraAdjusted]),
+    sweep: { exits: s.exits.map((e) => e.id), holdDays: s.holds },
   };
 }
 

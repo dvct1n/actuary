@@ -37,7 +37,9 @@ describe("backtest grid helpers", () => {
     const s = snap({ entryAgeDays: 5, holdDays: 30, survivalFilter: true, survivalThreshold: 0.8, minReserveUsd: 1000 });
     expect(s.used.entryAgeDays).toBe(3);
     expect(s.used.survivalThreshold).toBe(0.9);
-    expect(s.adjusted.length).toBe(3);
+    // entryAgeDays snapped, minVolume24hUsd defaulted, survivalThreshold snapped, minReserveUsd ignored.
+    expect(s.adjusted).toHaveLength(4);
+    expect(s.adjusted.join("|")).toMatch(/minVolume24hUsd not given -> 50000 \(default\)/);
   });
 });
 

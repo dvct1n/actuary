@@ -41,38 +41,103 @@ export interface SweepSpec {
   exits: string[];
 }
 
-type Num = number | undefined;
-const num = (v: unknown): Num => {
-  if (v === undefined || v === null || v === "") return undefined;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : undefined;
-};
-const list = (v: unknown): number[] => (Array.isArray(v) ? v.map(Number).filter((n) => Number.isFinite(n)) : []);
-
-export function parseUi(body: Record<string, unknown>): UiParams {
-  return {
-    minVolume24hUsd: num(body.minVolume24hUsd),
-    minReserveUsd: num(body.minReserveUsd),
-    entryAgeDays: num(body.entryAgeDays),
-    holdDays: num(body.holdDays),
-    tpPct: num(body.tpPct),
-    slPct: num(body.slPct),
-    survivalFilter: body.survivalFilter === true,
-    survivalThreshold: num(body.survivalThreshold),
-    positionUsd: num(body.positionUsd),
-    positionFrac: num(body.positionFrac),
-  };
+/** A request body that cannot be run as given (wrong type, out of range): HTTP 400. */
+export interface BodyError {
+  error: string;
 }
 
-export function parseSweep(body: Record<string, unknown>): SweepSpec | null {
-  const sw = (body.sweep ?? null) as Record<string, unknown> | null;
-  if (!sw || typeof sw !== "object") return null;
-  return {
-    tpPct: list(sw.tpPct),
-    slPct: list(sw.slPct),
-    holdDays: list(sw.holdDays),
-    exits: Array.isArray(sw.exits) ? sw.exits.map(String) : [],
-  };
+const NUMERIC_KEYS = ["minVolume24hUsd", "minReserveUsd", "entryAgeDays", "holdDays", "tpPct", "slPct", "survivalThreshold", "positionUsd", "positionFrac"] as const;
+const KNOWN_KEYS: ReadonlySet<string> = new Set([...NUMERIC_KEYS, "survivalFilter", "sweep"]);
+
+/** Valid range per numeric parameter (inclusive unless noted). tp/sl 0 = off. */
+const RANGES: Record<(typeof NUMERIC_KEYS)[number], { min: number; max: number; minExclusive?: boolean; integer?: boolean }> = {
+  minVolume24hUsd: { min: 0, max: 1e12 },
+  minReserveUsd: { min: 0, max: 1e12 },
+  entryAgeDays: { min: 0, max: 365 },
+  holdDays: { min: 0, max: 365, minExclusive: true },
+  tpPct: { min: 0, max: 1e6 },
+  slPct: { min: 0, max: 100 },
+  survivalThreshold: { min: 0, max: 1 },
+  positionUsd: { min: 0, max: 1e12, minExclusive: true },
+  positionFrac: { min: 0, max: 1, minExclusive: true },
+};
+
+function rangeError(key: string, x: number): string | null {
+  const r = RANGES[key as keyof typeof RANGES];
+  if (!r) return null;
+  if (x < r.min || (r.minExclusive && x === r.min) || x > r.max) {
+    return `${key} must be ${r.minExclusive ? ">" : ">="} ${r.min} and <= ${r.max} (got ${x})`;
+  }
+  return null;
+}
+
+/** A finite JSON number, or undefined when absent / null. Anything else (strings, booleans, objects) is an error. */
+function numField(body: Record<string, unknown>, key: string): number | undefined | BodyError {
+  const v = body[key];
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== "number" || !Number.isFinite(v)) return { error: `${key} must be a finite number (got ${JSON.stringify(v)})` };
+  const bad = rangeError(key, v);
+  return bad ? { error: bad } : v;
+}
+
+function numList(sw: Record<string, unknown>, key: "tpPct" | "slPct" | "holdDays"): number[] | BodyError {
+  const v = sw[key];
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v)) return { error: `sweep.${key} must be an array of numbers` };
+  const out: number[] = [];
+  for (const x of v) {
+    if (typeof x !== "number" || !Number.isFinite(x)) return { error: `sweep.${key} must contain only finite numbers (got ${JSON.stringify(x)})` };
+    const bad = rangeError(key, x);
+    if (bad) return { error: `sweep.${bad}` };
+    out.push(x);
+  }
+  return out;
+}
+
+const isErr = (x: unknown): x is BodyError => typeof x === "object" && x !== null && "error" in x;
+
+export interface ParsedBody {
+  ui: UiParams;
+  sweep: SweepSpec | null;
+  /** Keys that are not backtest parameters (ignored; reported to the caller). */
+  unknownKeys: string[];
+}
+
+/**
+ * Strict parse of a POST /api/backtest body: numbers must be JSON numbers in range, survivalFilter a boolean,
+ * sweep an object of number arrays (and exits: string ids). Wrong types are errors, never silently replaced by defaults.
+ */
+export function parseBacktestBody(body: Record<string, unknown>): ParsedBody | BodyError {
+  const ui: UiParams = {};
+  for (const k of NUMERIC_KEYS) {
+    const v = numField(body, k);
+    if (isErr(v)) return v;
+    if (v !== undefined) ui[k] = v;
+  }
+  const sf = body.survivalFilter;
+  if (sf !== undefined && sf !== null && typeof sf !== "boolean") return { error: `survivalFilter must be true or false (got ${JSON.stringify(sf)})` };
+  ui.survivalFilter = sf === true;
+  let sweep: SweepSpec | null = null;
+  if (body.sweep !== undefined && body.sweep !== null) {
+    const sw = body.sweep;
+    if (typeof sw !== "object" || Array.isArray(sw)) return { error: "sweep must be an object" };
+    const o = sw as Record<string, unknown>;
+    const tpPct = numList(o, "tpPct");
+    if (isErr(tpPct)) return tpPct;
+    const slPct = numList(o, "slPct");
+    if (isErr(slPct)) return slPct;
+    const holdDays = numList(o, "holdDays");
+    if (isErr(holdDays)) return holdDays;
+    let exits: string[] = [];
+    if (o.exits !== undefined && o.exits !== null) {
+      if (!Array.isArray(o.exits) || !o.exits.every((x) => typeof x === "string")) return { error: "sweep.exits must be an array of exit rule ids (strings)" };
+      exits = o.exits as string[];
+    }
+    const unknownSweep = Object.keys(o).filter((k) => !["tpPct", "slPct", "holdDays", "exits"].includes(k));
+    if (unknownSweep.length) return { error: `unknown sweep field(s): ${unknownSweep.join(", ")}` };
+    sweep = { tpPct, slPct, holdDays, exits };
+  }
+  return { ui, sweep, unknownKeys: Object.keys(body).filter((k) => !KNOWN_KEYS.has(k)) };
 }
 
 /** UI params -> core StrategyParams. tp/sl <= 0 disable that exit. */

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { BACKTEST_GRID } from "@/lib/backtest-grid";
-import { MAX_SWEEP, SweepTooLargeError, liveSingle, liveSweep, parseSweep, parseUi } from "@/lib/server/backtest-live";
+import { MAX_SWEEP, SweepTooLargeError, liveSingle, liveSweep, parseBacktestBody } from "@/lib/server/backtest-live";
 import { errorResponse, hasRawSnapshot } from "@/lib/server/dataset";
 import { precomputedDescription, precomputedSingle, precomputedSweep } from "@/lib/server/precomputed";
 
@@ -32,15 +32,19 @@ export async function POST(req: Request) {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     return NextResponse.json({ error: "body must be a JSON object of backtest parameters" }, { status: 400 });
   }
-  const body = raw as Record<string, unknown>;
-  const ui = parseUi(body);
-  const sw = parseSweep(body);
+  const parsed = parseBacktestBody(raw as Record<string, unknown>);
+  if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const { ui, sweep: sw, unknownKeys } = parsed;
+  const ignored = unknownKeys.map((k) => `${k} ignored (not a backtest parameter)`);
 
   try {
     const t0 = Date.now();
     let out: Record<string, unknown>;
-    if (await hasRawSnapshot()) out = { mode: "live", ...(sw ? await liveSweep(ui, sw) : await liveSingle(ui)) };
-    else out = sw ? await precomputedSweep(ui, sw) : await precomputedSingle(ui);
+    if (await hasRawSnapshot()) {
+      if (sw?.exits.length) ignored.push("sweep.exits ignored in live mode (sweep tpPct / slPct instead)");
+      out = { mode: "live", ...(sw ? await liveSweep(ui, sw) : await liveSingle(ui)), ...(ignored.length ? { ignored } : {}) };
+    }
+    else out = sw ? await precomputedSweep(ui, sw, ignored) : await precomputedSingle(ui, ignored);
     return NextResponse.json({ ...out, elapsedMs: Date.now() - t0 });
   } catch (e) {
     if (e instanceof SweepTooLargeError) return NextResponse.json({ error: e.message }, { status: 400 });

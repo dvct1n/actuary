@@ -51,6 +51,16 @@ describe("other query validation", () => {
   });
 });
 
+describe("POST /api/backtest parameter types (#6)", () => {
+  for (const body of [{ holdDays: "seven", survivalFilter: "true" }, { sweep: { holdDays: ["7"] } }, { survivalThreshold: "0.9" }]) {
+    it(`${JSON.stringify(body)} -> 400`, async () => {
+      const r = await backtestPost(new Request("http://x/api/backtest", { method: "POST", body: JSON.stringify(body) }));
+      expect(r.status).toBe(400);
+      expect((await r.json()).error).toMatch(/must/);
+    });
+  }
+});
+
 describe("POST /api/actions/riskcard account (#10)", () => {
   for (const account of [123, null, "", "not-base58-0OIl", "1".repeat(31), "1".repeat(45), ["F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe"]]) {
     it(`account ${JSON.stringify(account)} -> 400`, async () => {

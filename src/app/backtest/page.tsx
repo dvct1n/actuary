@@ -237,7 +237,9 @@ export default function BacktestPage() {
           <AlertDescription className="text-xs">
             Each trade uses 10% of current equity; honest mode pays the pool fee and constant-product price impact on entry and exit.
             With the survival filter on, the model is trained only on the first 70% of the data timeline and trades start after that
-            split (no lookahead), so results cover a shorter window. A same-window unfiltered baseline is shown for comparison.
+            split, so results cover a shorter window. It is not fully out of time: the token security flags it uses were read at
+            snapshot time (lookahead; without them the filter&apos;s edge over a random filter mostly disappears), and honest-mode death
+            exits are dated with hindsight (docs/METHODOLOGY.md). A same-window unfiltered baseline is shown for comparison.
             Fewer trades also means fewer costs: compare against a random filter of the same size before crediting the model
             (scripts/graveyard-story.ts does).
           </AlertDescription>

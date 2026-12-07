@@ -39,12 +39,12 @@ Paper trading and Solana **devnet** only. Not financial advice.
 | Module | Route | What it does |
 |---|---|---|
 | Survival curves | `/` | Kaplan-Meier curve with confidence bounds (precomputed by `scripts/train.ts`), optional strata. |
-| Graveyard Backtester | `/backtest` | Naive vs honest on the same signals. Parameters: entry age, minimum 24h volume at entry (no lookahead), hold, take-profit, stop-loss. Sweeps (up to 36 combinations). Optional survival filter, trained only on the first 70% of the timeline, with a same-window unfiltered baseline. The hosted app serves a precomputed grid (see [Data policy](#data-policy)). Method: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). |
-| Risk Card | `/risk`, `/risk/<pool>` | Death probabilities at 1, 7 and 30 days (one logistic regression per horizon), constant-product price impact, fee, death-aware Kelly-style size cap, verdict. Live Jupiter quote, paper trades kept in localStorage, mainnet swap behind a flag. |
+| Graveyard Backtester | `/backtest` | Naive vs honest on the same signals. Parameters: entry age, minimum 24h volume at entry (no lookahead), hold, take-profit, stop-loss. Sweeps (up to 36 combinations). Optional survival filter, trained only on the first 70% of the timeline, with a same-window unfiltered baseline (its token security inputs are snapshot values, so it has lookahead: see [Honest numbers](#honest-numbers)). The hosted app serves a precomputed grid (see [Data policy](#data-policy)). Method: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). |
+| Risk Card | `/risk`, `/risk/<pool>` | Death probabilities at 1, 7 and 30 days (one logistic regression per horizon), constant-product price impact, fee, death-aware Kelly-style size cap, verdict with its reasons. A pool that is already dead by the app's own rule is BLOCK; a pool silent for 3+ days is at least CAUTION. Live Jupiter quote, paper trades kept in localStorage (for the analyzed size only), mainnet swap behind a flag. |
 | Wallet Autopsy | `/autopsy` | Recent swaps of a wallet priced against the one-minute candle at execution time (cost vs market), and the share of capital that went into pools that later died. |
 | LP Lab | `/lp` | Expected fees minus expected impermanent loss minus expected death loss for an LP position, with a horizon and price-ratio sensitivity table and break-even horizon. |
 | Hedge and RWA | `/hedge` | Perp funding, basis and open interest by venue for a Solana token, funding cost of a hedge, and the premium or discount of tokenized stocks (xStocks) on Solana. |
-| Receipts | `/receipts` | sha256 of canonical JSON written to Solana devnet through the Memo program, and a verifier. |
+| Receipts | `/receipts` | sha256 of canonical JSON written to Solana devnet through the Memo program (`actuary:v2`), and a verifier. |
 | Blink | `/api/actions/riskcard`, `/actions.json` | The Risk Card as a Solana Action: GET returns the card, POST builds a devnet Memo receipt transaction for the wallet to sign. |
 
 Results show the data version (hash of the snapshot) and model version, and can be written as receipts.
@@ -170,10 +170,13 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   trading unless explicitly overridden.
 - **Mainnet swap is gated.** The "Swap via Jupiter (mainnet)" button stays disabled unless `NEXT_PUBLIC_ENABLE_MAINNET_SWAP=true`
   **and** `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`. The shipped configuration is devnet and paper trading.
-- **Receipts on devnet.** A result is serialized as canonical JSON (sorted keys), hashed with sha256 and written as a Memo
-  `actuary:v1:<kind>:<hash>` (`src/lib/solana/receipt-client.ts`; hashing shared with the server in `src/lib/core/receipt.ts`). The Verify tab
-  fetches the transaction, parses the memo and recomputes the hash from the pasted payload; any edit gives a MISMATCH.
-  A unit test covers the build, encode and hash round trip offline. Receipts refuse to write on mainnet.
+- **Receipts on devnet.** A result is serialized as canonical JSON (sorted keys, numbers written exactly as JS's shortest
+  round-trip form, NaN/Infinity refused), hashed with sha256 and written as a Memo `actuary:v2:<kind>:<hash>`
+  (`src/lib/solana/receipt-client.ts`; hashing shared with the server in `src/lib/core/receipt.ts`). The Verify tab rejects failed
+  transactions, takes the first `actuary:` memo, requires the memo kind to equal the payload's `kind`, rejects pasted JSON with
+  duplicate keys, and recomputes the hash. Older `actuary:v1` memos still verify with the v1 rules, which round numbers to 1e-10
+  (and map NaN/Infinity to null), so a v1 MATCH cannot detect edits smaller than 1e-10; the Verify tab says so.
+  Receipts and the Blink refuse to write unless the RPC's genesis hash is devnet.
 - **Blink / Solana Actions.** `/api/actions/riskcard` returns the Risk Card as an Action (GET) and a devnet Memo receipt
   transaction (POST); `/actions.json` maps `/risk/*` to it. The Risk page copies a dial.to link. Blinks render inline on X only for
   registered HTTPS domains; on localhost, test with dial.to from the same machine.
@@ -187,7 +190,7 @@ All figures come from `data/models/eval-latest.json` and `data/models/story-late
 S(7d) 85.9%, S(30d) 74.0%, S(90d) 62.0%, S(365d) 32.3%. Median lifetime 177 days.
 
 **Death model, out of sample.** Trained on data up to 2026-01-09 (69,707 pool-day observations), tested on later days
-(about 40,000 observations). Default, leak-free feature set:
+(about 40,000 observations). Default feature set (liquidity masked; token security flags are snapshot values, see Limitations):
 
 | Horizon | AUC | Age-only baseline AUC | Positive labels in test | Brier skill vs base rate |
 |---|---|---|---|---|
@@ -198,7 +201,10 @@ S(7d) 85.9%, S(30d) 74.0%, S(90d) 62.0%, S(365d) 32.3%. Median lifetime 177 days
 The model has real but modest discrimination, and most of it comes from pool age alone. In the higher-risk bins the observed rate
 is above the prediction (7-day horizon, predicted 10 to 20%: 16.8% observed against 12.6% predicted), so the model underestimates tail risk.
 The "all features" variant scores higher (AUC 0.846 / 0.706 / 0.624) but uses snapshot liquidity, which leaks the future for rugged
-pools, so the app does not use it.
+pools, so the app does not use it. Dropping the snapshot security flags as well gives about the same AUCs (0.801 / 0.696 / 0.619), so
+those headline AUCs are not inflated by them. The model **under-predicts for pools that have gone quiet**: pools silent 1-3 / 4-7 / 8-13
+days died within 7 days 12.1% / 18.3% / 25.5% of the time against a mean prediction of about 2-3%
+([METHODOLOGY](docs/METHODOLOGY.md#known-limitations-of-the-death-model)); the Risk Card therefore checks dead and silent pools directly.
 
 **Backtest: naive vs honest.** Across a pre-declared grid of 192 settings (entry age x min volume x hold x exits), out-of-time window
 2026-01-09 to 2026-12-06, 10% of equity per trade:
@@ -223,6 +229,12 @@ It beats the placebo in most settings only at the strict 0.05 cutoff, which keep
 filtered result at 0.1 is -76.1% against a placebo median of -65.3%, and at 0.05 it is -50.3% against -51.3%. We do not claim that the model makes
 this strategy profitable. What the data supports is that the survivorship gap is large and robust, and that the model's own contribution is small.
 
+**The filter results above have lookahead and should not be read as evidence.** The filter's model is trained only on data before the
+split, but its token security inputs (top-10 holder share, mint and freeze authority) were read at snapshot time (2026-12-06) and applied to every
+past day. Re-running the same sweep with those inputs removed, "beats placebo" becomes 119 / 127 / 68 of 192 at maxP7d 0.2 / 0.1 / 0.05
+(instead of 128 / 83 / 166) and the median filter improvement drops from 13.0 pp to 3.9 pp; at 0.05 the keep/skip decision flips for 64 of 128
+test signals on the security values alone. The published numbers are left as computed and documented in [METHODOLOGY](docs/METHODOLOGY.md#lookahead-in-the-survival-filter).
+
 ## Limitations and caveats
 
 - **Survivorship in the listing itself.** Pools come from CoinGecko's megafilter by age cohort (3,160 pools). We cannot tell how many
@@ -234,14 +246,19 @@ this strategy profitable. What the data supports is that the survivorship gap is
 - **No reserve history, so liquidity is a proxy.** The snapshot has only the latest TVL per pool. Historical liquidity is a constant-product proxy anchored
   at the end of the data and floored by trailing volume. For that reason the default model masks liquidity features and the backtest filters entries on trailing volume.
   Costs for concentrated-liquidity pools (Orca Whirlpools, Raydium CLMM, Meteora DLMM) are an order-of-magnitude estimate.
-- **Security flags are a snapshot.** Mint and freeze authority and holder concentration are read once, at snapshot time, and applied to the pool's whole history.
+- **Security flags are a snapshot (lookahead).** Mint and freeze authority and holder concentration are read once, at snapshot time, and applied to the pool's
+  whole history, in training and in the out-of-time survival filter. See *Honest numbers* for what that does to the filter result.
 - **Funding intervals are assumed.** CoinGecko reports a funding rate per contract but not its interval. We assume 8h everywhere except Hyperliquid (1h, inferred from
   its baseline rate). The exchange endpoint rounds funding to 3 decimals, so small rates have coarse APR resolution. xStocks premiums compare the onchain
   price with the CoinGecko aggregate, not with the stock, and corporate actions can show up as a persistent premium.
 - **Backtest conventions.** Take-profit and stop fill at their levels (at the open on a gap); a stop is assumed to fill first when a bar touches both levels;
-  a forced death exit uses the death day's close, which can be better than holding. One snapshot, one market regime and a small parameter grid.
+  a forced death exit uses the death day's close, which can be better than holding. **Death exits are dated with hindsight**: the crash rule needs the
+  price never to recover later, and the inactivity rule needs 14 silent days, so honest mode exits on a day a live trader could not yet know the pool
+  was dead (up to 14 days early for inactivity). METHODOLOGY's "death exits save $4.6k" depends on this. One snapshot, one market regime and a small parameter grid.
   METHODOLOGY.md documents the bt1 reserve-proxy lookahead that was found and fixed.
 - **Risk Card assumptions.** The win probability and payoff behind the size cap are illustrative assumptions (stated on the card), not estimates from data.
+  They cap the size at about 5% of bankroll at most, so the default size is $25 on a $1,000 bankroll; a larger size reads "CAUTION: size $X above the
+  illustrative Kelly cap of $Y". Pools whose two sides are both majors (e.g. SOL/USDC) get no death probabilities (n/a) and a cost-only verdict.
 - **Devnet and paper trading only.** Jupiter has no devnet liquidity, so real swaps are mainnet-only and disabled by default.
 - **Receipts prove integrity, not truth.** A receipt shows that a payload existed and was not edited since the transaction, not that it is correct.
 - **Script round trip.** `scripts/receipt-roundtrip.ts` needs a funded devnet payer; the public devnet RPC faucet answered HTTP 410 when this was written.

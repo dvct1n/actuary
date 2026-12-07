@@ -1,4 +1,5 @@
-// Out-of-time survival model for backtests: trained ONLY on data <= splitT (no lookahead).
+// Out-of-time survival model for backtests: trained ONLY on candles <= splitT. Not fully lookahead-free: token security
+// features (top-10 holder share, mint/freeze authority) are snapshot-time values (see docs/METHODOLOGY.md).
 // Mirrors scripts/train.ts (observation schedule, death config, masked features) so the backtest model
 // is the same recipe as the shipped one, only with a truncated history.
 import {

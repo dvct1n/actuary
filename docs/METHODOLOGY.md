@@ -74,7 +74,14 @@ inconsistent with a −93% result: 94.6% of those trades were in graveyard pools
   resting stop does not fill at its level on the death day.
 - Forced death exits use the death day's close. That price can be *better* than holding to the horizon, because the
   crash rule requires that the price never recovers above 10% of the peak. So death exits sometimes reduce losses
-  (see the ladder below). We accept this, because it keeps honest mode conservative.
+  (see the ladder below).
+- **Death exits are dated with hindsight.** The death day comes from the full data (`poolDeath(..., asOf = snapshot)`):
+  the crash rule is only known to hold once the price has *never* recovered above 10% of the peak afterwards, and the
+  inactivity rule dates death at the last active day + 1 even though it needs 14 silent days to be observed. A live
+  trader could not exit on that day. Two pools identical up to day 11 can get different exits (one is force-sold on day
+  11 because only the other recovers on day 12), and an inactivity exit can land 13 days before the rule is observable.
+  So honest mode is not lookahead-free at the exit, and every "death exits save $X" figure below depends on this. The
+  entries, entry filters and costs use only data known at the time.
 
 ## Liquidity and costs (judgement calls)
 
@@ -132,6 +139,27 @@ exceeds `maxP7d`.
 by itself. `scripts/graveyard-story.ts` also runs 10 random ("placebo") filters for each setting. Each placebo keeps
 the same share of signals, and the model is credited only when it beats the placebo median.
 
+### Lookahead in the survival filter
+
+Only the liquidity features are masked. `computeFeatures` also uses the token's top-10 holder share and its mint and
+freeze authority flags, and the snapshot holds only the values read on 2026-12-06. Training and the out-of-time filter
+apply those values to every past day, so the filter sees information from the end of the data. The same candles give
+p7d 1.6% or 6.3% depending only on the snapshot security values, and at maxP7d 0.05 the keep/skip decision flips for 64
+of 128 test signals.
+
+Re-running the sweep below with the security features removed (same split, same placebos; an interrogation repro, not a
+committed script):
+
+| | with snapshot security (published) | without security |
+|---|---|---|
+| filter beats unfiltered honest, maxP7d 0.2 / 0.1 / 0.05 | 139 / 182 / 191 | 136 / 150 / 186 |
+| filter beats placebo median, maxP7d 0.2 / 0.1 / 0.05 | 128 / 83 / 166 | 119 / 127 / 68 |
+| median filter improvement over unfiltered honest | 13.0 pp | 3.9 pp |
+
+The published story numbers are kept as computed, but **the filter results are not evidence that the model adds value**:
+they move a lot with inputs that a live trader would not have had. The out-of-sample AUCs are not inflated by this (a
+no-security ablation gives 0.801 / 0.696 / 0.619 against the published 0.794 / 0.692 / 0.618).
+
 ## Diagnosis of the bt1 result (−7% naive vs −93% honest)
 
 Parameters: `minReserveUsd 20,000, entryAgeDays 3, holdDays 14, TP 50%, SL 20%`, full timeline,
@@ -188,7 +216,8 @@ naive backtest is *not* typical. It shows up in 45 of 192 settings, mostly with 
 
 The survival filter improves the honest result in most settings. Against a same-size random filter, the improvement
 is clear only at the strict threshold (maxP7d 0.05, which keeps about a quarter of the signals). At the pre-declared
-primary threshold 0.1 it is no better than chance (83/192).
+primary threshold 0.1 it is no better than chance (83/192). Both readings use snapshot-time security data (see
+[Lookahead in the survival filter](#lookahead-in-the-survival-filter)); without it the 0.05 result falls to 68/192.
 
 Representative setting: the median member of the (i)+(ii) group, not the most dramatic one. It is
 **buy pools that traded ≥ $50k in the 24h up to their 2nd day, hold 30 days, no TP/SL**:
@@ -204,3 +233,22 @@ Over the full timeline, the same setting gives naive +1,463% (45 trades) against
 graveyard pools). For this setting, the gap is mostly the graveyard itself. At the signal level, adding the
 graveyard costs −$34.5k, the AMM costs −$16.7k, and death exits *save* $4.6k. Reproduce with
 `npx tsx scripts/diagnose-backtest.ts --minVolume24hUsd=50000 --entryAgeDays=2 --holdDays=30 --tp=0 --sl=0 --testWindow`.
+
+## Known limitations of the death model
+
+**It under-predicts for silent pools.** Training and evaluation keep only pool-days before the (hindsight-dated) death,
+and an inactivity death is dated at the last active day + 1. The silent days that end in death are therefore never
+sampled, and the model learns that low volume is safe. A point-in-time check over the out-of-time window (every 3rd
+day, only candles known at t, pools not already dead at t; outcome = death within 7 days by the same rule):
+
+| days since the last day with >= $100 volume | pool-days | observed 7-day death rate | mean p7d, out-of-time model | mean p7d, shipped model |
+|---|---|---|---|---|
+| 0 | 18,700 | 4.8% | 3.2% | 2.8% |
+| 1-3 | 7,270 | 12.1% | 2.6% | 2.0% |
+| 4-7 | 5,090 | 18.3% | 2.6% | 1.9% |
+| 8-13 | 5,247 | 25.5% | 2.6% | 1.9% |
+
+The model was not retrained. Instead the live Risk Card runs the app's own death rule (`poolDeath` with
+`COINGECKO_DEATH_CONFIG`, the same check as Wallet Autopsy) on up to 1,000 days of the pool's daily candles: a pool that
+is already dead (a >95% crash with no recovery, or no day with >= $100 volume for more than 14 days) gets BLOCK with the
+cause and date, and a pool silent for 3 or more days gets at least CAUTION with the caveat above.

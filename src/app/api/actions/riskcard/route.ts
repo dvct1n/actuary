@@ -5,7 +5,7 @@ import { CoinGeckoError } from "@/lib/coingecko";
 import { BadInputError, NotFoundError } from "@/lib/server/riskcard";
 import { receiptVerifyUrl } from "@/lib/solana/receipt-draft";
 import { errorResponse } from "@/lib/server/dataset";
-import { blinkHeaders, buildReceiptTransaction, getCard, parseCardQuery, pct, siteUrl } from "@/lib/server/blink";
+import { blinkHeaders, buildReceiptTransaction, cardSummaryText, getCard, parseCardQuery, siteUrl } from "@/lib/server/blink";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -42,8 +42,7 @@ export async function GET(req: Request) {
       icon: `${base}/api/og/riskcard?${qs}`,
       title: `Actuary Risk Card: ${sym}`,
       description:
-        `Verdict ${c.verdict.toUpperCase()}. P(pool death) 1d ${pct(c.death.p1d)} / 7d ${pct(c.death.p7d)} / 30d ${pct(c.death.p30d)}. ` +
-        `Slippage for $${q.sizeUsd.toLocaleString("en-US")}: ${c.slippagePct.toFixed(2)}% on ${c.pool.name} (${c.pool.dex}). ` +
+        `${cardSummaryText(r, q.sizeUsd)} ` +
         `Data ${c.dataVersion.slice(0, 12)}, model ${c.modelVersion}. Data: CoinGecko. Devnet receipt only; not financial advice.`,
       label: "Write receipt on devnet",
       links: {

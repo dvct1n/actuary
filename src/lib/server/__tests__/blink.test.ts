@@ -32,7 +32,7 @@ const resp = {
 
 describe("blink helpers", () => {
   it("parses and validates the query", () => {
-    expect(parseCardQuery(new URL(`http://x/a?pool=${POOL}`))).toEqual({ pool: POOL, sizeUsd: 100, bankrollUsd: 1000 });
+    expect(parseCardQuery(new URL(`http://x/a?pool=${POOL}`))).toEqual({ pool: POOL, sizeUsd: 25, bankrollUsd: 1000 });
     expect("error" in parseCardQuery(new URL("http://x/a"))).toBe(true);
     expect("error" in parseCardQuery(new URL(`http://x/a?pool=${POOL}&sizeUsd=-1`))).toBe(true);
   });

@@ -13,8 +13,8 @@ const usd = (x: number) => `$${x.toLocaleString("en-US", { maximumFractionDigits
 type Verdict = RiskCard["verdict"];
 export const VERDICT: Record<Verdict, { label: string; icon: LucideIcon; variant: "success" | "warning" | "danger"; text: string; box: string; summary: string }> = {
   ok: { label: "OK", icon: CircleCheck, variant: "success", text: "text-success", box: "border-success/30 bg-success/[0.06]", summary: "Death risk and price impact are under the caution thresholds." },
-  caution: { label: "CAUTION", icon: TriangleAlert, variant: "warning", text: "text-warning", box: "border-warning/30 bg-warning/[0.06]", summary: "Elevated death risk or price impact, or the size is above the death-aware max." },
-  block: { label: "BLOCK", icon: OctagonX, variant: "danger", text: "text-danger", box: "border-danger/30 bg-danger/[0.06]", summary: "Death risk or price impact is above the block threshold." },
+  caution: { label: "CAUTION", icon: TriangleAlert, variant: "warning", text: "text-warning", box: "border-warning/30 bg-warning/[0.06]", summary: "Elevated death risk or price impact, a silent pool, or the size is above the death-aware max." },
+  block: { label: "BLOCK", icon: OctagonX, variant: "danger", text: "text-danger", box: "border-danger/30 bg-danger/[0.06]", summary: "The pool is already dead, or death risk or price impact is above the block threshold." },
 };
 
 /** Verdict as a badge: icon + text label, never color alone. */
@@ -36,7 +36,18 @@ function level(p: number): { label: string; bar: string; text: string } {
   return { label: "low", bar: "bg-success", text: "text-success" };
 }
 
-function DeathBar({ label, p }: { label: string; p: number }) {
+function DeathBar({ label, p }: { label: string; p: number | null }) {
+  if (p === null) {
+    return (
+      <div className="rounded-2xl border bg-surface p-4">
+        <div className="flex items-baseline justify-between gap-2 text-xs">
+          <span className="font-medium text-muted-foreground">{label}</span>
+          <span className="num text-sm font-semibold text-muted-foreground">n/a</span>
+        </div>
+        <div className="mt-3 h-2.5 rounded-full bg-muted" role="img" aria-label={`${label}: not applicable`} />
+      </div>
+    );
+  }
   const l = level(p);
   return (
     <div className="rounded-2xl border bg-surface p-4">
@@ -71,16 +82,28 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
               {card.pool.name} <span className="text-muted-foreground">· {card.pool.dex}</span>
             </span>
           </div>
-          <p className="mt-1 text-sm text-foreground/80">{v.summary}</p>
+          {card.verdictReasons.length > 0 ? (
+            <ul className="mt-1 space-y-0.5 text-sm text-foreground/85">
+              {card.verdictReasons.map((r) => <li key={r}>{r}</li>)}
+            </ul>
+          ) : (
+            <p className="mt-1 text-sm text-foreground/80">{card.verdict === "ok" && !card.death ? "Price impact and size are under the caution thresholds (death probabilities not applicable)." : v.summary}</p>
+          )}
         </div>
       </div>
 
       <div>
         <h3 className="mb-3 text-sm font-medium text-muted-foreground">Probability the pool dies within</h3>
+        {card.poolState.status === "dead" && (
+          <p className="mb-3 text-xs text-danger">The pool is already dead by the app&apos;s own rule; the model&apos;s numbers below describe live pools and do not apply.</p>
+        )}
+        {!card.death && (
+          <p className="mb-3 text-xs text-muted-foreground">Not applicable: both sides of this pool are majors/stablecoins, and the model was trained on risky tokens only.</p>
+        )}
         <div className="grid gap-3 sm:grid-cols-3">
-          <DeathBar label="1 day" p={card.death.p1d} />
-          <DeathBar label="7 days" p={card.death.p7d} />
-          <DeathBar label="30 days" p={card.death.p30d} />
+          <DeathBar label="1 day" p={card.death?.p1d ?? null} />
+          <DeathBar label="7 days" p={card.death?.p7d ?? null} />
+          <DeathBar label="30 days" p={card.death?.p30d ?? null} />
         </div>
       </div>
 
@@ -89,7 +112,13 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
         <Stat label="Slippage (size)" value={`${card.slippagePct.toFixed(3)}%`} />
         <Stat label="Price impact" value={`${card.priceImpactPct.toFixed(3)}%`} />
         <Stat label="Fee" value={`${card.feePct}%`} />
-        <Stat label="Max size (death-aware)" value={usd(card.maxSizeUsd)} tone="positive" className="col-span-2" />
+        <Stat
+          label="Last day with volume >= $100"
+          value={card.poolState.lastActiveT ? `${card.poolState.daysSilent}d ago` : `none in ${card.poolState.windowDays}d`}
+          tone={card.poolState.status === "dead" ? "negative" : card.poolState.status === "active" ? "default" : "warning"}
+          className="col-span-2"
+        />
+        <Stat label="Max size (death-aware)" value={usd(card.maxSizeUsd)} tone={card.maxSizeUsd > 0 ? "positive" : "negative"} className="col-span-2 sm:col-span-3" />
       </div>
 
       <Collapsible open={open} onOpenChange={setOpen}>

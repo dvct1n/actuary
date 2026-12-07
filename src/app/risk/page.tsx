@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CLUSTER, MAINNET_SWAP_ENABLED, SOL_MINT } from "@/lib/solana/config";
 import { executeMainnetSwap, getQuote, getSolUsd, type JupQuote } from "@/lib/solana/jupiter";
+import { inputsChanged, paperTradeFrom, type AnalyzedInputs, type PaperTrade, type RiskInputs } from "@/lib/paper-trade";
 
 /** USD amounts sent to the API (and so to Blink links and receipts) are rounded to cents. */
 const cents = (x: number) => Math.round(x * 100) / 100;
@@ -37,8 +38,7 @@ interface RiskResp {
   thresholds: { block: { p7d: number; priceImpactPct: number }; caution: { p7d: number; priceImpactPct: number } };
   caveats: string[];
 }
-interface Inputs { input: string; size: string; unit: "SOL" | "USD"; bankroll: string }
-interface PaperTrade { at: string; mint: string; solIn: number; outAmount: string; verdict: string; override: boolean }
+type Inputs = RiskInputs;
 const KEY = "actuary:paper-trades";
 type Note = { kind: "success" | "error" | "info"; text: string };
 
@@ -46,12 +46,14 @@ export default function RiskPage() {
   const { publicKey, sendTransaction } = useWallet();
   const { connection } = useConnection();
   const [input, setInput] = useState("");
-  const [size, setSize] = useState("1");
-  const [unit, setUnit] = useState<"SOL" | "USD">("SOL");
+  // Default $25 on a $1,000 bankroll: under the illustrative Kelly cap (at most ~5% of bankroll) for a healthy pool.
+  const [size, setSize] = useState("25");
+  const [unit, setUnit] = useState<"SOL" | "USD">("USD");
   const [bankroll, setBankroll] = useState("1000");
   const [card, setCard] = useState<RiskResp | null>(null);
+  // What the last successful Analyze evaluated; record / swap / receipt use these, never the live form fields.
+  const [analyzed, setAnalyzed] = useState<AnalyzedInputs | null>(null);
   const [quote, setQuote] = useState<JupQuote | null>(null);
-  const [solUsd, setSolUsd] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [fieldErr, setFieldErr] = useState<{ addr?: string; size?: string; bankroll?: string }>({});
   const [err, setErr] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export default function RiskPage() {
   }, []);
 
   async function analyze(v: Inputs = { input, size, unit, bankroll }) {
-    setErr(null); setQuoteErr(null); setSwapNote(null); setFieldErr({}); setCard(null); setQuote(null); setOverride(false); setBlinkMsg(null);
+    setErr(null); setQuoteErr(null); setSwapNote(null); setFieldErr({}); setCard(null); setAnalyzed(null); setQuote(null); setOverride(false); setBlinkMsg(null);
     let addr: string;
     try { addr = new PublicKey(v.input.trim()).toBase58(); } catch { setFieldErr({ addr: "Not a valid base58 Solana address." }); return; }
     const n = Number(v.size);
@@ -89,7 +91,6 @@ export default function RiskPage() {
     setBusy(true);
     try {
       const sol = await getSolUsd().catch(() => null);
-      setSolUsd(sol);
       const sizeSol = v.unit === "SOL" ? n : sol ? n / sol : NaN;
       if (!Number.isFinite(sizeSol)) throw new Error("SOL/USD price unavailable; enter size in SOL");
       const sizeUsd = cents(v.unit === "USD" ? n : sol ? n * sol : 0);
@@ -100,6 +101,7 @@ export default function RiskPage() {
       if (!r.ok) throw new Error(j.error ?? `Risk card request failed (HTTP ${r.status})`);
       const rc = j as RiskResp;
       setCard(rc);
+      setAnalyzed({ input: v.input, size: v.size, unit: v.unit, bankroll: v.bankroll, sizeSol, sizeUsd });
       // Quote against the resolved token mint (the input may have been a pool address). SOL -> SOL is not a swap.
       if (rc.baseToken.address === SOL_MINT) {
         setQuoteErr("No Jupiter quote: this card is for SOL itself, and the swap input is SOL.");
@@ -111,17 +113,17 @@ export default function RiskPage() {
   }
 
   const verdict = card?.card.verdict;
-  const mintOf = card?.baseToken.address ?? input.trim();
-  const blocked = verdict === "block" && !override;
-  const sizeSol = unit === "SOL" ? Number(size) : solUsd ? Number(size) / solUsd : 0;
+  // Any edit after Analyze (pool, size, unit, bankroll) makes the card, quote and verdict stale: require a new Analyze.
+  const stale = !!card && inputsChanged(analyzed, { input, size, unit, bankroll });
+  const blocked = (verdict === "block" && !override) || stale;
 
   function paper() {
-    if (!card || blocked) return;
-    const t: PaperTrade = { at: new Date().toISOString(), mint: mintOf, solIn: Math.round(sizeSol * 1e4) / 1e4, outAmount: quote?.outAmount ?? "n/a", verdict: card.card.verdict, override };
+    if (!card || !analyzed || blocked) return;
+    const t = paperTradeFrom(analyzed, { mint: card.baseToken.address, verdict: card.card.verdict }, quote?.outAmount ?? null, override);
     const next = [t, ...trades].slice(0, 50);
     setTrades(next); localStorage.setItem(KEY, JSON.stringify(next));
     setSwapNote({ kind: "success", text: "Paper trade recorded locally. No transaction was sent." });
-    toast.success("Paper trade saved", { description: `${sizeSol.toFixed(4)} SOL into ${card.baseToken.symbol}, stored in this browser.` });
+    toast.success("Paper trade saved", { description: `${t.solIn.toFixed(4)} SOL ($${analyzed.sizeUsd.toLocaleString("en-US")}) into ${card.baseToken.symbol}, stored in this browser.` });
   }
   async function real() {
     if (!quote || !publicKey || blocked) return;
@@ -207,7 +209,7 @@ export default function RiskPage() {
               <RiskCardView card={card.card}>
                 <div className="space-y-1.5 text-muted-foreground">
                   <p>
-                    Verdict rules: block if P(death 7d) &ge; {card.thresholds.block.p7d * 100}% or price impact &gt; {card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}% or impact &gt; {card.thresholds.caution.priceImpactPct}%, or the trade size exceeds the max size.
+                    Verdict rules: block if the pool is already dead by the app&apos;s rule (a &gt;95% crash with no recovery, or no day with &ge; $100 volume for more than 14 days), P(death 7d) &ge; {card.thresholds.block.p7d * 100}% or price impact &gt; {card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}%, impact &gt; {card.thresholds.caution.priceImpactPct}%, the pool has been silent for 3 or more days, or the trade size exceeds the max size.
                   </p>
                 </div>
               </RiskCardView>
@@ -221,9 +223,9 @@ export default function RiskPage() {
                 </Alert>
               )}
               <div className="mt-4 flex flex-wrap gap-2">
-                <ReceiptButton build={() => ({
+                <ReceiptButton disabled={stale} build={() => ({
                   kind: "riskcard",
-                  params: { pool: input.trim(), sizeUsd: card.sizeUsd, bankrollUsd: card.bankrollUsd, resolvedPool: card.card.pool.address, baseToken: card.baseToken.address, assumptions: card.assumptions, thresholds: card.thresholds },
+                  params: { pool: (analyzed?.input ?? card.card.pool.address).trim(), sizeUsd: card.sizeUsd, bankrollUsd: card.bankrollUsd, resolvedPool: card.card.pool.address, baseToken: card.baseToken.address, assumptions: card.assumptions, thresholds: card.thresholds },
                   dataVersion: card.card.dataVersion,
                   modelVersion: card.card.modelVersion,
                   result: { card: card.card, kelly: card.kelly },
@@ -263,6 +265,12 @@ export default function RiskPage() {
             </Panel>
 
             <Panel title="Swap" attribution={false} actions={verdict && <VerdictBadge verdict={verdict} />}>
+              {stale && (
+                <Alert variant="warning" className="mb-3">
+                  <TriangleAlert aria-hidden />
+                  <AlertDescription className="text-foreground/85">The inputs changed after Analyze. Run Analyze again before recording or swapping: this card was computed for {analyzed ? `${analyzed.size} ${analyzed.unit} on a $${analyzed.bankroll} bankroll` : "other inputs"}.</AlertDescription>
+                </Alert>
+              )}
               <RadioGroup value={mode} onValueChange={(v) => { setMode(v as "paper" | "real"); setSwapNote(null); }} className="grid gap-2 sm:grid-cols-2" aria-label="Swap mode">
                 <Label htmlFor="mode-paper" className="flex items-center gap-2 rounded-2xl border p-2.5 text-sm font-normal has-data-[state=checked]:border-brand/50 has-data-[state=checked]:bg-brand/5">
                   <RadioGroupItem id="mode-paper" value="paper" />Paper trade (default)
@@ -318,7 +326,7 @@ export default function RiskPage() {
           <div className="max-h-80 overflow-auto rounded-2xl border">
             <Table className="text-xs">
               <TableHeader className="sticky top-0 bg-card">
-                <TableRow><TableHead>Time (UTC)</TableHead><TableHead>Mint</TableHead><TableHead className="text-right">SOL in</TableHead><TableHead>Verdict</TableHead><TableHead>Override</TableHead></TableRow>
+                <TableRow><TableHead>Time (UTC)</TableHead><TableHead>Mint</TableHead><TableHead className="text-right">SOL in</TableHead><TableHead className="text-right">USD</TableHead><TableHead>Verdict</TableHead><TableHead>Override</TableHead></TableRow>
               </TableHeader>
               <TableBody className="num">
                 {trades.map((t) => (
@@ -326,6 +334,7 @@ export default function RiskPage() {
                     <TableCell>{t.at.slice(0, 19).replace("T", " ")}</TableCell>
                     <TableCell title={t.mint}>{t.mint.slice(0, 8)}…</TableCell>
                     <TableCell className="text-right">{t.solIn.toFixed(4)}</TableCell>
+                    <TableCell className="text-right">{t.usdIn !== undefined ? `$${t.usdIn.toLocaleString("en-US")}` : "n/a"}</TableCell>
                     <TableCell>{t.verdict === "ok" || t.verdict === "caution" || t.verdict === "block" ? <VerdictBadge verdict={t.verdict} className="h-5 text-[10px]" /> : t.verdict}</TableCell>
                     <TableCell>{t.override ? "yes" : "no"}</TableCell>
                   </TableRow>

@@ -65,10 +65,37 @@ export interface SurvivalPoint {
   upper?: number;
 }
 
+/**
+ * Point-in-time state of a pool by the app's own death rule (COINGECKO_DEATH_CONFIG) on the live candles.
+ * "dead": dead now (crash, or no day with >= minActiveVolumeUsd for more than 14 days).
+ * "migrated": a launchpad bonding curve that went silent after apparently filling (trading moved to another pool).
+ * "silent": not dead yet, but the last day with >= minActiveVolumeUsd was daysSilent days ago (>= 1).
+ */
+export interface PoolLiveState {
+  status: "active" | "silent" | "migrated" | "dead";
+  cause: "crash" | "liquidity" | "inactive" | null;
+  /** Death date (unix s), when dead and known. */
+  sinceT: number | null;
+  /** true when the real death date is earlier than sinceT (or unknown): no active day in the candles fetched. */
+  sinceOnOrBefore: boolean;
+  /** Close time of the last daily bar with >= minActiveVolumeUsd volume in the fetched window, or null. */
+  lastActiveT: number | null;
+  /** Whole days since lastActiveT (a lower bound when lastActiveT is null). */
+  daysSilent: number;
+  minActiveVolumeUsd: number;
+  /** Days of daily candles the check looked at. */
+  windowDays: number;
+}
+
 export interface RiskCard {
   pool: Pick<PoolRecord, "address" | "name" | "dex" | "reserveUsd">;
   features: PoolFeatures;
-  death: DeathProbabilities;
+  /** null = not applicable (both sides of the pool are majors/stablecoins; the model was trained on risky tokens only). */
+  death: DeathProbabilities | null;
+  /** Point-in-time dead / silent check on the live candles. */
+  poolState: PoolLiveState;
+  /** One line per verdict rule that fired, e.g. "CAUTION: size $100 is above the illustrative Kelly cap of $38". Empty when OK. */
+  verdictReasons: string[];
   slippagePct: number; // for the requested size
   priceImpactPct: number;
   feePct: number;

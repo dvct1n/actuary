@@ -1,9 +1,9 @@
 // Risk card assembly (server-side). Pure thresholds live in RISK_THRESHOLDS.
-import { CLMM_CAVEAT, DEFAULT_FEE_PCT, computeFeatures, deathAwareKellySize, predictDeath, swapCost } from "@/lib/core";
+import { CLMM_CAVEAT, COINGECKO_DEATH_CONFIG, DAY, DEFAULT_DEATH_CONFIG, DEFAULT_FEE_PCT, poolStartT, computeFeatures, deathAwareKellySize, poolDeath, predictDeath, swapCost } from "@/lib/core";
 import type { SurvivalModel } from "@/lib/core";
 import { CoinGeckoError, indexIncluded, mapPool } from "@/lib/coingecko";
 import { getTokenPools } from "@/lib/coingecko/token-pools";
-import type { PoolRecord, RiskCard } from "@/lib/types";
+import type { PoolLiveState, PoolRecord, RiskCard } from "@/lib/types";
 import { getClient } from "./coingecko";
 import { prepareCandles } from "./dataset";
 
@@ -29,15 +29,122 @@ export const KELLY_ASSUMPTIONS = {
     "capped so price impact <= 2%. The win probability is an assumption, not an estimate from the data.",
 } as const;
 
-export function verdictFor(p7d: number, priceImpactPct: number, sizeUsd?: number, maxSizeUsd?: number): RiskCard["verdict"] {
+/**
+ * A pool silent (no day with >= $100 volume) for at least this many days, but not yet dead by the 14-day rule,
+ * gets at least CAUTION: the model under-predicts death for silent pools (see SILENT_POOL_RATES).
+ */
+export const SILENT_CAUTION_DAYS = 3;
+
+/**
+ * Observed 7-day death rate vs the model's mean p7d for pools not yet dead, by days since the last >= $100 volume day.
+ * Point-in-time check over the out-of-time window (docs/METHODOLOGY.md, "Known limitations"). Not used in any
+ * computation; quoted in the card's caveat.
+ */
+export const SILENT_POOL_RATES = [
+  { silentDays: "0", observedP7d: 0.048, outOfTimeModelP7d: 0.032, shippedModelP7d: 0.028 },
+  { silentDays: "1-3", observedP7d: 0.121, outOfTimeModelP7d: 0.026, shippedModelP7d: 0.02 },
+  { silentDays: "4-7", observedP7d: 0.183, outOfTimeModelP7d: 0.026, shippedModelP7d: 0.019 },
+  { silentDays: "8-13", observedP7d: 0.255, outOfTimeModelP7d: 0.026, shippedModelP7d: 0.019 },
+] as const;
+
+export const SILENT_POOL_CAVEAT =
+  "The model under-predicts death for pools that have gone quiet: in the out-of-time window, pools silent 1-3 / 4-7 / 8-13 days " +
+  "(no day with >= $100 volume) died within 7 days 12.1% / 18.3% / 25.5% of the time, while the model's mean P(death 7d) was about 2-3% " +
+  "(docs/METHODOLOGY.md). Treat its numbers for a silent pool as a floor, not an estimate.";
+
+const usd0 = (x: number) => `$${Math.round(x).toLocaleString("en-US")}`;
+const ymd = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+
+export interface VerdictInput {
+  /** null: not applicable (both-major pool); the death rules are skipped. */
+  p7d: number | null;
+  priceImpactPct: number;
+  sizeUsd?: number;
+  maxSizeUsd?: number;
+  /** Which cap set maxSizeUsd (for the reason text). */
+  binding?: "kelly" | "impact";
+  poolState?: PoolLiveState;
+}
+
+/** Human-readable state, e.g. "inactive: no day with >= $100 volume since 2026-11-17". */
+export function poolStateText(s: PoolLiveState): string {
+  const vol = usd0(s.minActiveVolumeUsd);
+  if (s.status === "dead") {
+    if (s.cause === "crash") return `crashed more than 95% from its peak with no recovery${s.sinceT ? ` (since ${ymd(s.sinceT)})` : ""}`;
+    if (s.cause === "inactive") {
+      if (s.lastActiveT === null) return `inactive: no day with >= ${vol} volume in the candles checked (up to ${s.windowDays} days)`;
+      return `inactive: no day with >= ${vol} volume for ${s.daysSilent} days (dead since ${ymd(s.sinceT ?? s.lastActiveT + DAY)})`;
+    }
+    return `${s.cause ?? "dead"}${s.sinceT ? ` since ${ymd(s.sinceT)}` : ""}`;
+  }
+  if (s.status === "migrated") return `bonding curve went silent ${s.daysSilent} days ago after apparently filling: trading likely moved to another pool`;
+  if (s.status === "silent") return `no day with >= ${vol} volume for ${s.daysSilent} day${s.daysSilent === 1 ? "" : "s"}${s.lastActiveT ? ` (last on ${ymd(s.lastActiveT - DAY)})` : ""}`;
+  return "active";
+}
+
+/** Verdict and the reason for every rule that fired (block beats caution). Single source of truth. */
+export function assessVerdict(x: VerdictInput): { verdict: RiskCard["verdict"]; reasons: string[] } {
   const { block, caution } = RISK_THRESHOLDS;
+  const blocks: string[] = [];
+  const cautions: string[] = [];
+  const st = x.poolState;
+  if (st?.status === "dead") blocks.push(`BLOCK: pool already dead/inactive by the app's own rule (${poolStateText(st)})`);
   // A number we cannot compute (e.g. impact of an infinite size) must never read as merely "caution".
-  if (!Number.isFinite(p7d) || !Number.isFinite(priceImpactPct)) return "block";
-  if (p7d >= block.p7d || priceImpactPct > block.priceImpactPct) return "block";
-  if (p7d >= caution.p7d || priceImpactPct > caution.priceImpactPct) return "caution";
+  if (x.p7d !== null && !Number.isFinite(x.p7d)) blocks.push("BLOCK: death probability could not be computed");
+  if (!Number.isFinite(x.priceImpactPct)) blocks.push("BLOCK: price impact could not be computed");
+  const p = x.p7d !== null && Number.isFinite(x.p7d) ? x.p7d : null;
+  const imp = Number.isFinite(x.priceImpactPct) ? x.priceImpactPct : null;
+  if (p !== null && p >= block.p7d) blocks.push(`BLOCK: P(death 7d) ${(p * 100).toFixed(1)}% >= ${block.p7d * 100}%`);
+  if (imp !== null && imp > block.priceImpactPct) blocks.push(`BLOCK: price impact ${imp.toFixed(2)}% > ${block.priceImpactPct}%`);
+  if (p !== null && p < block.p7d && p >= caution.p7d) cautions.push(`CAUTION: P(death 7d) ${(p * 100).toFixed(1)}% >= ${caution.p7d * 100}%`);
+  if (imp !== null && imp <= block.priceImpactPct && imp > caution.priceImpactPct) cautions.push(`CAUTION: price impact ${imp.toFixed(2)}% > ${caution.priceImpactPct}%`);
+  if (st?.status === "migrated") cautions.push(`CAUTION: ${poolStateText(st)}`);
+  if (st?.status === "silent" && st.daysSilent >= SILENT_CAUTION_DAYS) {
+    cautions.push(`CAUTION: pool silent, ${poolStateText(st)}; the model under-predicts death for silent pools`);
+  }
   // Oversized order: larger than the death-aware Kelly / impact cap recommends.
-  if (sizeUsd !== undefined && maxSizeUsd !== undefined && sizeUsd > maxSizeUsd) return "caution";
-  return "ok";
+  if (x.sizeUsd !== undefined && x.maxSizeUsd !== undefined && x.sizeUsd > x.maxSizeUsd && st?.status !== "dead") {
+    const cap = x.binding === "impact" ? `the ${KELLY_ASSUMPTIONS.maxImpactPct}% price-impact cap` : "the illustrative Kelly cap";
+    cautions.push(`CAUTION: size ${usd0(x.sizeUsd)} above ${cap} of ${usd0(x.maxSizeUsd)}`);
+  }
+  if (blocks.length) return { verdict: "block", reasons: [...blocks, ...cautions] };
+  if (cautions.length) return { verdict: "caution", reasons: cautions };
+  return { verdict: "ok", reasons: [] };
+}
+
+export function verdictFor(p7d: number | null, priceImpactPct: number, sizeUsd?: number, maxSizeUsd?: number): RiskCard["verdict"] {
+  return assessVerdict({ p7d, priceImpactPct, sizeUsd, maxSizeUsd }).verdict;
+}
+
+/**
+ * Point-in-time dead / silent check with the same detector and config as training and Autopsy
+ * (poolDeath + COINGECKO_DEATH_CONFIG), on the candles the card fetched (closed daily bars, t = bar close).
+ * A pool with no active day in the fetched window that has existed for more than maxInactiveDays (from createdAt)
+ * is dead by the inactivity rule even if its first fetched candle is recent (its last active day, if any, is older).
+ */
+export function livePoolState(rec: PoolRecord, now: number, windowDays: number): PoolLiveState {
+  const minV = COINGECKO_DEATH_CONFIG.minActiveVolumeUsd ?? 0;
+  let lastActiveT: number | null = null;
+  for (let i = rec.candles.length - 1; i >= 0; i--) {
+    if (!(rec.candles[i].v < minV)) {
+      lastActiveT = rec.candles[i].t;
+      break;
+    }
+  }
+  const firstT = rec.candles.length ? rec.candles[0].t : now;
+  const daysSilent = Math.max(0, Math.floor((now - (lastActiveT ?? firstT)) / DAY));
+  const base = { lastActiveT, daysSilent, minActiveVolumeUsd: minV, windowDays };
+  const d = rec.candles.length ? poolDeath(rec, { asOf: now, config: COINGECKO_DEATH_CONFIG }) : null;
+  if (d?.died) {
+    return { status: "dead", cause: d.cause, sinceT: d.deathT, sinceOnOrBefore: d.cause === "inactive" && lastActiveT === null, ...base };
+  }
+  const maxInactive = COINGECKO_DEATH_CONFIG.maxInactiveDays ?? DEFAULT_DEATH_CONFIG.maxInactiveDays;
+  if (lastActiveT === null && rec.candles.length && now - poolStartT(rec) > maxInactive * DAY) {
+    // Never active in the window, and the pool is older than the inactivity limit: its last active day (if any) is older.
+    return { status: "dead", cause: "inactive", sinceT: null, sinceOnOrBefore: true, ...base };
+  }
+  if (d?.migrated) return { status: "migrated", cause: null, sinceT: null, sinceOnOrBefore: false, ...base };
+  return { status: daysSilent >= 1 ? "silent" : "active", cause: null, sinceT: null, sinceOnOrBefore: false, ...base };
 }
 
 /** Major quote assets (wSOL, USDC, USDT): they sit on the quote side of most pools, so a mint lookup is meaningless. */
@@ -49,6 +156,13 @@ export const MAJOR_QUOTE_MINTS: ReadonlyMap<string, string> = new Map([
 const STABLE_OR_SOL: ReadonlySet<string> = new Set(MAJOR_QUOTE_MINTS.keys());
 
 export class NotFoundError extends Error {}
+
+/**
+ * Default trade size and bankroll for the API and the Blink. $25 on $1,000 (2.5%) sits under the illustrative Kelly cap
+ * (at most ~5% of bankroll under KELLY_ASSUMPTIONS), so a healthy pool can read OK at the defaults.
+ */
+export const DEFAULT_SIZE_USD = 25;
+export const DEFAULT_BANKROLL_USD = 1000;
 
 /** Upper bound for USD inputs (size, bankroll, LP position). Also rejects NaN / Infinity (e.g. ?sizeUsd=1e999). */
 export const MAX_USD = 1e9;
@@ -115,6 +229,109 @@ export interface RiskCardResponse {
   live: { candles: number; asOf: number };
 }
 
+/** Days of daily candles the model features use (unchanged since training: the features see the last 100 days). */
+export const LIVE_WINDOW_DAYS = 100;
+/**
+ * Days of daily candles the dead / silent check uses: one OHLCV page (max 1000 candles), so a crash or a silence
+ * that started before the feature window is still seen. Same request count as before.
+ */
+export const DEATH_CHECK_DAYS = 1000;
+
+export const BOTH_MAJOR_CAVEAT =
+  "Both sides of this pool are majors/stablecoins (SOL, USDC, USDT): the death model was trained on risky tokens only, so death " +
+  "probabilities are not applicable here (shown as n/a; LP Lab uses 0). The verdict is based on trading cost and size only.";
+
+/** Both sides are SOL / USDC / USDT. */
+export function isBothMajor(pool: Pick<PoolRecord, "baseToken" | "quoteToken">): boolean {
+  return STABLE_OR_SOL.has(pool.baseToken.address) && STABLE_OR_SOL.has(pool.quoteToken.address);
+}
+
+export interface AssembleInput {
+  /** Pool with prepared candles (closed daily bars, t = bar close) and optional security; candles = feature window. */
+  rec: PoolRecord;
+  /** Longer candle history for the dead / silent check (defaults to rec.candles). */
+  historyCandles?: PoolRecord["candles"];
+  target: { address: string; symbol: string };
+  via: "pool" | "token";
+  now: number;
+  sizeUsd: number;
+  bankrollUsd: number;
+  model: SurvivalModel;
+  dataVersion: string;
+  windowDays?: number;
+  securityMissing?: boolean;
+}
+
+/** Pure part of the card: features, model, cost, Kelly, dead/silent check, verdict and caveats. */
+export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
+  const { rec, now, sizeUsd, bankrollUsd, model } = x;
+  const features = computeFeatures(rec, now);
+  const bothMajor = isBothMajor(rec);
+  const death = bothMajor ? null : predictDeath(model, features);
+  const poolState = livePoolState(x.historyCandles ? { ...rec, candles: x.historyCandles } : rec, now, x.windowDays ?? LIVE_WINDOW_DAYS);
+  const fee = rec.feeTierPct ?? DEFAULT_FEE_PCT;
+  const cost = swapCost(sizeUsd, rec.reserveUsd, fee);
+  // Death probability used for sizing: 1 for a pool that is already dead (so no size is recommended),
+  // 0 for a both-major pool (as LP Lab does), else the model's p7d.
+  const dKelly = poolState.status === "dead" ? 1 : death ? death.p7d : 0;
+  const kelly = deathAwareKellySize({
+    p: KELLY_ASSUMPTIONS.winProbGivenSurvival,
+    b: KELLY_ASSUMPTIONS.payoffB,
+    d: dKelly,
+    lossFrac: KELLY_ASSUMPTIONS.lossFrac,
+    recoveryFrac: KELLY_ASSUMPTIONS.recoveryFracOnDeath,
+    multiplier: KELLY_ASSUMPTIONS.kellyMultiplier,
+    bankrollUsd,
+    reserveUsd: rec.reserveUsd,
+    feePct: fee,
+    maxImpactPct: KELLY_ASSUMPTIONS.maxImpactPct,
+  });
+  const v = assessVerdict({
+    p7d: death ? death.p7d : null,
+    priceImpactPct: cost.priceImpactPct,
+    sizeUsd,
+    maxSizeUsd: kelly.maxSizeUsd,
+    binding: kelly.binding,
+    poolState,
+  });
+  const card: RiskCard = {
+    pool: { address: rec.address, name: rec.name, dex: rec.dex, reserveUsd: rec.reserveUsd },
+    features,
+    death,
+    poolState,
+    slippagePct: cost.slippagePct,
+    priceImpactPct: cost.priceImpactPct,
+    feePct: fee,
+    maxSizeUsd: kelly.maxSizeUsd,
+    verdict: v.verdict,
+    verdictReasons: v.reasons,
+    dataVersion: x.dataVersion,
+    modelVersion: model.modelVersion,
+  };
+  const caveats: string[] = [];
+  if (poolState.status === "dead") {
+    caveats.push(
+      `This pool is already dead by the app's own rule (${poolStateText(poolState)}). The model's probabilities describe pools that are still alive and do not apply.`,
+    );
+  } else if (poolState.status === "silent" || poolState.status === "migrated") caveats.push(SILENT_POOL_CAVEAT);
+  if (bothMajor) caveats.push(BOTH_MAJOR_CAVEAT);
+  caveats.push(CLMM_CAVEAT);
+  if (x.securityMissing) caveats.push("Token security data was unavailable; holder concentration and authority flags use model defaults.");
+  if (rec.candles.length < 8) caveats.push("Fewer than 8 daily candles: return and volatility features are weak.");
+  return {
+    card,
+    baseToken: x.target,
+    resolvedFrom: x.via,
+    sizeUsd,
+    bankrollUsd,
+    kelly: { fraction: kelly.fraction, kellyUsd: kelly.kellyUsd, impactCapUsd: kelly.impactCapUsd, binding: kelly.binding },
+    assumptions: KELLY_ASSUMPTIONS,
+    thresholds: RISK_THRESHOLDS,
+    caveats,
+    live: { candles: rec.candles.length, asOf: now },
+  };
+}
+
 export async function buildLiveRiskCard(
   id: string,
   sizeUsd: number,
@@ -136,59 +353,39 @@ export async function buildLiveRiskCard(
   const [ohlcv, security] = await Promise.all([
     client.getPoolOhlcv(NETWORK, pool.address, "day", {
       token: side,
-      limit: 100,
+      limit: DEATH_CHECK_DAYS,
       maxPages: 1,
-      fromTs: now - 100 * 86_400,
+      fromTs: now - DEATH_CHECK_DAYS * 86_400,
       ttlSec: 300,
     }),
     client.getSecurity(NETWORK, target.address).catch(() => undefined),
   ]);
   // Same convention as training: bar open -> bar close (+1 day), still-open bar dropped.
-  const rec: PoolRecord = { ...pool, candles: prepareCandles(ohlcv.candles, now), ...(security ? { security } : {}) };
-  if (!rec.candles.length) throw new NotFoundError(`Pool ${pool.address} has no closed daily candles`);
-
-  const features = computeFeatures(rec, now);
-  const death = predictDeath(model, features);
-  const fee = rec.feeTierPct ?? DEFAULT_FEE_PCT;
-  const cost = swapCost(sizeUsd, rec.reserveUsd, fee);
-  const kelly = deathAwareKellySize({
-    p: KELLY_ASSUMPTIONS.winProbGivenSurvival,
-    b: KELLY_ASSUMPTIONS.payoffB,
-    d: death.p7d,
-    lossFrac: KELLY_ASSUMPTIONS.lossFrac,
-    recoveryFrac: KELLY_ASSUMPTIONS.recoveryFracOnDeath,
-    multiplier: KELLY_ASSUMPTIONS.kellyMultiplier,
-    bankrollUsd,
-    reserveUsd: rec.reserveUsd,
-    feePct: fee,
-    maxImpactPct: KELLY_ASSUMPTIONS.maxImpactPct,
-  });
-  const card: RiskCard = {
-    pool: { address: rec.address, name: rec.name, dex: rec.dex, reserveUsd: rec.reserveUsd },
-    features,
-    death,
-    slippagePct: cost.slippagePct,
-    priceImpactPct: cost.priceImpactPct,
-    feePct: fee,
-    maxSizeUsd: kelly.maxSizeUsd,
-    verdict: verdictFor(death.p7d, cost.priceImpactPct, sizeUsd, kelly.maxSizeUsd),
-    dataVersion,
-    modelVersion: model.modelVersion,
-  };
-  const caveats = [CLMM_CAVEAT];
-  if (!security) caveats.push("Token security data was unavailable; holder concentration and authority flags use model defaults.");
-  if (STABLE_OR_SOL.has(target.address)) caveats.push("This token is a major (SOL/stablecoin): the model was trained on risky tokens only, so its death probabilities are not meaningful here.");
-  if (rec.candles.length < 8) caveats.push("Fewer than 8 daily candles: return and volatility features are weak.");
-  return {
-    card,
-    baseToken: { address: target.address, symbol: target.symbol },
-    resolvedFrom: via,
+  const history = prepareCandles(ohlcv.candles, now);
+  // Model features see the last LIVE_WINDOW_DAYS days only (as before); the dead / silent check sees the whole history.
+  const windowStart = now - LIVE_WINDOW_DAYS * 86_400;
+  // Exactly the candles the card used before (raw bars opened at/after windowStart, at most the last 100).
+  const featureRaw = ohlcv.candles.filter((c) => c.t >= windowStart).slice(-LIVE_WINDOW_DAYS);
+  const rec: PoolRecord = { ...pool, candles: prepareCandles(featureRaw, now), ...(security ? { security } : {}) };
+  if (!rec.candles.length) {
+    const last = history.length ? history[history.length - 1].t : null;
+    throw new NotFoundError(
+      `Pool ${pool.address} has no closed daily candles in the last ${LIVE_WINDOW_DAYS} days` +
+        (last ? ` (last trade day ${new Date((last - DAY) * 1000).toISOString().slice(0, 10)})` : "") +
+        `: it has not traded, so it is inactive (dead by the app's rule) or brand new.`,
+    );
+  }
+  return assembleRiskCard({
+    rec,
+    target: { address: target.address, symbol: target.symbol },
+    via,
+    now,
     sizeUsd,
     bankrollUsd,
-    kelly: { fraction: kelly.fraction, kellyUsd: kelly.kellyUsd, impactCapUsd: kelly.impactCapUsd, binding: kelly.binding },
-    assumptions: KELLY_ASSUMPTIONS,
-    thresholds: RISK_THRESHOLDS,
-    caveats,
-    live: { candles: rec.candles.length, asOf: now },
-  };
+    model,
+    dataVersion,
+    historyCandles: history,
+    windowDays: DEATH_CHECK_DAYS,
+    securityMissing: !security,
+  });
 }

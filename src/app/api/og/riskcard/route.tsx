@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { CoinGeckoError } from "@/lib/coingecko";
 import { getCard, parseCardQuery, pct } from "@/lib/server/blink";
+import { poolStateText } from "@/lib/server/riskcard";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -15,19 +16,21 @@ function bar(p: number) {
   return p >= 0.5 ? "#f87171" : p >= 0.2 ? "#fbbf24" : "#34d399";
 }
 
-function Row({ label, p }: { label: string; p: number }) {
+function Row({ label, p }: { label: string; p: number | null }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", marginBottom: 22 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: "#d4d4d8" }}>
+    <div style={{ display: "flex", flexDirection: "column", marginBottom: 16 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#d4d4d8" }}>
         <span>{label}</span>
-        <span style={{ fontWeight: 700 }}>{pct(p, 2)}</span>
+        <span style={{ fontWeight: 700 }}>{p === null ? "n/a" : pct(p, 2)}</span>
       </div>
-      <div style={{ display: "flex", marginTop: 8, height: 16, background: "#27272a", borderRadius: 8 }}>
-        <div style={{ display: "flex", height: 16, width: `${Math.max(1, Math.min(100, p * 100))}%`, background: bar(p), borderRadius: 8 }} />
+      <div style={{ display: "flex", marginTop: 6, height: 14, background: "#27272a", borderRadius: 8 }}>
+        {p !== null && <div style={{ display: "flex", height: 14, width: `${Math.max(1, Math.min(100, p * 100))}%`, background: bar(p), borderRadius: 8 }} />}
       </div>
     </div>
   );
 }
+
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -57,10 +60,20 @@ export async function GET(req: Request) {
               {c.verdict.toUpperCase()}
             </div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", marginTop: 44 }}>
-            <Row label="P(death) 1 day" p={c.death.p1d} />
-            <Row label="P(death) 7 days" p={c.death.p7d} />
-            <Row label="P(death) 30 days" p={c.death.p30d} />
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 20, minHeight: 64, fontSize: 22, color: COLORS[c.verdict] }}>
+            {(c.poolState.status === "dead"
+              ? [`Already dead: ${poolStateText(c.poolState)}`]
+              : c.verdictReasons.slice(0, 2)
+            ).map((t) => (
+              <span key={t} style={{ display: "flex" }}>{clip(t, 95)}</span>
+            ))}
+            {!c.death && <span style={{ display: "flex", color: "#a1a1aa" }}>Both sides are majors/stablecoins: death probabilities not applicable.</span>}
+            {c.poolState.status === "dead" && <span style={{ display: "flex", color: "#a1a1aa" }}>Pool already dead: the model&apos;s probabilities below do not apply.</span>}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
+            <Row label="P(death) 1 day" p={c.death?.p1d ?? null} />
+            <Row label="P(death) 7 days" p={c.death?.p7d ?? null} />
+            <Row label="P(death) 30 days" p={c.death?.p30d ?? null} />
           </div>
           <div style={{ display: "flex", marginTop: "auto", justifyContent: "space-between", fontSize: 22, color: "#a1a1aa" }}>
             <span>{`slippage $${q.sizeUsd.toLocaleString("en-US")} trade: ${c.slippagePct.toFixed(2)}% | model ${c.modelVersion}`}</span>

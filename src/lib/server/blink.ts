@@ -5,12 +5,11 @@ import { canonicalJson, receiptHash } from "@/lib/core";
 import type { ReceiptPayload } from "@/lib/types";
 import { buildReceiptTx, memoText } from "@/lib/solana/receipt-client";
 import { getDataMeta, getModel } from "./dataset";
-import { buildLiveRiskCard, usdParamError, type RiskCardResponse } from "./riskcard";
+import { DEFAULT_BANKROLL_USD, DEFAULT_SIZE_USD, buildLiveRiskCard, usdParamError, type RiskCardResponse } from "./riskcard";
 
 export const DEVNET_RPC = process.env.ACTIONS_DEVNET_RPC_URL || "https://api.devnet.solana.com";
 export const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-export const DEFAULT_SIZE_USD = 100;
-export const DEFAULT_BANKROLL_USD = 1000;
+export { DEFAULT_BANKROLL_USD, DEFAULT_SIZE_USD } from "./riskcard";
 
 /** Public base URL for absolute links in Action responses. */
 export function siteUrl(req?: Request): string {
@@ -118,3 +117,19 @@ export async function buildReceiptTransaction(q: CardQuery, r: RiskCardResponse,
 }
 
 export const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
+
+/** One-line verdict + death text for the Blink and its OG image (n/a for both-major pools, reasons when not OK). */
+export function cardSummaryText(r: RiskCardResponse, sizeUsd: number): string {
+  const c = r.card;
+  const reasons = c.verdictReasons.length ? ` ${c.verdictReasons.join("; ")}.` : "";
+  const death = c.death
+    ? `P(pool death) 1d ${pct(c.death.p1d)} / 7d ${pct(c.death.p7d)} / 30d ${pct(c.death.p30d)}.`
+    : "P(pool death) n/a: both sides are majors/stablecoins, so the verdict uses cost and size only.";
+  const silent = c.poolState.status === "silent" || c.poolState.status === "migrated"
+    ? " The model under-predicts death for silent pools."
+    : c.poolState.status === "dead" ? " Pool already dead: the model's probabilities do not apply." : "";
+  return (
+    `Verdict ${c.verdict.toUpperCase()}.${reasons} ${death}${silent} ` +
+    `Slippage for $${sizeUsd.toLocaleString("en-US")}: ${c.slippagePct.toFixed(2)}% on ${c.pool.name} (${c.pool.dex}).`
+  );
+}

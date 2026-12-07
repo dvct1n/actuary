@@ -4,7 +4,8 @@
  *   npx tsx scripts/diagnose-backtest.ts                 # default params (the ones that looked suspicious)
  *   npx tsx scripts/diagnose-backtest.ts --minReserveUsd=20000 --entryAgeDays=3 --holdDays=14 --tp=50 --sl=20
  *   npx tsx scripts/diagnose-backtest.ts --minVolume24hUsd=20000   # v2 entry filter instead of the reserve proxy
- *   npx tsx scripts/diagnose-backtest.ts --minVolume24hUsd=50000 --entryAgeDays=2 --holdDays=30 --tp=0 --sl=0 --testWindow
+ *   npx tsx scripts/diagnose-backtest.ts --minVolume24hUsd=20000 --entryAgeDays=2 --holdDays=30 --tp=0 --sl=0 --testWindow
+ *       (the bt3 story's representative setting; the bt2 one used --minVolume24hUsd=50000)
  *       (--testWindow: only entries after the survival model's out-of-time split, as in scripts/graveyard-story.ts)
  *
  * Prints markdown tables:

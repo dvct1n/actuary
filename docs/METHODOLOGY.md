@@ -1,7 +1,9 @@
-# Backtest methodology (backtest version `bt2`)
+# Backtest methodology (backtest version `bt3`)
 
 This explains what the Graveyard Backtester (`src/lib/core/backtest.ts`, `/api/backtest`, `/backtest`) computes,
-which choices are judgement calls, and what changed from the first version (`bt1`). Every backtest result
+which choices are judgement calls, and what changed from the first version (`bt1`) and from `bt2` (bt3 = bt2 with
+execution costs from the per-DEX model calibrated on Jupiter quotes instead of constant product; see
+[Liquidity and costs](#liquidity-and-costs-judgement-calls)). Every backtest result
 records `params.backtestVersion`, so a receipt shows which method produced it.
 
 Scripts that reproduce every number below:
@@ -46,7 +48,7 @@ The two modes share the same entry signals, exit rules and portfolio. They diffe
 | switch | naive | honest |
 |---|---|---|
 | universe | pools alive at the end of the data (`poolDeath(..., asOf = snapshot)`, `COINGECKO_DEATH_CONFIG`) | all pools, graveyard included |
-| costs | none | pool fee plus constant-product price impact, on entry and on exit |
+| costs | none | pool fee plus price impact from the per-DEX model calibrated on Jupiter quotes (bt3; bt2 used constant product on the full TVL), on entry and on exit |
 | death exits | n/a (survivors never die) | forced exit on the day the pool dies, at that day's close, sold into the remaining liquidity |
 
 A unit test (`naive and honest share entry signals`) checks this: every naive trade appears in honest with the
@@ -107,41 +109,60 @@ end of the data, which has two consequences:
    costs, and it never inflates the graveyard effect. We do not cap the proxy from above. For crashed pools that
    makes the historical TVL large and costs small, which is also favourable to honest mode.
 
-Cost of a swap of X USD into a 50/50 constant-product pool with TVL R and fee f (`cost.swapCost`), with x = R/2:
-received = X(1−f)·x / (x + X(1−f)). Entry swaps the position size. Exit swaps the position's mid value at the exit price.
-The fee f is the pool's fee tier from CoinGecko (`PoolRecord.feeTierPct`, the raw attribute) when present, else
-**`DEFAULT_FEE_PCT` = 0.25%** (`core/cost.ts`; the Raydium AMM v4 standard pool fee). Every computed or applied
-fee is called `feePct` (percent): the backtest's `PoolCtx.feePct` / `TradePath.feePct`, `RiskCard.feePct`, the LP
-Lab's `pool.feePct`. The LP Lab additionally falls back to per-DEX defaults (`lp/math.ts`, `DEX_DEFAULT_FEE_PCT`;
-unknown DEX = the same 0.25%) and reports the source.
-`CLMM_CAVEAT` applies: for concentrated-liquidity pools this is an order-of-magnitude estimate.
+**Cost of a swap (bt3).** Each leg is priced by the same calibrated per-DEX model the Risk Card uses offline
+(`impact.calibratedCost`, constants in `core/impact-calibration.ts`; see [Cost model vs Jupiter](#cost-model-vs-jupiter)):
+the entry is a buy of the position size on the buy curve, the exit a sell of the position's mid value at the exit price
+on the sell curve, both against the cost liquidity above. Per DEX family, with s = size / liquidity:
+u = a·s^b, impact = u / (1 + u), cost = 1 − (1 − fee)(1 − impact). Constant-product pools (Raydium AMM v4 / CP,
+PumpSwap) keep the constant-product curve (a = 2(1 − fee), b = 1); concentrated-liquidity and DLMM pools use the fitted,
+deeper curves; the concentrated-pool curve also takes the turnover term from the entry's trailing 24h volume (no
+lookahead). pump.fun bonding-curve pools use the exact virtual-reserve curve at the bar's price. The fee f is the pool's
+fee tier from CoinGecko (`PoolRecord.feeTierPct`) when present, else the calibration's per-DEX median taker fee
+(`calibratedFeePct`: e.g. Raydium AMM v4 0.25%, PumpSwap 0.30%, Meteora DLMM 0.15%, DAMM v2 0.90%, pump.fun 1.28%),
+else **`DEFAULT_FEE_PCT` = 0.25%** (`core/cost.ts`). bt2's pure constant-product costs (`cost.swapCost` on the full
+liquidity, fee tier or 0.25%) are still available with `costModel: "constant-product"`; the hand-checked unit tests use it.
+Every computed or applied fee is called `feePct` (percent): the backtest's `PoolCtx.feePct` / `TradePath.feePct`,
+`RiskCard.feePct`, the LP Lab's `pool.feePct`.
 
-**Sensitivity of this cost model (measured on live Jupiter quotes).** The backtest's numbers and grid are unchanged. On
-the held-out pools of the [Jupiter benchmark](#cost-model-vs-jupiter), the backtest's structure (entry `swapCost(S)` plus
-exit `swapCost(S)`, 0.25% fee, both against the mid of the moment) compares with Jupiter's executable buy + sell on the
-same pool as follows (97 pool x size pairs, sizes $100 to $100k, percentage points of the trade):
+The calibration was fitted on live pools on 2026-12-07 and is applied to historical bars: it assumes that each DEX's
+liquidity shape (how much deeper than constant product it is) was the same in the past as today. It is not
+point-in-time, and the backtest does not use the calibration's bands (costs are the central estimate).
 
-| DEX family (held-out pairs) | median measured entry + exit | backtest model: median abs error | median bias (model − Jupiter) | calibrated model: median abs error | bias |
-|---|---|---|---|---|---|
-| all (97) | 1.88% | 0.68 | 0.00 | 0.18 | −0.03 |
-| constant product: Raydium AMM v4 / CP, PumpSwap (33) | 3.90% | 0.10 | −0.10 | 0.00 | 0.00 |
-| concentrated: Raydium CLMM, Orca Whirlpool (28) | 0.20% | 1.05 | +1.05 | 0.14 | 0.00 |
-| Meteora DLMM (18) | 1.86% | 1.33 | +1.24 | 1.54 | −1.54 |
-| Meteora DAMM v2 (18) | 9.42% | 2.01 | −1.48 | 1.62 | −0.26 |
+**bt2 → bt3, before and after** (same data, same signals, same exits; only the cost model changes; sources:
+`npx tsx scripts/diagnose-backtest.ts [...]` and `npx tsx scripts/graveyard-story.ts`, before = bt2 output saved
+before the change):
 
-Reading: on constant-product pools (Raydium AMM v4 and CP, PumpSwap; by CoinGecko DEX id, raydium 1,245 and pumpswap
-631 of the snapshot's 3,160 pools, about 59%) the backtest's curve is right to about 0.1 pp per round
-trip, and it slightly *understates* cost because PumpSwap charges 0.30%, not 0.25%. On concentrated-liquidity and DLMM
-pools it *overstates* cost by about 1 pp per round trip (they are deeper than constant product on the full TVL), and on
-DAMM v2 it understates it (fees of 1-2% are common there). The honest-mode costs are therefore roughly right for most of
-the backtest universe and conservative for the rest. Two things this check does not cover: the backtest prices costs on
-`liquidityEstimate` (a reserve proxy), not on the live reserve; and 7 of 99 benchmarked pools had a CoinGecko reserve
-that was not tradable depth at all (below), which no TVL-based model sees.
+| quantity | bt2 (constant product) | bt3 (calibrated) |
+|---|---|---|
+| sweep: settings with honest <= naive − 25 pp and >= 30% graveyard trades (ii), of 192 | 192 | 188 |
+| sweep: settings with honest total return > 0 | 2 | 3 |
+| sweep: median honest test return | −78.5% | −76.3% |
+| sweep: median naive test return | −3.0% | −3.0% |
+| sweep: filter beats placebo median, maxP7d 0.2 / 0.1 / 0.05 | 128 / 83 / 166 | 132 / 97 / 168 |
+| sweep: median filter improvement over unfiltered honest | 13.0 pp | 15.0 pp |
+| diagnose defaults (age 3, $20k, hold 14, TP50/SL20, full timeline), signal level: AMM cost step | −$32,932 | −$30,264 |
+| same, honest total at signal level | −$53,465 | −$50,797 |
+| same, survivors + costs, fixed $1,000 portfolio | −46.0% | −29.6% |
+| same, honest, fixed $1,000 portfolio (trades taken) | −90.8% (116) | −91.6% (121) |
+| same, honest, 10% of equity | −96.5% | −96.4% |
+| same, median entry / exit cost per trade | 1.7% / 1.9% | 1.7% / 1.7% |
+| bt2 representative (age 2, ≥ $50k, hold 30, no exits), test window honest | −90.0% (78 trades) | −88.8% (78 trades) |
+| same setting, signal-level AMM cost step | −$16,658 | −$15,352 |
+| bt3 representative (age 2, ≥ $20k, hold 30, no exits), test window honest | −93.2% (81 trades) | −90.6% (81 trades) |
+| same setting, full timeline honest | −98.8% | −99.8% |
+
+Reading: the calibrated model is cheaper on concentrated-liquidity and DLMM pools and dearer on DAMM v2 and pump.fun
+curves (higher fees), so most honest results move by a few points and none of the conclusions change: honest stays far
+below naive in 188 of 192 settings (192 of 192 still have honest below naive), and the graveyard, not costs, drives the
+gap in the representative setting. The 4 settings that leave pattern (ii) still lose to naive by less than 25 pp. Two
+things this does not fix: costs are priced on `liquidityEstimate` (a reserve proxy), not on a historical reserve; and a
+CoinGecko reserve that is not tradable depth at all ([pathological pools](#cost-model-vs-jupiter)) is invisible to any
+TVL-based model.
 
 ## Portfolio and sizing
 
 - Start with $10,000 in cash. Signals are processed in time order, and cash is released at each exit.
-- **bt2 sizing: each trade is 10% of current marked-to-market equity** (`positionFrac`). A trade is skipped when cash
+- **bt2 and bt3 sizing: each trade is 10% of current marked-to-market equity** (`positionFrac`). A trade is skipped when cash
   is short (about 10 concurrent positions at most). bt1 used a fixed $1,000 per trade. On a shrinking account, that
   silently raises leverage, and the account ran out of cash early. In the bt1 run below, honest took only 112 of 549
   signals and stopped trading in August 2024, while naive traded for three years. Fixed sizing is still available
@@ -172,10 +193,10 @@ apply those values to every past day, so the filter sees information from the en
 p7d 1.6% or 6.3% depending only on the snapshot security values, and at maxP7d 0.05 the keep/skip decision flips for 64
 of 128 test signals.
 
-Re-running the sweep below with the security features removed (same split, same placebos; an interrogation repro, not a
-committed script):
+Re-running the sweep with the security features removed (same split, same placebos; an interrogation repro, not a
+committed script; run under bt2 and not re-run for bt3, so the left column is the bt2 sweep):
 
-| | with snapshot security (published) | without security |
+| | with snapshot security (bt2 sweep) | without security (bt2) |
 |---|---|---|
 | filter beats unfiltered honest, maxP7d 0.2 / 0.1 / 0.05 | 139 / 182 / 191 | 136 / 150 / 186 |
 | filter beats placebo median, maxP7d 0.2 / 0.1 / 0.05 | 128 / 83 / 166 | 119 / 127 / 68 |
@@ -222,165 +243,315 @@ See `data/models/story-latest.json` (`distribution`, `summaryStats`, `representa
 covers 192 natural settings: entry age {1,2,3,7} days × min 24h volume {$5k,$20k,$50k,$100k} × hold {3,7,14,30} days ×
 exits {none, TP100/SL50, TP50/SL20}. The pattern thresholds were fixed before the sweep was run.
 
-Sweep distribution, out-of-time test window (entries 2026-01-09 to 2026-12-06):
+Sweep distribution, out-of-time test window (entries 2026-01-09 to 2026-12-06), bt3:
 
 | pattern | settings (of 192) |
 |---|---|
 | (i) naive total return >= +20% | 45 |
-| (ii) honest <= naive − 25 pp and >= 30% of honest trades in graveyard pools | 192 |
+| (ii) honest <= naive − 25 pp and >= 30% of honest trades in graveyard pools | 188 |
 | (i) and (ii) | 45 |
-| honest total return > 0 | 2 |
-| (iii) filter beats unfiltered honest: maxP7d 0.2 / 0.1 / 0.05 | 139 / 182 / 191 |
-| (iii*) filter also beats the placebo median: maxP7d 0.2 / 0.1 / 0.05 | 128 / 83 / 166 |
-| (i)+(ii)+(iii*): maxP7d 0.2 / 0.1 / 0.05 | 29 / 27 / 41 (of 45) |
+| honest total return > 0 | 3 |
+| (iii) filter beats unfiltered honest: maxP7d 0.2 / 0.1 / 0.05 | 142 / 182 / 191 |
+| (iii*) filter also beats the placebo median: maxP7d 0.2 / 0.1 / 0.05 | 132 / 97 / 168 |
+| (i)+(ii)+(iii*): maxP7d 0.2 / 0.1 / 0.05 | 31 / 30 / 42 (of 45) |
 
-Medians across all 192 settings: naive −3.0%, honest −78.5%, graveyard share of honest trades 74%.
+Medians across all 192 settings: naive −3.0%, honest −76.3%, graveyard share of honest trades 74%. (bt2, with
+constant-product costs: (ii) 192, honest > 0 in 2, (iii*) 128 / 83 / 166, (i)+(ii)+(iii*) 29 / 27 / 41, median honest
+−78.5%.)
 
-So the survivorship pattern is robust: honest is far worse than naive in **every** setting. A strongly profitable
-naive backtest is *not* typical. It shows up in 45 of 192 settings, mostly with long holds and no stops.
+So the survivorship pattern is robust: honest is below naive in **every** setting, and at least 25 pp below in 188 of
+192. A strongly profitable naive backtest is *not* typical. It shows up in 45 of 192 settings, mostly with long holds
+and no stops.
 
 The survival filter improves the honest result in most settings. Against a same-size random filter, the improvement
-is clear only at the strict threshold (maxP7d 0.05, which keeps about a quarter of the signals). At the pre-declared
-primary threshold 0.1 it is no better than chance (83/192). Both readings use snapshot-time security data (see
-[Lookahead in the survival filter](#lookahead-in-the-survival-filter)); without it the 0.05 result falls to 68/192.
+is clear only at the strict threshold (maxP7d 0.05, which keeps about a quarter of the signals: 168/192). At the
+pre-declared primary threshold 0.1 it is close to chance (97/192). Both readings use snapshot-time security data (see
+[Lookahead in the survival filter](#lookahead-in-the-survival-filter)); without it the 0.05 result fell to 68/192 in
+the bt2 ablation.
 
-Representative setting: the median member of the (i)+(ii) group, not the most dramatic one. It is
-**buy pools that traded ≥ $50k in the 24h up to their 2nd day, hold 30 days, no TP/SL**:
+Representative setting: the median member of the (i)+(ii) group, not the most dramatic one. Under bt3 it is
+**buy pools that traded ≥ $20k in the 24h up to their 2nd day, hold 30 days, no TP/SL** (under bt2 it was the same
+setting with ≥ $50k; the group is the same 45 settings, the median member moved because honest results moved):
 
 | test window | return | max DD | CVaR95 (per trade) | trades dead in trade / in graveyard | trades |
 |---|---|---|---|---|---|
-| naive | +142.8% | 70.6% | 83.8% | 0% / 0% | 29 |
-| honest | −90.0% | 95.0% | 99.2% | 34.6% / 79.5% | 78 |
-| honest + filter (maxP7d 0.1) | −76.1% (placebo median −65.3%) | 94.0% | 100.0% | 28.3% / 78.3% | 46 |
-| honest + filter (maxP7d 0.05) | −50.3% (placebo median −51.3%) | 80.0% | 95.4% | 19.2% / 73.1% | 26 |
+| naive | +116.3% | 66.4% | 86.5% | 0% / 0% | 38 |
+| honest | −90.6% | 94.7% | 99.2% | 29.6% / 77.8% | 81 |
+| honest + filter (maxP7d 0.1) | −71.5% (placebo median −86.2%) | 93.2% | 99.9% | 26.3% / 75.4% | 57 |
+| honest + filter (maxP7d 0.05) | −38.1% (placebo median −66.4%) | 83.5% | 97.2% | 17.1% / 68.6% | 35 |
 
-Over the full timeline, the same setting gives naive +1,463% (45 trades) against honest −99.4% (286 trades, 92% in
-graveyard pools). For this setting, the gap is mostly the graveyard itself. At the signal level, adding the
-graveyard costs −$34.5k, the AMM costs −$16.7k, and death exits *save* $4.6k. Reproduce with
-`npx tsx scripts/diagnose-backtest.ts --minVolume24hUsd=50000 --entryAgeDays=2 --holdDays=30 --tp=0 --sl=0 --testWindow`.
+Over the full timeline, the same setting gives naive +746% (65 trades) against honest −99.8% (307 trades, 90.5% in
+graveyard pools). For this setting, the gap is mostly the graveyard itself. At the signal level ($1,000 per signal,
+175 signals), adding the graveyard costs −$46.3k, the AMM costs −$29.4k, and death exits *save* $6.8k. Reproduce with
+`npx tsx scripts/diagnose-backtest.ts --minVolume24hUsd=20000 --entryAgeDays=2 --holdDays=30 --tp=0 --sl=0 --testWindow`.
+
+The bt2 representative (≥ $50k) under bt3: naive +142.8%, honest −88.8% (78 trades), filter 0.1 −73.5% (placebo
+−61.8%), filter 0.05 −45.3% (placebo −51.0%); full timeline naive +1,463% vs honest −99.1%.
 
 ## Cost model vs Jupiter
 
-Source: `npx tsx scripts/jupiter-benchmark.ts` (quotes only, Jupiter lite-api, about 1 request per second). Aggregates,
-the fitted calibration, held-out metrics and the pool list (address, DEX, split, sizes) are in
-`data/benchmarks/jupiter-2026-12-07.json`; the raw quotes and CoinGecko reserves stay in a scratch folder.
+Source: `npx tsx scripts/jupiter-benchmark.ts` (quotes only, Jupiter lite-api, about 1 request per second; the
+script's header lists the exact commands of both runs and of the merged analysis). Aggregates, the fitted calibration,
+held-out metrics and the pool list (address, DEX, split, sizes) are in `data/benchmarks/jupiter-2026-12-07.json`
+(run 1) and `data/benchmarks/jupiter-2026-12-07-run2.json` (runs 1 + 2 merged; this one ships the calibration). The raw
+quotes and CoinGecko reserves stay in a scratch folder.
 
-**Sample.** 137 live Solana pools from CoinGecko's megafilter: 7 DEX ids (raydium, raydium-clmm, orca, meteora,
-meteora-damm-v2, pumpswap, pump-fun) x 5 reserve buckets ($10k-50k, 50k-250k, 250k-1M, 1M-5M, 5M-50M), 24h volume
->= $1k, one side SOL or USDC; first, middle and last pool by 24h volume per cell, plus a second pass for the
-concentrated-liquidity DEXes. 1,472 Jupiter requests for the benchmark. 99 pools could be quoted on the pool itself (31 times Jupiter
-picked another pool of the same DEX for the pair, 7 times no route); 7 of the 99 are "pathological" (below), which
-leaves 92 pools: 62 train, 30 test (split by a hash of the pool address, fixed before any fitting).
+### Sample
 
-**What is measured.** For each pool: a $1 buy and the matching sell restricted to the pool (`onlyDirectRoutes=true` and
+Two runs on 2026-12-07, a few hours apart (SOL at $62.71 and $61.82):
+
+- **Run 1** (1,472 Jupiter requests): 137 live Solana pools from CoinGecko's megafilter, 7 DEX ids (raydium,
+  raydium-clmm, orca, meteora, meteora-damm-v2, pumpswap, pump-fun) x 5 reserve buckets ($10k-50k up to $5M-50M), 24h
+  volume >= $1k, one side SOL or USDC. 99 could be quoted on the pool itself (31 times Jupiter routed through another
+  pool of the same DEX, 7 times no route). Buys of $10 to $100k.
+- **Run 2** (1,620 requests): 184 more pools, aimed at the families run 1 was thin on: Meteora DLMM (16 per bucket
+  pass, plus DLMM Pro), DAMM v2, pump.fun bonding curves (reserve buckets from $2k), and DEXes run 1 did not sample
+  (PancakeSwap v3, Byreal, FluxBeam, Saros DLMM, Raydium Launchlab, Meteora DBC), plus a few pools of the run-1 DEXes.
+  Buys up to **$1M** on the pool (sizes above 50% of the reserve skipped) and $100 / $10k / $1M via the best route. 128
+  pools quoted both ways, 12 buy-only (Jupiter quotes buys into pump.fun bonding curves but no sells), 32 routed via
+  another pool, 12 not routed.
+- **Stability requote** (160 requests): 30 run-1 pools quoted again at $1k and $10k in run 2.
+
+Merged: **239 pools with points, 2,254 points** (1,585 on the pool itself, 669 via the best route). 13 pools are
+pathological (below) and excluded from fitting and metrics, which leaves **226 pools**: constant product 44,
+concentrated 68, DLMM 43, DAMM 39, bonding curves 32. By Jupiter label: Meteora DLMM 41 (+ DLMM Pro 1, Saros DLMM 1),
+Meteora DAMM v2 37 (+ DAMM v1 4), Pump.fun 25 and Pump.fun Amm 23, Raydium CLMM 30, Whirlpool 28, Raydium 18, Raydium
+CP 9, Byreal 7, FluxBeam 5, Raydium Launchlab 4, PancakeSwap 3, Meteora DBC 3.
+
+**Split.** Test pools are chosen by the same address hash as run 1 (fixed before any fitting; run 1's test pools
+stay test): **78 test pools** (constant product 17, concentrated 23, DLMM 13, DAMM 16, bonding 9). The other pools are
+split again by a second hash into **104 fit** pools (curves) and **44 calibration** pools (bands).
+
+### What is measured
+
+For each pool: a $1 buy and the matching sell restricted to the pool (`onlyDirectRoutes=true` and
 `dexes=<the DEX's Jupiter labels>`; every quote's route must be one hop whose `ammKey` is the pool). They give the
-fee-free mid m = sqrt(buy rate / sell rate) and the one-way taker fee 1 − sqrt(buy rate x sell rate). Then buys of $10,
-$100, $1k, $10k and $100k (sizes above 50% of the reserve skipped) on the pool and via Jupiter's default best route,
-and sells of the same USD sizes (from $100) on the pool: 1,120 points. Per point:
+fee-free mid m = sqrt(buy rate / sell rate) and the one-way taker fee 1 − sqrt(buy rate x sell rate). Then buys and
+sells of increasing USD size on the pool, and buys via Jupiter's default best route. Per point:
 
 - impact = 1 − rate / rate of the $1 quote on the same pool (the fee cancels; this is what `priceImpactPct` models);
 - all-in cost = 1 − output value at m / input value (fee + impact; what `slippagePct` models).
 
-Quotes were taken within seconds of each other but not in one block, so busy pools add some noise.
+Buy-only pools have impact but no mid, so no all-in cost. Quotes were taken within seconds of each other but not in
+one block, so busy pools add some noise.
 
-**Model** (`src/lib/core/impact.ts`, constants generated into `impact-calibration.ts` from the train split only). Per
-DEX family (constant product: Raydium AMM v4 / CP and PumpSwap; DAMM: Meteora DAMM v1/v2; concentrated: Raydium CLMM
-and Orca Whirlpool; DLMM: Meteora DLMM), with s = size / TVL:
+### Model
+
+`src/lib/core/impact.ts`, constants generated into `impact-calibration.ts` (version `jupiter-2026-12-07-r2`). Per DEX
+family (constant product: Raydium AMM v4 / CP, PumpSwap, FluxBeam; DAMM: Meteora DAMM v1/v2; concentrated: Raydium
+CLMM, Orca Whirlpool, PancakeSwap v3, Byreal; DLMM: Meteora DLMM / DLMM Pro, Saros DLMM; bonding curves: pump.fun,
+Raydium Launchlab, Meteora DBC), with s = size / TVL:
 
     u = a * s^b,   impact = u / (1 + u),   all-in = 1 − (1 − fee) (1 − impact)
 
-Constant product on the full TVL is the special case a = 2(1 − fee), b = 1. Per family the curve is either that
-(`curve: "cp"`) or a robust (pseudo-Huber) least-squares fit of a, b in log(impact + 0.02pp), separately for buys
-and sells, whichever had the lower 5-fold out-of-fold error on the train pools. The fee is the per-DEX median of the
-train pools' measured taker fees. Families with fewer than 5 train pools (pump.fun bonding curves, other DEXes) use a
-global fallback: constant product with the old 0.25% default fee. The 90% band comes from the 5%/95% quantiles of
-out-of-fold residuals in log(x + 0.02pp), per family and per trade-size bucket (< 0.1%, 0.1-1%, >= 1% of TVL) when the
-bucket has at least 25 residuals.
+Impact never decreases with size and never exceeds 100%, for buys and sells and every depth model, up to $10M on a
+$2M pool (unit-tested). Constant
+product on the full TVL is the case a = 2(1 − fee), b = 1. Per family the curve is either that (`cp`) or a robust
+least-squares fit of a, b in log(impact + 0.02pp), separately for buys and sells, whichever had the lower 5-fold
+out-of-fold error on the fit pools. Fitted on the 104 fit pools only:
 
-| family | curve | buy a, b | sell a, b | fee (train median) | train pools |
-|---|---|---|---|---|---|
-| constant product | cp | 1.995, 1 | 1.995, 1 | 0.25% | 12 |
-| DAMM | power | 2.032, 1.005 | 1.996, 1 | 1.00% | 5 |
-| concentrated (CLMM, Whirlpool) | power | 0.273, 1.085 | 0.309, 1.07 | 0.04% | 34 |
-| DLMM | power | 0.109, 0.925 | 0.072, 0.97 | 0.11% | 10 |
+| family | curve | buy a, b | sell a, b | fee (fit-pool median) | fee p10-p90 | fit pools |
+|---|---|---|---|---|---|---|
+| constant product | cp | 1.994, 1 | 1.994, 1 | 0.30% | 0.25-1.55% | 18 |
+| DAMM | cp | 1.982, 1 | 1.982, 1 | 0.90% | 0.25-2.70% | 13 |
+| concentrated | power + turnover | 0.338, 1.08 | 0.468, 1.075 | 0.05% | 0.01-0.21% | 32 |
+| DLMM | power | 0.517, 1.19 | 0.105, 1.025 | 0.15% | 0.03-1.01% | 21 |
+| bonding curves (no token price) | power | 0.863, 1.02 | 1.193, 1.035 | 1.28% | 1.26-2.61% | 19 |
+| other DEXes (global fallback) | cp | 1.995, 1 | 1.995, 1 | 0.25% | | |
 
-For concentrated pools a ≈ 0.27 against 2 for constant product: at small sizes they are roughly 7 times deeper than
-constant product on the full TVL says, and DLMM pools roughly 18 times. Buys and sells are fitted separately: at 1% of
-TVL a concentrated-pool sell costs about 1.2x the buy's impact and a DLMM sell about 0.54x; constant-product pools are
-symmetric. The card prices buys with the buy curve.
+Additions in r2 (each is in the held-out numbers below):
 
-**Held-out results** (30 test pools, never used for fitting; old = constant product on TVL/2 with 0.25% fee; "old / new";
-pp = percentage points; log ratio = |ln((pred + 0.02) / (meas + 0.02))|; band = share of measurements inside the 90% band):
+- **Turnover term** (concentrated pools): u is multiplied by e^c · T^γ with T = 24h volume / TVL clamped to the fit
+  pools' p5-p95 (0.068 to 31); c = 0.242, γ = −0.345 (a pool that trades more of its TVL per day is deeper than its
+  TVL says). It was kept only where it lowered the out-of-fold error.
+- **pump.fun exact curve.** A pump.fun bonding curve is constant product on *virtual* reserves: the token side carries
+  279.9M virtual tokens beyond the real ones. With the token's USD price p from CoinGecko, the curve's depth is
+  reserve + 279,900,000 · p, so a buy's impact follows exactly from the reserve and the price, with the protocol fee of
+  1.25% (measured 1.25-1.28%). A buy larger than the curve's remaining tokens returns 100%. Nothing is fitted. When the
+  price is missing, the bonding-curve power fit above is used.
+- **Measured fee.** The live Risk Card measures the pool's own taker fee from a $1 round trip on the pool (below) and
+  uses it instead of the family median; the table reports both.
+- **Pool anchor.** The live card also takes one on-pool buy near 1% of TVL (`probeAnchorUsd`: 1% of the reserve, from
+  $10 to $1M) and scales the family curve's exponent b through it: u(X) = u(anchor) · (X / anchor)^b. Anchors with
+  impact below 0.02% are ignored (noise).
+
+**Bands (split conformal).** The 90% band of a prediction is [pred · e^q5, pred · e^q95] in log(x + 0.02pp), where q5 and
+q95 are the order statistics floor((n+1)·0.05) and ceil((n+1)·0.95) of the residuals log((meas + eps) / (pred + eps))
+on the 44 calibration pools, which the curves never saw. Cells are family x trade-size bucket (< 0.1%, 0.1-1%, 1-10%,
+>= 10% of TVL); a cell with fewer than 30 residuals or fewer than 8 pools is pooled to the family, then to all families.
+There are separate bands for impact, all-in cost with the family's default fee, all-in cost with a measured fee, the
+pool-anchored model and the pump.fun curve (which uses every non-test pump.fun pool, since nothing is fitted). On the
+calibration pools themselves coverage is 92% (impact) and 92% (all-in).
+
+**Revisions after the first look at the test set.** The first evaluation of r2 on the test pools gave impact / all-in
+band coverage of 84% / 87% overall, bonding 76% / 64%, concentrated 89% / 84%, constant product 99% / 99%, DAMM 61%
+/ 73%, DLMM 84% / 97%, and 74% for all-in with a measured fee. After that look we (1) clamped the turnover term to the
+fit pools' range, because it extrapolated badly on very large, low-turnover concentrated pools; (2) added the separate
+measured-fee all-in band; (3) gave the pump.fun curve band all non-test pump.fun pools (it had only 16 residuals); and
+(4) required 8 pools per conformal cell. The numbers below are after those changes. They are therefore not a fully
+untouched test: the test set informed four design choices, though no constant was fitted on it.
+
+### Held-out results
+
+78 test pools, never used for fitting or bands. **old** = constant product on TVL/2 with a 0.25% fee (bt2's curve and the
+first app version); **prev** = the first calibration (r1, run-1 train pools, out-of-fold bands); **new** = r2 as the app
+runs it without a live quote (family curve or pump.fun curve, family default fee). pp = percentage points; log ratio =
+|ln((pred + 0.02) / (meas + 0.02))|; band coverage = share of measurements inside the 90% band.
 
 Price impact, on the pool itself:
 
-| group | points (pools) | median abs error, pp | median bias, pp | median log ratio | within 2x | Spearman | band coverage |
-|---|---|---|---|---|---|---|---|
-| all | 231 (30) | 0.034 / 0.011 | 0.005 / 0.000 | 0.06 / 0.03 | 64% / 76% | 0.85 / 0.90 | 85% |
-| constant product | 75 (9) | 0.002 / 0.002 | 0.000 / 0.000 | 0.00 / 0.00 | 100% / 100% | 1.00 / 1.00 | 96% |
-| DAMM | 42 (6) | 0.032 / 0.031 | 0.002 / 0.001 | 0.02 / 0.02 | 98% / 98% | 0.99 / 0.99 | 43% |
-| concentrated | 69 (9) | 0.183 / 0.018 | 0.183 / 0.000 | 1.30 / 0.35 | 32% / 67% | 0.83 / 0.83 | 96% |
-| DLMM | 45 (6) | 0.806 / 0.642 | 0.722 / −0.462 | 1.34 / 1.34 | 22% / 31% | 0.76 / 0.74 | 89% |
-| size < 0.1% of TVL | 85 | 0.003 / 0.001 | 0.002 / 0.000 | 0.07 / 0.03 | 73% / 93% | 0.45 / 0.69 | 89% |
-| size 0.1-1% of TVL | 59 | 0.183 / 0.012 | 0.009 / 0.000 | 0.53 / 0.15 | 53% / 66% | 0.40 / 0.75 | 85% |
-| size >= 1% of TVL | 87 | 0.390 / 0.196 | 0.063 / −0.021 | 0.02 / 0.02 | 63% / 67% | 0.75 / 0.88 | 80% |
+| group | points (pools) | median abs error, pp (old / prev / new) | median bias, pp (old / prev / new) | median log ratio (old / prev / new) | within 2x (old / prev / new) | band coverage (prev → new) |
+|---|---|---|---|---|---|---|
+| all | 554 (78) | 0.076 / 0.025 / 0.021 | 0.017 / 0.000 / 0.000 | 0.20 / 0.08 / 0.06 | 62% / 70% / 75% | 83% → 85% |
+| constant product | 139 (17) | 0.002 / 0.002 / 0.002 | 0.000 / 0.000 / 0.000 | 0.00 / 0.00 / 0.00 | 99% / 99% / 99% | 94% → 99% |
+| DAMM | 116 (16) | 0.041 / 0.043 / 0.041 | 0.006 / 0.003 / 0.003 | 0.02 / 0.02 / 0.02 | 90% / 90% / 90% | 47% → 61% |
+| concentrated | 161 (23) | 0.201 / 0.035 / 0.046 | 0.183 / 0.000 / 0.000 | 1.25 / 0.45 / 0.51 | 39% / 60% / 61% | 94% → 89% |
+| DLMM | 93 (13) | 0.939 / 0.439 / 0.475 | 0.453 / −0.162 / −0.124 | 1.40 / 1.34 / 1.09 | 23% / 37% / 35% | 87% → 84% |
+| bonding curves (pump.fun, Launchlab, DBC) | 45 (9) | 4.159 / 4.171 / 0.059 | 2.318 / 2.324 / −0.046 | 0.79 / 0.79 / 0.06 | 36% / 36% / 96% | 93% → 96% |
+| run 1 test pools | 231 (30) | 0.034 / 0.011 / 0.012 | 0.005 / 0.000 / 0.000 | 0.06 / 0.03 / 0.03 | 64% / 76% / 78% | 85% → 86% |
+| run 2 test pools | 323 (48) | 0.121 / 0.066 / 0.035 | 0.039 / 0.001 / 0.000 | 0.33 / 0.20 / 0.07 | 60% / 66% / 73% | 82% → 85% |
+| size < 0.1% of TVL | 182 (74) | 0.005 / 0.002 / 0.002 | 0.003 / 0.000 / 0.000 | 0.11 / 0.04 / 0.05 | 71% / 87% / 86% | 85% → 85% |
+| size 0.1-1% of TVL | 141 (77) | 0.211 / 0.022 / 0.018 | 0.080 / 0.001 / 0.000 | 0.60 / 0.42 / 0.23 | 52% / 60% / 68% | 84% → 87% |
+| size 1-10% of TVL | 136 (74) | 1.420 / 0.216 / 0.173 | 0.677 / −0.002 / −0.010 | 0.28 / 0.22 / 0.08 | 55% / 60% / 68% | 79% → 82% |
+| size >= 10% of TVL | 95 (52) | 2.954 / 1.360 / 0.500 | 1.154 / 0.006 / −0.052 | 0.07 / 0.09 / 0.02 | 67% / 66% / 75% | 84% → 87% |
+| $100k | 51 (31) | 1.052 / 0.114 / 0.380 | 0.924 / −0.003 / −0.010 | 0.23 / 0.09 / 0.04 | 61% / 63% / 65% | 86% → 90% |
+| $1M | 3 (3) | 13.545 / 1.679 / 6.501 | 13.545 / 1.679 / 6.501 | 5.85 / 3.78 / 5.12 | 0% / 0% / 0% | 33% → 33% |
+| buys | 328 (78) | 0.063 / 0.019 / 0.013 | 0.025 / 0.001 / 0.000 | 0.26 / 0.08 / 0.05 | 62% / 70% / 78% | 84% → 88% |
+| sells | 226 (73) | 0.112 / 0.041 / 0.050 | 0.005 / −0.001 / −0.003 | 0.15 / 0.08 / 0.09 | 62% / 69% / 71% | 82% → 81% |
 
 All-in cost (fee + impact), on the pool itself:
 
-| group | points (pools) | median abs error, pp | median bias, pp | median log ratio | within 2x | Spearman | band coverage |
+| group | points (pools) | median abs error, pp (old / prev / new) | median bias, pp (old / prev / new) | median log ratio (old / prev / new) | within 2x (old / prev / new) | band coverage (prev → new) | new with measured fee: error, pp / band coverage |
 |---|---|---|---|---|---|---|---|
-| all | 231 (30) | 0.283 / 0.082 | 0.000 / −0.008 | 0.52 / 0.48 | 52% / 60% | 0.79 / 0.89 | 80% |
-| constant product | 75 (9) | 0.049 / 0.002 | −0.049 / 0.000 | 0.02 / 0.00 | 96% / 96% | 0.98 / 0.99 | 92% |
-| DAMM | 42 (6) | 1.323 / 0.918 | −0.782 / −0.067 | 0.19 / 0.24 | 62% / 81% | 0.89 / 0.89 | 48% |
-| concentrated | 69 (9) | 0.363 / 0.070 | 0.363 / 0.026 | 2.09 / 0.79 | 10% / 38% | 0.77 / 0.67 | 84% |
-| DLMM | 45 (6) | 0.859 / 0.691 | 0.567 / −0.691 | 1.02 / 1.48 | 33% / 16% | 0.78 / 0.77 | 82% |
+| all | 545 (76) | 0.429 / 0.223 / 0.188 | 0.001 / −0.022 / −0.038 | 0.50 / 0.51 / 0.37 | 55% / 62% / 65% | 74% → 88% | 0.021 / 90% |
+| constant product | 139 (17) | 0.047 / 0.002 / 0.002 | −0.046 / 0.000 / −0.001 | 0.01 / 0.00 / 0.00 | 96% / 96% / 96% | 88% → 99% | 0.002 / 99% |
+| DAMM | 116 (16) | 0.995 / 0.752 / 0.698 | −0.726 / −0.033 / −0.131 | 0.27 / 0.23 / 0.25 | 64% / 77% / 76% | 41% → 73% | 0.040 / 71% |
+| concentrated | 161 (23) | 0.394 / 0.161 / 0.148 | 0.363 / −0.036 / −0.001 | 1.63 / 0.79 / 0.86 | 22% / 42% / 42% | 86% → 84% | 0.046 / 94% |
+| DLMM | 93 (13) | 0.986 / 0.673 / 0.632 | 0.429 / −0.673 / −0.593 | 1.02 / 1.49 / 1.12 | 34% / 24% / 33% | 82% → 97% | 0.474 / 90% |
+| bonding curves (pump.fun, Launchlab, DBC) | 36 (7) | 3.179 / 3.191 / 0.545 | 1.042 / 1.047 / −0.338 | 0.49 / 0.49 / 0.11 | 67% / 67% / 94% | 56% → 86% | 0.147 / 94% |
+| run 1 test pools | 231 (30) | 0.283 / 0.082 / 0.107 | 0.000 / −0.008 / −0.017 | 0.52 / 0.48 / 0.40 | 52% / 60% / 62% | 80% → 92% | 0.012 / 92% |
+| run 2 test pools | 314 (46) | 0.644 / 0.388 / 0.249 | 0.008 / −0.070 / −0.052 | 0.49 / 0.51 / 0.35 | 57% / 63% / 67% | 70% → 85% | 0.040 / 88% |
+| size < 0.1% of TVL | 180 (72) | 0.196 / 0.042 / 0.047 | 0.000 / 0.000 / 0.000 | 0.62 / 0.64 / 0.53 | 51% / 55% / 56% | 72% → 80% | 0.002 / 96% |
+| size 0.1-1% of TVL | 139 (75) | 0.583 / 0.199 / 0.178 | 0.000 / −0.077 / −0.066 | 0.81 / 0.57 / 0.50 | 42% / 57% / 64% | 71% → 89% | 0.018 / 88% |
+| size 1-10% of TVL | 134 (72) | 1.720 / 0.689 / 0.600 | 0.147 / −0.042 / −0.053 | 0.38 / 0.24 / 0.23 | 61% / 70% / 73% | 76% → 93% | 0.178 / 87% |
+| size >= 10% of TVL | 92 (50) | 2.702 / 1.658 / 1.115 | 0.318 / −0.018 / −0.274 | 0.09 / 0.08 / 0.04 | 72% / 70% / 73% | 80% → 95% | 0.549 / 84% |
+| $100k | 50 (30) | 1.138 / 0.133 / 0.292 | 0.943 / −0.001 / −0.009 | 0.19 / 0.07 / 0.03 | 60% / 62% / 62% | 90% → 94% | 0.386 / 90% |
+| $1M | 3 (3) | 13.751 / 1.705 / 6.518 | 13.751 / 1.705 / 6.518 | 5.64 / 3.53 / 4.72 | 0% / 0% / 0% | 33% → 33% | 6.500 / 33% |
+| buys | 319 (76) | 0.363 / 0.212 / 0.149 | 0.009 / −0.006 / −0.010 | 0.53 / 0.54 / 0.38 | 54% / 61% / 64% | 73% → 86% | 0.013 / 93% |
+| sells | 226 (73) | 0.525 / 0.243 / 0.269 | 0.000 / −0.049 / −0.068 | 0.44 / 0.45 / 0.35 | 56% / 62% / 66% | 76% → 90% | 0.050 / 85% |
 
-All-in cost of Jupiter's best route (what a trader actually pays; buys only): 134 points, median abs error
-0.288 → 0.067 pp, within 2x 45% → 63%, Spearman 0.62 → 0.86, band coverage 76% (the best route can beat the pool).
+All-in cost of Jupiter's best route (buys; what a trader actually pays): 222 points (76 pools), median abs error
+0.413 / 0.129 / 0.139 pp, within 2x 45% / 59% / 59%, band coverage 69% → 84% (the best route can beat the pool); with a
+measured fee 0.032 pp.
 
-Reading:
+**Pool-anchored model** (test buys, one anchor per pool, evaluated on the pool's other buys; family curve → anchored):
 
-- **Constant-product pools were already right.** Raydium AMM v4 matches x*y=k on CoinGecko's reserve to a few
-  thousandths of a point; the only fix there is the fee (PumpSwap 0.30%).
-- **Concentrated pools: the big win.** The old model overstated their impact by a factor of about 3.7 at the median
-  (log ratio 1.30, bias +0.18 pp); the calibrated curve is unbiased at the median and within 2x twice as often.
-- **DLMM is still weak.** 10 train pools with very different bin distributions: held-out median error improves only
-  from 0.81 to 0.64 pp and the calibrated curve now *under*-states (bias −0.46 pp). Treat DLMM estimates as rough.
-- **DAMM v2 fees vary** (all quoted DAMM v2 pools: median 1.0%, interquartile 0.28-1.50%; fee schedulers), and the DAMM band, fitted on 5
-  pools, is too narrow: 43-48% coverage instead of 90%.
-- **Bands are somewhat narrow overall**: 85% (impact) and 80% (all-in) held-out coverage for a nominal 90%.
-- **Jupiter's own `priceImpactPct` field is not a clean impact measure.** Against the measured impact on the same quotes
-  it has median bias +0.22 pp and Spearman 0.54 (direct routes, test): it appears to include fees. The app therefore
-  measures impact against a $1 quote and shows the field only for reference.
-- **Pathological pools: 7 of 99.** A $1 round trip on the pool lost more than 99% (Raydium CP 1, Meteora DAMM v2 1,
-  PumpSwap 5; reported reserves from the $10k-50k bucket up to the $5M-50M bucket). One side of the pool is nearly
-  empty or priced far from the reserve CoinGecko reports, so the TVL is not tradable depth. The old model priced a $100
-  trade there at 0.25-1.4%; Jupiter's quote on the pool lost > 99.9%. They are excluded from fitting and from the
-  tables above, and they are the strongest argument for the next point.
+| family | points | median abs error, pp | median log ratio | within 2x | anchored band coverage |
+|---|---|---|---|---|---|
+| all | 204 | 0.009 → 0.005 | 0.048 → 0.031 | 81% → 91% | 90% |
+| constant product | 61 | 0.001 → 0.001 | 0.005 → 0.006 | 100% → 97% | 100% |
+| DAMM | 50 | 0.010 → 0.003 | 0.027 → 0.008 | 88% → 94% | 82% |
+| concentrated | 50 | 0.022 → 0.007 | 0.392 → 0.113 | 72% → 100% | 100% |
+| DLMM | 38 | 0.061 → 0.043 | 0.615 → 0.404 | 53% → 66% | 68% |
+| bonding | 5 | 1.286 → 0.384 | 0.114 → 0.033 | 100% → 100% | 100% |
 
-**How the Risk Card uses it.** When Jupiter answers, the live quote is the cost: price impact = 1 − rate(size) /
-rate($1) on the same DEXes as the trade's route (Jupiter's field when no $1 quote comes back), all-in cost against
-Jupiter's Price API mid, and the impact cap from a bounded search (at most 4 more quotes, log-log secant steps aimed
-at 93% of the 2% cap, keeping a size Jupiter actually quoted under the cap). Jupiter routes across all pools of the
-token, so its numbers can beat this pool's model; the card shows the model estimate with its band next to it
-("Model vs Jupiter") and adds a caveat when Jupiter falls outside the band. Verdict and sizing use Jupiter; without it
-(timeout 2.5 s per request, 6 s budget, or an error) they use the calibrated model, and the card says so. The verdict
-also checks the all-in cost (CAUTION above 2%, BLOCK above 5%, the same lines as impact; a judgement call), because a
-dynamic or scheduled fee costs the trader as much as impact does but cancels out of the impact measure. Latency: the
-Jupiter block runs in parallel with the CoinGecko calls (about 150-850 ms against about 2-4 s for CoinGecko with its
-rate limiter on a local server), and the card's total time was the same with Jupiter on and off
-(`ACTUARY_DISABLE_JUPITER=1`) in a side-by-side run of 8 pools: 2.04-4.09 s on, 2.03-4.12 s off. The spread comes from
-the CoinGecko rate limiter (whichever server called a pool first waited longer), not from Jupiter.
+**pump.fun curve** (25 pump.fun pools, 100 buy points, 7 of them test pools; nothing fitted): median abs error 0.021 pp,
+log ratio 0.010, within 2x 100%. Constant product on the CoinGecko reserve on the same points: log ratio 0.84, within 2x
+29%, error 2.08 pp. Per pool, the median log ratio is at most 0.010 on the 9 curves with $50k-250k reserve,
+0.004-0.025 on 7 of the 8 curves with $10k-50k (one at 0.12), and 0.16-0.45 on the 8 curves under $10k, where
+CoinGecko's reserve or price is probably stale relative to the curve.
 
-**LP Lab.** The benchmark's taker fees are far from the per-DEX defaults the LP Lab used (median of all quoted pools:
-Whirlpool 0.04%, Raydium CLMM 0.05%, DLMM 0.15%, DAMM v2 1.0%, PumpSwap 0.30%, Raydium AMM v4 0.25%; defaults 0.20-0.30%).
-The LP Lab now measures the pool's own taker fee with two Jupiter quotes on the pool (0.01 SOL or 1 USDC in, tokens
-back) and falls back to the default only without it. LPs receive the taker fee minus the protocol's share, so the fee
-APR is an upper bound. The LP Lab still models a full-range (x*y=k) position; it does not use price impact.
+**Round trip** (`cost.roundTripCost`). The old function was an *immediate* re-sell of the received tokens into the
+pool the buy had just moved, against the pre-trade mid, which made it smaller than the buy alone. It is now "buy now,
+sell the received tokens later at the same mid" (a pair of `swapCost` legs, the backtest's structure; the old one is
+kept as `immediateRoundTripCost`). On 218 test pool x size pairs (buy and sell of the same USD size on the pool, median
+measured round trip 2.68%), median abs error / median bias, pp:
 
-**Not validated:** pump.fun bonding curves (only 1 pool could be matched; they use the global constant-product
-fallback), DEXes outside the 7 sampled, tokens without a SOL or USDC pool, sizes above $100k, and `cost.roundTripCost`
-(an immediate re-sell into the moved pool, which the benchmark did not quote). One day of quotes, one market regime.
+| model | all | constant product | DAMM | concentrated | DLMM | bonding |
+|---|---|---|---|---|---|---|
+| old `roundTripCost` (immediate) | 2.18 / −2.18 | 3.41 / −3.41 | 8.19 / −8.19 | 0.48 / 0.03 | 1.38 / −1.38 | 49.47 / −49.47 |
+| new `roundTripCost` (fee from CoinGecko or 0.25%) | 1.48 / −0.02 | 0.11 / −0.11 | 3.34 / −2.98 | 1.10 / 0.85 | 2.01 / 1.61 | 12.63 / −1.24 |
+| `swapCost` pair, 0.25% fee | 0.81 / 0.00 | 0.09 / −0.09 | 1.55 / −1.13 | 0.96 / 0.85 | 2.04 / 1.62 | 5.94 / 2.57 |
+| calibrated (`calibratedRoundTripCost`), default fee | 0.74 / −0.27 | 0.05 / −0.05 | 2.16 / −2.12 | 0.32 / −0.01 | 1.33 / −1.19 | 4.20 / −3.80 |
+| calibrated, measured fee | 0.19 / −0.03 | 0.02 / −0.02 | 0.18 / −0.12 | 0.12 / 0.00 | 0.68 / −0.58 | 4.19 / −2.77 |
+
+(pairs: 61 / 50 / 61 / 37 / 9; the 9 bonding pairs are Launchlab and DBC curves with a median measured round trip of
+50%.)
+
+**Large sizes.** $100k (51 points, 31 pools): impact error 1.052 / 0.114 / 0.380 pp, band coverage 90%. $1M: only 3
+points, all in large concentrated pools: the new model *overstates* impact by 6.5 pp at the median (old 13.5, prev 1.7),
+band coverage 1 of 3. Size >= 10% of TVL (95 points): 2.954 / 1.360 / 0.500 pp. Treat estimates above $100k as
+unvalidated.
+
+**Stability.** 24 of the 30 requoted run-1 pools were quoted both times, hours apart (88 points): impact changed by a
+median 0.024 pp (log ratio 0.020, within 2x 91%, Spearman 0.95), all-in by 0.024 pp, the measured fee by a median
+0.0001 pp (p90 0.017 pp). This is two runs on one day, not two market regimes.
+
+**Jupiter's own `priceImpactPct` field is not a clean impact measure.** Against the measured impact on the same quotes
+it has median bias +0.27 pp and Spearman 0.60 (direct routes, 554 points): it appears to include fees. The app measures
+impact against a $1 quote and shows the field only for reference.
+
+### Pathological pools and the depth check
+
+13 of 239 pools are pathological: the one-way fee implied by the $1 round trip on the pool is above 10%
+(`PATHOLOGICAL_FEE_PCT`; in run 1 all 7 such pools lost more than 99% of a $1 round trip). One side of the pool is
+nearly empty, or priced far from the reserve CoinGecko reports, so the TVL is not tradable depth, and any TVL-based model
+badly understates the cost.
+
+`core/depth-check.ts` flags them from CoinGecko pool fields alone (`DEPTH_CHECK_RULE`, chosen on the train pools only):
+reserve > 1.2 x FDV; or 24h price change <= −90%; or a constant-product / DAMM pool with 24h volume > 20 x TVL and a
+24h price change above +100%; or reserve >= 0.9 x FDV with 24h volume < 0.1 x TVL and a 24h change above +100%.
+
+| pools | pathological | flagged | recall | precision | false-positive rate |
+|---|---|---|---|---|---|
+| train (147) | 9 | 10 | 9/9 | 90% | 0.7% |
+| test (80) | 4 | 4 | 1/4 | 25% | 3.9% |
+| all (227) | 13 | 14 | 77% | 71% | 1.9% |
+
+With 9 positives to choose rules from, the rule is overfit: on the test pools it caught 1 of 4. It is a warning, not
+a filter. On the Risk Card a flagged pool gets a depth warning next to the model estimate; when no Jupiter quote and no
+pool probe could check the depth, the verdict is at least CAUTION ("depth unverified"). A live pool probe that finds the
+pool pathological (its $1 round trip loses more than 20%) also forces CAUTION.
+
+### How the Risk Card uses it
+
+When Jupiter answers, the live quote is the cost: price impact = 1 − rate(size) / rate($1) on the same DEXes as the
+trade's route, all-in cost against Jupiter's Price API mid, and the impact cap from a bounded search (at most 4 more
+quotes, log-log secant steps aimed at 93% of the 2% cap). In parallel the card **probes the pool itself** with 3 Jupiter
+quotes (`probePool`: the $1 buy and sell on the pool for the measured fee and the pathological check, and the anchor buy
+near 1% of TVL). The model estimate shown in the "Model vs Jupiter" section, directly under the verdict, is then the
+pool-anchored curve with the measured fee (or the pump.fun curve, or the family curve when the probe fails), with its
+90% band, and the card says which ("pool-anchored", "pump.fun curve", "family curve") and whether the fee was measured.
+Jupiter routes across all pools of the token, so its number can beat this pool's model; the card adds a caveat when
+Jupiter falls outside the band. Verdict and sizing use Jupiter; without it (timeout 2.5 s per request, 6 s budget, an
+error, or `ACTUARY_DISABLE_JUPITER=1`) they use the model, and the card says why Jupiter is unavailable. The verdict
+also checks the all-in cost (CAUTION above 2%, BLOCK above 5%; a judgement call).
+
+Latency (local `npm start`, 5 pools of 5 DEXes at $1,000, one request each): total 2.11-2.22 s with Jupiter on; the
+Jupiter block took 368-793 ms (3-6 quotes) and the pool probe 90-369 ms (3 quotes), both in parallel with the CoinGecko
+calls. The same pools with `ACTUARY_DISABLE_JUPITER=1` took 2.04-2.05 s (4.20 s for the first, cold request). Three
+further test pools returned the app's "no closed daily candles" error (new pools) and are not counted.
+
+**LP Lab.** Measured taker fees are far from the per-DEX defaults the LP Lab used (median of all quoted pools:
+Whirlpool 0.05%, Raydium CLMM 0.04%, Meteora DLMM 0.21%, DAMM v2 1.00%, PumpSwap 0.30%, Raydium AMM v4 0.25%, Raydium
+CP 1.13%, pump.fun 1.26%; defaults 0.20-0.30%). The LP Lab measures the pool's own taker fee with two Jupiter quotes on
+the pool and falls back to the default only without it. LPs receive the taker fee minus the protocol's share, so the fee
+APR is an upper bound. The LP Lab still models a full-range (x*y=k) position.
+
+### Limitations
+
+- **DLMM is still weak.** Held-out impact error 0.475 pp, log ratio 1.09, within 2x 35%; the pool anchor helps (within
+  2x 66%) but its band covers only 68%. Bin distributions differ too much between pools for one curve.
+- **DAMM impact band is too narrow** (61% coverage): DAMM impact is almost exactly constant product, so the calibration
+  residuals are tiny and the conformal band is tight, but some test pools deviate. DAMM v2 fees vary widely (fee
+  schedulers; p10-p90 0.25-2.70%), so without a measured fee the all-in error is 0.70 pp.
+- **Concentrated pools got slightly worse than r1** on impact (0.035 → 0.046 pp, coverage 94% → 89%), the price of the
+  turnover term helping elsewhere.
+- **$1M is 3 points**; bonding-curve sells are not validated for pump.fun (buy-only on lite-api); 9 bonding test pools.
+- **The detector is overfit** (test recall 1 of 4).
+- **The band method was revised after a first look at the test set** (above).
+- Two runs on one day, one market regime; DEXes outside the sampled ones use the global constant-product fallback;
+  tokens without a SOL or USDC pool were not sampled.
 
 ## Known limitations of the death model
 

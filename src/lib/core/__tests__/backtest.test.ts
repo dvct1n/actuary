@@ -233,7 +233,10 @@ describe("backtest v2 methodology (bt2)", () => {
     expect(n.length).toBeGreaterThan(5);
     for (const t of n) {
       const x = hb.get(t.address)!;
-      expect([x.entryT, x.entryPrice, x.exitT, x.exitPrice]).toEqual([t.entryT, t.entryPrice, t.exitT, t.exitPrice]);
+      expect([x.entryT, x.entryPrice]).toEqual([t.entryT, t.entryPrice]);
+      // A survivor can still be declared dead point-in-time during the trade (and recover later): only then do exits differ.
+      if (x.exitReason !== "death") expect([x.exitT, x.exitPrice]).toEqual([t.exitT, t.exitPrice]);
+      else expect(x.poolDied && x.exitT <= t.exitT).toBe(true);
     }
     expect(g.map((x) => x.address)).toEqual(h.map((x) => x.address)); // same signals with or without costs/death
     for (const x of h) if (!n.some((t) => t.address === x.address)) expect(x.poolDeadByEnd).toBe(true);

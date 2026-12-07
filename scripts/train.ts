@@ -31,6 +31,8 @@ import path from "node:path";
 import type { Candle, PoolFeatures, PoolRecord, SurvivalPoint, UnixSec } from "../src/lib/types";
 import {
   buildScheduledObservations,
+  deadSpellAt,
+  poolDeathTimeline,
   LIQUIDITY_FEATURES,
   maskObservations,
   POINT_IN_TIME_MASK,
@@ -511,6 +513,21 @@ function main() {
       const x = qBy.get(p.address)!;
       return !d.died && !d.migrated && x.activeDayFrac < 0.2 && x.nCandles > 1;
     }).length,
+    // Point-in-time death state (core deathTimeline, the model's label): how often the rule fires and later stops holding.
+    pointInTime: (() => {
+      const tls = pools.map((p) => poolDeathTimeline(p, { asOf, config: DEATH_CFG }));
+      const ended = (c?: string) => tls.filter((tl) => tl.spells.some((s) => s.toT !== null && (!c || s.cause === c))).length;
+      return {
+        poolsEverDeclared: tls.filter((tl) => tl.spells.length > 0).length,
+        poolsDeadAtAsOf: tls.filter((tl) => deadSpellAt(tl, asOf) !== null).length,
+        poolsWithASpellThatEnded: ended(),
+        poolsWithACrashSpellThatEnded: ended("crash"),
+        poolsWithAnInactivitySpellThatEnded: ended("inactive"),
+        spells: tls.reduce((s, tl) => s + tl.spells.length, 0),
+        firstDeclarationByCause: countBy(tls.filter((tl) => tl.spells.length), (tl) => tl.spells[0].cause),
+        migratedCurves: tls.filter((tl) => tl.migratedT !== null).length,
+      };
+    })(),
   };
 
   const samples = pools.map((p) => {
@@ -692,6 +709,7 @@ function main() {
   log(`\n--- deaths (asOf ${iso(asOf)}, model universe ${pools.length}, excluded ${JSON.stringify(excluded)})`);
   log(`died ${died.length} (${pct(deathStats.deathRate)}) by cause ${JSON.stringify(deathStats.byCause)} | migrated curves (censored) ${deathStats.migratedCurves} | alive-but-sparse ${deathStats.aliveButSparse}`);
   log(`age at death quantiles (days) ${JSON.stringify(deathStats.deathAgeQuantilesDays)}`);
+  log(`point-in-time death state: ${JSON.stringify(deathStats.pointInTime)}`);
   const ks = kmSummary(kmAll);
   log(`KM overall: median ${ks.medianDays?.toFixed(2) ?? "not reached"} d | S(1) ${f3(ks.S1!)} S(7) ${f3(ks.S7!)} S(30) ${f3(ks.S30!)} S(90) ${f3(ks.S90!)} S(365) ${f3(ks.S365!)}`);
   for (const [k, v] of Object.entries(stratSummary)) {

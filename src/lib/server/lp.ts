@@ -117,7 +117,7 @@ export async function buildLp(poolAddr: string, positionUsd: number, days: numbe
   const concentrated = isConcentrated(pool.dex);
   const caveats: string[] = [];
   if (concentrated) caveats.push(CLMM_CAVEAT, "Fee income and IL for concentrated positions depend on your chosen range: in range, fees per dollar are higher than shown and IL is amplified; out of range, fees stop. This lab models a full-range (x*y=k) position.");
-  if (!security) caveats.push("Token security data was unavailable; holder and authority features use model defaults.");
+  if (!security) caveats.push("Token security data was unavailable (holder concentration and authority flags; the death model does not use them).");
   if (bothMajor) caveats.push("Both sides are majors/stablecoins: the death model was trained on risky tokens, so death probability is set to 0 here rather than shown as a meaningless number.");
   else if (STABLE_OR_SOL.has(target.address)) caveats.push("The target token is a major/stablecoin: model death probabilities are not meaningful for it.");
   if (ratioCloses.length < 8) caveats.push(`Only ${ratioCloses.length} closed daily candles (young pool): volatility comes from hourly data and the volume/fee estimate rests on the latest 24h, which is often hype-inflated and decays. Treat fee income as an upper bound.`);

@@ -1,14 +1,18 @@
-# Backtest methodology (backtest version `bt3`)
+# Backtest methodology (backtest version `bt4`)
 
-This explains what the Graveyard Backtester (`src/lib/core/backtest.ts`, `/api/backtest`, `/backtest`) computes,
-which choices are judgement calls, and what changed from the first version (`bt1`) and from `bt2` (bt3 = bt2 with
-execution costs from the per-DEX model calibrated on Jupiter quotes instead of constant product; see
-[Liquidity and costs](#liquidity-and-costs-judgement-calls)). Every backtest result
-records `params.backtestVersion`, so a receipt shows which method produced it.
+This explains what the Graveyard Backtester (`src/lib/core/backtest.ts`, `/api/backtest`, `/backtest`) and the death model
+behind it compute, which choices are judgement calls, and what changed from the first version (`bt1`), from `bt2` and from
+`bt3` (bt3 = bt2 with execution costs from the per-DEX model calibrated on Jupiter quotes instead of constant product; see
+[Liquidity and costs](#liquidity-and-costs-judgement-calls); bt4 = bt3 without lookahead in the death exits and the
+survival filter; see [Point-in-time death](#point-in-time-death-bt4) and [bt3 → bt4](#bt3--bt4-before-and-after)).
+Every backtest result records `params.backtestVersion`, so a receipt shows which method produced it.
 
 Scripts that reproduce every number below:
 
-- `npx tsx scripts/diagnose-backtest.ts [...]`: splits the naive-vs-honest gap into its parts.
+- `npx tsx scripts/train.ts`: trains the death model and writes `data/models/survival-latest.json` and
+  `data/models/eval-latest.json` (out-of-time metrics of every recipe, calibration by days silent).
+- `npx tsx scripts/diagnose-backtest.ts [...]`: splits the naive-vs-honest gap into its parts (bt3 and bt4 side by side
+  with `--bt3Only`).
 - `npx tsx scripts/graveyard-story.ts`: runs the parameter sweep behind the demo story and writes
   `data/models/story-latest.json`, which holds every row of the sweep.
 
@@ -30,8 +34,7 @@ was still open at snapshot time stays in. The backtest universe (`getUniverse()`
 drops that still-open bar (`prepareCandles(candles, asOf)`, the same convention live risk cards use) and then
 excludes the pool as `noCandles`. 21 pools in the snapshot have only the open bar; 11 of them pass train's other
 filters, hence 2,701 − 11 = 2,690. Those 11 pools have no finished day to trade on, so they could never produce a
-backtest signal; we document the gap instead of retraining the model (which would change every published
-model number for no effect on the backtest).
+backtest signal; we document the gap instead of changing either universe.
 
 **Versions in a backtest response.** The top-level `dataVersion` of `/api/backtest` is the snapshot's
 `dataVersion` (core `dataVersion()` over all 3,160 pools; the same value as the model's `dataVersion` and
@@ -49,17 +52,23 @@ The two modes share the same entry signals, exit rules and portfolio. They diffe
 |---|---|---|
 | universe | pools alive at the end of the data (`poolDeath(..., asOf = snapshot)`, `COINGECKO_DEATH_CONFIG`) | all pools, graveyard included |
 | costs | none | pool fee plus price impact from the per-DEX model calibrated on Jupiter quotes (bt3; bt2 used constant product on the full TVL), on entry and on exit |
-| death exits | n/a (survivors never die) | forced exit on the day the pool dies, at that day's close, sold into the remaining liquidity |
+| death exits | none | forced exit when the app's death rule fires point-in-time (bt4), at the last close at or before that moment, sold into the remaining liquidity |
 
 A unit test (`naive and honest share entry signals`) checks this: every naive trade appears in honest with the
-same entry and exit, and every honest-only signal comes from a pool that is dead by the end of the data.
-`scripts/diagnose-backtest.ts` runs the same check on real data. Result: 67/67 identical.
+same entry, its exit is the same unless honest mode force-sold it on a point-in-time death declaration, and every
+honest-only signal comes from a pool that is dead by the end of the data. `scripts/diagnose-backtest.ts` runs the same
+check on real data (default parameters, full timeline): 67/67 identical entries, 64/67 identical exits. The 3 others
+are survivor pools that went silent for 14 days (or crashed) while held and traded again later: a holder acting on
+the rule sold them, and naive, which only sees today's survivors, did not. (Under bt3's hindsight dating, survivors
+never died, so 67/67 exits matched.)
 
 Two different "dead" metrics are reported:
 
-- `deadTradesPct`: the pool died **at or before the trade's exit**. This is a position stuck in a dead pool.
-- `graveyardTradesPct`: the pool is **dead by the end of the data**, whenever it died. This counts the trades
-  that a survivors-only backtest never sees.
+- `deadTradesPct`: the pool was **dead by the rule, point-in-time, at some moment between entry and exit** (bt4;
+  bt1-bt3: died at or before the exit, by the hindsight date). This is a position caught by a death.
+- `graveyardTradesPct`: the pool is **dead by the end of the data** (hindsight rule on the full data), whenever it died.
+  This counts the trades that a survivors-only backtest never sees. It is a description of the end state, like the
+  naive universe itself, and does not drive any trade.
 
 The two can be far apart. With a stop-loss, most graveyard pools are sold on the way down, weeks before the
 death rule triggers. bt1 showed only the first metric, which is why "0.9% of trades in dead pools" looked
@@ -74,19 +83,20 @@ inconsistent with a −93% result: 94.6% of those trades were in graveyard pools
   The stop fills at entry×(1−SL), or at the open if the bar gapped down. When one bar touches both levels, the stop
   is assumed to fill first. In honest mode a death is checked **before** the stop: a rug happens in one block, so a
   resting stop does not fill at its level on the death day.
-- Forced death exits use the death day's close. That price can be *better* than holding to the horizon, because the
-  crash rule requires that the price never recovers above 10% of the peak. So death exits sometimes reduce losses
-  (see the ladder below).
-- **Death exits are dated with hindsight.** The death day comes from the full data (`poolDeath(..., asOf = snapshot)`):
-  the crash rule is only known to hold once the price has *never* recovered above 10% of the peak afterwards, and the
-  inactivity rule dates death at the last active day + 1 even though it needs 14 silent days to be observed. A live
-  trader could not exit on that day. Two pools identical up to day 11 can get different exits (one is force-sold on day
-  11 because only the other recovers on day 12), and an inactivity exit can land 13 days before the rule is observable.
-  So honest mode is not lookahead-free at the exit, and every "death exits save $X" figure below depends on this.
-  Entry signals and the trailing-volume entry filter use only candles known at the time. Two inputs are snapshot-time
-  values, not point-in-time: the execution-cost liquidity is the TVL proxy anchored at the end of the data (see
-  [Liquidity and costs](#liquidity-and-costs-judgement-calls)), and the survival filter's token security flags were read
-  at snapshot time (see [Lookahead in the survival filter](#lookahead-in-the-survival-filter)).
+- **Forced death exits are point-in-time (bt4).** The position is sold at the moment the death rule fires on the data
+  known then (`deathTimeline`, see [Point-in-time death](#point-in-time-death-bt4)): a crash at the close of the bar that
+  is more than 95% below the running peak, at that close; inactivity 14 days after the last day with >= $100 volume, at
+  the last close before that moment (usually a dust trade or the last active close). A pool that is already dead by
+  the rule at the entry bar is sold at once, at the entry bar. Nothing after the exit moment can change it: two pools
+  identical up to day t get the same exit at t (unit test `two pools identical up to day t get the same decision at t`).
+  bt3 dated exits with hindsight (`poolDeath(..., asOf = snapshot)`: a crash day only counted if the price never
+  recovered later, and inactivity was dated at the last active day + 1, up to 13 days before the rule can be observed);
+  that timing is still available as `deathExitTiming: "hindsight"` for the diagnosis only.
+- Entry signals, the trailing-volume entry filter and the survival filter use only candles known at the time. What is
+  still not point-in-time: the execution-cost liquidity is the TVL proxy anchored at the end of the data and the cost
+  calibration was fitted on today's pools (see [Liquidity and costs](#liquidity-and-costs-judgement-calls)), so two pools
+  with identical candles up to t get the same decisions but can pay different costs; and the naive universe and
+  `graveyardTradesPct` use the end-of-data state by definition.
 
 ## Liquidity and costs (judgement calls)
 
@@ -162,7 +172,7 @@ TVL-based model.
 ## Portfolio and sizing
 
 - Start with $10,000 in cash. Signals are processed in time order, and cash is released at each exit.
-- **bt2 and bt3 sizing: each trade is 10% of current marked-to-market equity** (`positionFrac`). A trade is skipped when cash
+- **bt2-bt4 sizing: each trade is 10% of current marked-to-market equity** (`positionFrac`). A trade is skipped when cash
   is short (about 10 concurrent positions at most). bt1 used a fixed $1,000 per trade. On a shrinking account, that
   silently raises leverage, and the account ran out of cash early. In the bt1 run below, honest took only 112 of 549
   signals and stopped trading in August 2024, while naive traded for three years. Fixed sizing is still available
@@ -174,37 +184,140 @@ TVL-based model.
   daily equity curve. `avgTradeReturnPct` is the equal-weight mean trade return. A few multi-x winners dominate it,
   so it can be positive while the compounded portfolio loses money.
 
+## Point-in-time death (bt4)
+
+### The label
+
+The app's death rule has two parts: a crash (a daily close at or below 5% of the running peak close that never
+recovers above 10% of that peak) and inactivity (no day with >= $100 volume for 14 days). Judged on the full data
+(`detectDeath`), both need the future: "never recovers" is only known at the end, and the inactivity death is dated at
+the last active day + 1, although it takes 14 more silent days to see it. bt3's survival model was trained on that
+hindsight label and only on pool-days before the hindsight death date, so the silent days that end in death were
+never sampled, and the model learned that low volume is safe.
+
+v2 of the model (`scripts/train.ts`, recipe `pit`, transform `v2`) and bt4 use the rule **judged point-in-time**
+(`core/death.ts`, `deathTimeline`). At every moment t the pool is dead if `detectDeath` on the candles up to t, with
+`asOf = t`, says so (a unit test checks the equivalence on random series at every day):
+
+- **Crash**: fires at the close of the first bar at or below 5% of the running peak, and holds until a later close is
+  back at or above 10% of that peak. "Never recovers" becomes "has not recovered yet".
+- **Inactivity**: fires at the last active day's close + 14 days, and holds until the next day with >= $100 volume.
+  (`detectDeath` uses a strict ">" 14 days, so the two differ only at that exact instant.)
+- **Graduation**: a bonding curve whose silence reaches 14 days with its last active close near the peak (the same
+  heuristic as before) migrated: its follow-up is censored there.
+
+So a pool can be declared dead and later come back: in the model universe (2,701 pools), 2,570 pools were declared
+dead at least once (7,116 spells), 1,593 had a spell that ended (1,360 an inactivity spell, 345 a crash spell), and
+2,218 are dead at the end of the data (the hindsight rule: 2,214). Source: `eval-latest.json`, `deaths.pointInTime`.
+
+**Label**: P(death h) is the probability that the pool **will be declared dead by the rule within h days** (the next
+spell starts in (t, t + h]). Observations are taken on the same schedule as before (daily for the first 14 days after
+the first candle, weekly after) on every scheduled day the pool is **not** dead point-in-time, silent days included,
+up to the end of the data; follow-up ends at the end of the data (or at a curve's migration). Pool-days inside a dead
+spell are not observations: the model describes pools that are alive by the rule.
+
+**Features** (`core/features.ts`, all from candles at or before t): age, 24h volume, 7-day return and volatility, and
+three new ones: `daysSilent` (full days since the last day with >= $100 volume, the same number the Risk Card's
+dead/silent check computes), `drawdownFromPeak` (1 − last close / running peak close) and `daysSincePeak`. The design
+adds log1p(daysSilent), the steps daysSilent >= 7 and >= 13 (where the 14-day rule can fire within 7 days / 1 day),
+log(close/peak) clipped at log(0.05) (deeper is dead by the rule, so training never sees it) and log1p(daysSincePeak).
+Masked (set to 0 in training, so their weights are exactly 0): the liquidity proxy (`logLiquidityUsd`, `volToLiq`,
+anchored at the snapshot reserve) and the token security values (`top10HolderPct`, `mintRenounced`,
+`freezeRenounced`), which the snapshot only has as of 2026-12-06 (`POINT_IN_TIME_MASK`).
+
+### Out-of-time metrics, v1 → v2
+
+Same split as before (train on pools truncated at 2026-01-09, labels judged with data up to then; test on later
+observations). Every recipe is scored on the same point-in-time test set (25,763 observations; positives 630 / 4,637 /
+13,765 at 1 / 7 / 30 days, base rates 2.5% / 18.4% / 56.5%). Brier of the base rate: 0.024 / 0.150 / 0.246.
+
+| model | 1d AUC | 7d AUC | 30d AUC | 1d Brier | 7d Brier | 30d Brier |
+|---|---|---|---|---|---|---|
+| v1 as published (hindsight labels, its own test set, 40,541 obs) | 0.794 | 0.692 | 0.618 | 0.0083 | 0.0396 | 0.1115 |
+| v1 age-only KM baseline (same hindsight test set) | 0.769 | 0.677 | 0.592 | 0.0083 | 0.0400 | 0.1142 |
+| v1 recipe, point-in-time test set | 0.486 | 0.500 | 0.596 | 0.0245 | 0.1719 | 0.4256 |
+| **v2 (`pit`, shipped and backtest)** | **0.981** | **0.967** | **0.862** | **0.0043** | **0.0455** | **0.1530** |
+| v2 labels, v1 features (`pit-v1features`) | 0.738 | 0.767 | 0.839 | 0.0237 | 0.1292 | 0.1663 |
+| age only, v2 labels (`age-only`) | 0.539 | 0.493 | 0.602 | 0.0240 | 0.1516 | 0.2530 |
+| v2 + snapshot security (`pit+security`) | 0.981 | 0.967 | 0.866 | 0.0043 | 0.0452 | 0.1502 |
+
+Read this carefully. The v1 and v2 rows answer different questions, and v2's large AUCs mostly reflect that the new
+event is partly mechanical: a pool silent for 8-13 days is declared dead within 7 days unless it trades again, and the
+model sees daysSilent. On test observations where the pool traded >= $100 on its last day (daysSilent 0, 12,477
+observations; positives 84 / 483 / 3,523), where silence cannot carry the prediction, v2 scores AUC 0.864 / 0.876 /
+0.741 (Brier skill 9.1% / 15.9% / 14.5%) against v1's 0.683 / 0.671 / 0.669 and age only 0.361 / 0.624 / 0.658.
+On that subset the silence features are constant, so the gain over `pit-v1features` (0.620 / 0.512 / 0.708) comes from
+the drawdown features and the refit on the new labels (`eval-latest.json`, `activeOnly`).
+
+Calibration by days silent (out-of-time models, point-in-time test set, observed rate vs mean prediction; source:
+`eval-latest.json`, `silentBucketCalibration`):
+
+| days since the last >= $100 day | n (7d) | observed 7d | v1 mean p7d | v2 mean p7d | observed 30d | v1 mean p30d | v2 mean p30d |
+|---|---|---|---|---|---|---|---|
+| 0 | 12,299 | 3.9% | 5.1% | 3.4% | 29.8% | 14.6% | 24.0% |
+| 1-3 | 5,232 | 1.8% | 3.7% | 1.8% | 67.0% | 12.4% | 59.3% |
+| 4-7 | 3,813 | 16.7% | 3.7% | 17.8% | 85.9% | 12.5% | 81.3% |
+| 8-13 | 3,884 | 88.2% | 3.4% | 82.2% | 96.1% | 12.2% | 93.2% |
+
+v1 predicted the same ~3.5% (7d) and ~12% (30d) whatever the silence; v2 tracks the observed rates within a few
+points per bucket. The 1-3 day row is low at 7 days by construction: the 14-day rule cannot fire within 7 days for a
+pool silent fewer than 7 days, so that risk shows up at 30 days (67%). (The table this replaces reported 12.1% / 18.3% / 25.5% observed for 1-3 / 4-7 / 8-13 silent days against about
+2-3% predicted. Its outcome was death within 7 days by the hindsight-dated rule, where an inactivity death is dated at
+the last active day + 1, so it is not the same event as the v2 label and its numbers are not comparable with the ones
+above; both tables show the same failure of v1, a flat prediction whatever the silence.)
+Remaining miscalibration: at 30 days v2 under-predicts at the low end (decile means 0.059 → 0.112 observed, 0.123 →
+0.185, 0.405 → 0.535); at 7 days the top two deciles are 0.658 → 0.809 and 0.904 → 0.845.
+
+**Security features: not used.** With the snapshot security values, 1-day and 7-day AUC change by at most 0.002 (the
+verdict and the backtest filter read p7d) and 30-day AUC rises by 0.004 (0.862 → 0.866); in the last 90 days of the
+test window (6,912 observations, where snapshot values are closest to current) by 0.011 at 30 days (0.884 → 0.895) and
+0.001 at 7 days. Because those values are snapshot-time, even that gain is not clean evidence, and a second, separately
+labelled live-card model is not worth its provenance cost. The Risk Card, LP Lab, Autopsy and the backtest all use the
+one point-in-time model (`data/models/survival-latest.json`, `featureSet: "pit"`).
+
 ## Survival filter (out of time)
 
-`lib/server/split.ts` trains the survival model only on data up to `splitT` (70% of the timeline, 2026-01-09).
-It uses the same recipe as `scripts/train.ts`, with liquidity features masked. The backtest then enters only at or
-after `splitT`, and the core refuses a model trained past `startT`. The filter skips entries whose predicted p7d
-exceeds `maxP7d`.
+`lib/server/split.ts` trains the survival model only on data up to `splitT` (70% of the timeline, 2026-01-09), with
+the same recipe as `scripts/train.ts`: point-in-time labels, liquidity and snapshot security features masked
+(`POINT_IN_TIME_MASK` is always applied). The backtest then enters only at or after `splitT`, and the core refuses a
+model trained past `startT`. The filter skips entries whose predicted p7d exceeds `maxP7d`.
 
 **A filter that trades less also pays less in costs.** "Filtered beats unfiltered" is therefore not evidence of skill
 by itself. `scripts/graveyard-story.ts` also runs 10 random ("placebo") filters for each setting. Each placebo keeps
 the same share of signals, and the model is credited only when it beats the placebo median.
 
-### Lookahead in the survival filter
+bt3's filter used the snapshot security values and a model trained on hindsight labels. An ablation at the time (bt2
+sweep) showed what the security values did: "beats placebo" at maxP7d 0.2 / 0.1 / 0.05 went from 128 / 83 / 166 to
+119 / 127 / 68 of 192 without them, and the keep/skip decision at 0.05 flipped for 64 of 128 test signals on the
+security values alone. bt4 removes them; see the [Story](#story) for the bt3 → bt4 sweep.
 
-Only the liquidity features are masked. `computeFeatures` also uses the token's top-10 holder share and its mint and
-freeze authority flags, and the snapshot holds only the values read on 2026-12-06. Training and the out-of-time filter
-apply those values to every past day, so the filter sees information from the end of the data. The same candles give
-p7d 1.6% or 6.3% depending only on the snapshot security values, and at maxP7d 0.05 the keep/skip decision flips for 64
-of 128 test signals.
+## bt3 → bt4, before and after
 
-Re-running the sweep with the security features removed (same split, same placebos; an interrogation repro, not a
-committed script; run under bt2 and not re-run for bt3, so the left column is the bt2 sweep):
+bt4 changes two things and nothing else: death exits happen when the rule fires point-in-time, and the survival
+filter is the point-in-time model. Same data, signals, costs (the bt3 calibrated model) and portfolio. Sources:
+`npx tsx scripts/diagnose-backtest.ts --bt3Only [...]` (prints both) and `npx tsx scripts/graveyard-story.ts` (before =
+the bt3 `story-latest.json`, saved before the change).
 
-| | with snapshot security (bt2 sweep) | without security (bt2) |
+| quantity | bt3 (hindsight) | bt4 (point-in-time) |
 |---|---|---|
-| filter beats unfiltered honest, maxP7d 0.2 / 0.1 / 0.05 | 139 / 182 / 191 | 136 / 150 / 186 |
-| filter beats placebo median, maxP7d 0.2 / 0.1 / 0.05 | 128 / 83 / 166 | 119 / 127 / 68 |
-| median filter improvement over unfiltered honest | 13.0 pp | 3.9 pp |
+| diagnose defaults (age 3, $20k reserve proxy, hold 14, TP50/SL20, full timeline), signal level: death exits / step effect | 22 / −$7,420 | 28 / −$7,687 |
+| same, AMM cost step / honest total at signal level | −$30,264 / −$50,797 | −$30,124 / −$50,924 |
+| same, honest, fixed $1,000 portfolio (trades taken) | −91.6% (121) | −90.4% (127) |
+| same, honest, 10% of equity | −96.4% | −96.4% |
+| same, median entry / exit cost per trade | 1.7% / 1.7% | 1.9% / 1.9% |
+| bt3 representative (age 2, ≥ $20k, hold 30, no exits), test window, signal level: death exits / step effect | 55 / +$6,802 | 63 / +$3,306 |
+| same, honest test window (10% of equity) | −90.6% (81 trades) | −88.6% (83 trades) |
+| bt4 representative (age 3, ≥ $20k, hold 7, no exits), test window, signal level: death exits / step effect | 21 / +$2,151 | 25 / −$2,451 |
+| same, honest test window (10% of equity) | −88.7% (152 trades) | −91.3% (152 trades) |
+| sweep: median honest test return | −76.3% | −78.9% |
+| sweep: filter beats placebo median, maxP7d 0.2 / 0.1 / 0.05 | 132 / 97 / 168 | 136 / 141 / 161 |
+| sweep: median filter improvement over unfiltered honest | 15.0 pp | 7.2 pp |
 
-The published story numbers are kept as computed, but **the filter results are not evidence that the model adds value**:
-they move a lot with inputs that a live trader would not have had. The out-of-sample AUCs are not inflated by this (a
-no-security ablation gives 0.801 / 0.696 / 0.619 against the published 0.794 / 0.692 / 0.618).
+Reading: at the signal level, hindsight exits were more favourable in all three settings above (they sold crashed pools
+on a day that, by definition, was never followed by a recovery); point-in-time exits also sell pools that later recover,
+and sell silent pools up to 13 days later, so "death exits save $X" shrinks or turns into a cost. Portfolio returns move
+by a few points either way (−90.6% → −88.6%, −88.7% → −91.3%, −96.4% → −96.4%). The survivorship gap itself (graveyard
+and costs) is unchanged.
 
 ## Diagnosis of the bt1 result (−7% naive vs −93% honest)
 
@@ -243,50 +356,61 @@ See `data/models/story-latest.json` (`distribution`, `summaryStats`, `representa
 covers 192 natural settings: entry age {1,2,3,7} days × min 24h volume {$5k,$20k,$50k,$100k} × hold {3,7,14,30} days ×
 exits {none, TP100/SL50, TP50/SL20}. The pattern thresholds were fixed before the sweep was run.
 
-Sweep distribution, out-of-time test window (entries 2026-01-09 to 2026-12-06), bt3:
+Sweep distribution, out-of-time test window (entries 2026-01-09 to 2026-12-06), bt4, with bt3 for comparison (bt3 =
+hindsight-dated death exits and a filter model with snapshot security values and hindsight labels):
 
-| pattern | settings (of 192) |
-|---|---|
-| (i) naive total return >= +20% | 45 |
-| (ii) honest <= naive − 25 pp and >= 30% of honest trades in graveyard pools | 188 |
-| (i) and (ii) | 45 |
-| honest total return > 0 | 3 |
-| (iii) filter beats unfiltered honest: maxP7d 0.2 / 0.1 / 0.05 | 142 / 182 / 191 |
-| (iii*) filter also beats the placebo median: maxP7d 0.2 / 0.1 / 0.05 | 132 / 97 / 168 |
-| (i)+(ii)+(iii*): maxP7d 0.2 / 0.1 / 0.05 | 31 / 30 / 42 (of 45) |
+| pattern | bt3 | bt4 (settings of 192) |
+|---|---|---|
+| (i) naive total return >= +20% | 45 | 45 |
+| (ii) honest <= naive − 25 pp and >= 30% of honest trades in graveyard pools | 188 | 188 |
+| (i) and (ii) | 45 | 45 |
+| honest below naive | 192 | 192 |
+| honest total return > 0 | 3 | 2 |
+| (iii) filter beats unfiltered honest: maxP7d 0.2 / 0.1 / 0.05 | 142 / 182 / 191 | 157 / 159 / 183 |
+| (iii*) filter also beats the placebo median: maxP7d 0.2 / 0.1 / 0.05 | 132 / 97 / 168 | 136 / 141 / 161 |
+| (i)+(ii)+(iii*): maxP7d 0.2 / 0.1 / 0.05 (of 45) | 31 / 30 / 42 | 27 / 22 / 35 |
+| filtered honest return > 0: maxP7d 0.2 / 0.1 / 0.05 | 3 / 28 / 53 | 2 / 0 / 3 |
+| median filter improvement over unfiltered honest (maxP7d 0.1) | 15.0 pp | 7.2 pp |
+| range of that improvement | −27.4 to +164.2 pp | −106.0 to +35.3 pp |
 
-Medians across all 192 settings: naive −3.0%, honest −76.3%, graveyard share of honest trades 74%. (bt2, with
-constant-product costs: (ii) 192, honest > 0 in 2, (iii*) 128 / 83 / 166, (i)+(ii)+(iii*) 29 / 27 / 41, median honest
-−78.5%.)
+Medians across all 192 settings under bt4: naive −3.0%, honest −78.9% (bt3 −76.3%), graveyard share of honest trades
+74%. (bt2, with constant-product costs: (ii) 192, honest > 0 in 2, (iii*) 128 / 83 / 166, (i)+(ii)+(iii*) 29 / 27 / 41,
+median honest −78.5%.)
 
-So the survivorship pattern is robust: honest is below naive in **every** setting, and at least 25 pp below in 188 of
-192. A strongly profitable naive backtest is *not* typical. It shows up in 45 of 192 settings, mostly with long holds
-and no stops.
+So the survivorship pattern is robust and does not depend on the lookahead that bt4 removed: honest is below naive in
+**every** setting, and at least 25 pp below in 188 of 192. A strongly profitable naive backtest is *not* typical. It
+shows up in 45 of 192 settings, mostly with long holds and no stops.
 
-The survival filter improves the honest result in most settings. Against a same-size random filter, the improvement
-is clear only at the strict threshold (maxP7d 0.05, which keeps about a quarter of the signals: 168/192). At the
-pre-declared primary threshold 0.1 it is close to chance (97/192). Both readings use snapshot-time security data (see
-[Lookahead in the survival filter](#lookahead-in-the-survival-filter)); without it the 0.05 result fell to 68/192 in
-the bt2 ablation.
+The point-in-time filter beats a same-size random filter more often at the pre-declared primary threshold (141 of 192
+at maxP7d 0.1, against 97 under bt3) and a little less often at 0.05 (161 against 168), but its typical gain is half
+as large (7.2 pp against 15.0 pp) and it rarely makes a setting profitable: no filtered setting is
+positive at 0.1, and 3 are at 0.05 (bt3: 28 and 53). The filter is a modest
+risk reducer, not an edge.
 
-Representative setting: the median member of the (i)+(ii) group, not the most dramatic one. Under bt3 it is
-**buy pools that traded ≥ $20k in the 24h up to their 2nd day, hold 30 days, no TP/SL** (under bt2 it was the same
-setting with ≥ $50k; the group is the same 45 settings, the median member moved because honest results moved):
+Representative setting: the median member of the (i)+(ii) group, not the most dramatic one. Under bt4 it is
+**buy pools that traded ≥ $20k in the 24h up to their 3rd day, hold 7 days, no TP/SL** (bt3: the same with entry on the
+2nd day and a 30-day hold; bt2: 2nd day, ≥ $50k, 30 days; the group is the same 45 settings, the median member moves
+when honest and filter results move):
 
 | test window | return | max DD | CVaR95 (per trade) | trades dead in trade / in graveyard | trades |
 |---|---|---|---|---|---|
-| naive | +116.3% | 66.4% | 86.5% | 0% / 0% | 38 |
-| honest | −90.6% | 94.7% | 99.2% | 29.6% / 77.8% | 81 |
-| honest + filter (maxP7d 0.1) | −71.5% (placebo median −86.2%) | 93.2% | 99.9% | 26.3% / 75.4% | 57 |
-| honest + filter (maxP7d 0.05) | −38.1% (placebo median −66.4%) | 83.5% | 97.2% | 17.1% / 68.6% | 35 |
+| naive | +118.1% | 44.6% | 32.8% | 0% / 0% | 37 |
+| honest | −91.3% | 94.2% | 97.7% | 16.4% / 75.7% | 152 |
+| honest + filter (maxP7d 0.1) | −87.8% (placebo median −85.2%) | 88.1% | 98.3% | 8.4% / 70.6% | 119 |
+| honest + filter (maxP7d 0.05) | −81.9% (placebo median −82.6%) | 82.5% | 99.0% | 8.4% / 66.3% | 95 |
 
-Over the full timeline, the same setting gives naive +746% (65 trades) against honest −99.8% (307 trades, 90.5% in
-graveyard pools). For this setting, the gap is mostly the graveyard itself. At the signal level ($1,000 per signal,
-175 signals), adding the graveyard costs −$46.3k, the AMM costs −$29.4k, and death exits *save* $6.8k. Reproduce with
-`npx tsx scripts/diagnose-backtest.ts --minVolume24hUsd=20000 --entryAgeDays=2 --holdDays=30 --tp=0 --sl=0 --testWindow`.
+Over the full timeline, the same setting gives naive +309.6% (59 trades) against honest −98.8% (684 trades, 91.4% in
+graveyard pools). At the signal level in the test window ($1,000 per signal, 152 signals), adding the graveyard costs
+−$16.8k, point-in-time death exits cost another −$2.5k (bt3's hindsight exits *saved* $2.2k), and the AMM costs
+−$20.2k (bt3 −$23.7k). Reproduce with
+`npx tsx scripts/diagnose-backtest.ts --minVolume24hUsd=20000 --entryAgeDays=3 --holdDays=7 --tp=0 --sl=0 --testWindow --bt3Only`.
 
-The bt2 representative (≥ $50k) under bt3: naive +142.8%, honest −88.8% (78 trades), filter 0.1 −73.5% (placebo
-−61.8%), filter 0.05 −45.3% (placebo −51.0%); full timeline naive +1,463% vs honest −99.1%.
+The bt3 representative (2nd day, ≥ $20k, 30 days, no exits) under bt4: naive +116.3% (38 trades, unchanged), honest
+−88.6% (83 trades; bt3 −90.6%, 81 trades), filter 0.1 −92.0% (placebo −94.2%; bt3 −71.5%, placebo −86.2%), filter
+0.05 −68.5% (placebo −94.8%; bt3 −38.1%, placebo −66.4%); full timeline naive +746% vs honest −99.8% (308 trades). At
+the signal level (175 signals): graveyard −$46.3k, death exits save $3.3k (bt3: $6.8k), AMM costs −$28.7k (bt3
+−$29.4k). The bt2 representative (≥ $50k) under bt4: naive +142.8%, honest −93.0%, filter 0.1 −96.5% (placebo −81.9%),
+filter 0.05 −87.4% (placebo −77.0%); full timeline naive +1,463% vs honest −99.7%.
 
 ## Cost model vs Jupiter
 
@@ -555,31 +679,43 @@ APR is an upper bound. The LP Lab still models a full-range (x*y=k) position.
 
 ## Known limitations of the death model
 
-**It under-predicts for silent pools.** Training and evaluation keep only pool-days before the (hindsight-dated) death,
-and an inactivity death is dated at the last active day + 1. The silent days that end in death are therefore never
-sampled, and the model learns that low volume is safe. A point-in-time check over the out-of-time window (every 3rd
-day, only candles known at t, pools not already dead at t; outcome = death within 7 days by the same rule):
+**What changed.** v1 under-predicted for silent pools: it was trained only on pool-days before a hindsight-dated death,
+so silent days that end in death were never sampled (mean p7d about 3.5% whatever the silence; see the calibration
+table in [Point-in-time death](#point-in-time-death-bt4)). v2 is trained on point-in-time labels with silent days
+included and sees daysSilent, and its predictions track the observed rates by days silent.
 
-| days since the last day with >= $100 volume | pool-days | observed 7-day death rate | mean p7d, out-of-time model | mean p7d, shipped model |
-|---|---|---|---|---|
-| 0 | 18,700 | 4.8% | 3.2% | 2.8% |
-| 1-3 | 7,270 | 12.1% | 2.6% | 2.0% |
-| 4-7 | 5,090 | 18.3% | 2.6% | 1.9% |
-| 8-13 | 5,247 | 25.5% | 2.6% | 1.9% |
+**What remains.**
 
-The model was not retrained. Instead the live Risk Card runs the app's own death rule (`poolDeath` with
-`COINGECKO_DEATH_CONFIG`, the same check as Wallet Autopsy) on the pool's full daily candle history. The history is paged
-back to pool creation (180-day page stride, at most 8 pages, so about 4 years; older pages are cached in memory for 6 hours).
-The response's `poolState.windowDays` is the number of days actually checked, `historyFromT` its start, and
-`historyComplete` says whether it reaches pool creation. Then:
+- The event is the app's own rule. P(death 7d) for a pool silent fewer than 7 days is low by construction (the 14-day
+  rule cannot fire within 7 days); read P(death 30d) for such a pool. A declaration can later be undone (the pool trades
+  again, or recovers above 10% of the peak): 1,593 of 2,701 pools had such a spell.
+- Large AUCs come partly from the mechanics of the inactivity rule; on pools that traded on their last day the
+  out-of-time AUC is 0.864 / 0.876 / 0.741 (1 / 7 / 30 days).
+- 30-day probabilities are too low at the low end (decile 0.059 predicted vs 0.112 observed); 7-day probabilities in the
+  top decile are a little too high (0.904 vs 0.845).
+- One snapshot, one market regime, no reserve history (liquidity is masked), no point-in-time security data (masked).
+
+**How the live Risk Card uses it.** The card computes the same features as training on the pool's full daily candle
+history (paged back to creation, 180-day page stride, at most 8 pages, so about 4 years; older pages are cached in
+memory for 6 hours), so daysSilent, the drawdown from the all-time peak and the days since it are point-in-time on live
+candles, and daysSilent is the same number the dead/silent check shows. The response's `poolState.windowDays` is the
+number of days actually checked, `historyFromT` its start, and `historyComplete` says whether it reaches pool creation
+(when it does not, the peak may be older than the history). The app's own death rule (`poolDeath` with
+`COINGECKO_DEATH_CONFIG`, the same check as Wallet Autopsy; at `asOf = now` it is the point-in-time state) runs on the
+same history. Then:
 
 - A pool dead by inactivity (no day with >= $100 volume for more than 14 days) gets BLOCK with the cause and date.
-- A pool dead by the crash rule (a close more than 95% below the all-time peak, never back above 10% of that peak) gets
+- A pool dead by the crash rule (a close more than 95% below the all-time peak, not back above 10% of that peak) gets
   BLOCK unless it is still actively trading. "Actively trading" means >= $100 volume on at least 5 of the last 7 closed
   daily bars **and** a current 24h volume (CoinGecko's pool attribute) of at least $10,000. Such a pool has
   `poolState.status = "crashed"` and gets CAUTION with the reason "crashed >95% from its all-time peak on <date> and never
   recovered above 10%; still trading, so not blocked". These thresholds are judgement calls, not estimated from data.
-- A pool with at least 1 full silent day (the last closed day had no >= $100 volume day) gets at least CAUTION with the
-  caveat above and the observed death rate of its bucket (12.1% for 1-3 days). Pools that traded >= $100 yesterday are
-  not affected. For both-major pools (SOL/USDC/USDT), which have no death model, the reason and caveat state the
-  inactivity only.
+- For a dead or crashed pool the model's probabilities are out of sample (it is trained on pool-days that are not dead
+  by the rule), so they are shown but do not set the verdict; the Kelly cap still uses p7d (1 for a dead pool).
+- A pool with at least 1 full silent day (the last closed day had no >= $100 volume) gets at least CAUTION, and the
+  reason quotes the model's P(death 30d) ("silence counts toward the 14-day inactivity rule"). The model now prices
+  silence, but the verdict reads P(death 7d), which stays low for a pool silent fewer than 7 days, so the explicit rule
+  keeps that risk visible. Pools that traded >= $100 yesterday are not affected. For both-major pools (SOL/USDC/USDT),
+  which have no death model, the reason and caveat state the inactivity only.
+- LP Lab and Wallet Autopsy use the same model on their own candle windows (LP Lab: the last 100 days), so their
+  drawdown features see the peak within that window only.

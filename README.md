@@ -39,7 +39,7 @@ Paper trading and Solana **devnet** only. Not financial advice.
 | Module | Route | What it does |
 |---|---|---|
 | Survival curves | `/` | Kaplan-Meier curve with confidence bounds (precomputed by `scripts/train.ts`), optional strata. |
-| Graveyard Backtester | `/backtest` | Naive vs honest on the same signals. Parameters: entry age, minimum 24h volume at entry (no lookahead), hold, take-profit, stop-loss. Sweeps (up to 36 combinations). Optional survival filter, trained only on the first 70% of the timeline, with a same-window unfiltered baseline (its token security inputs are snapshot values, so it has lookahead: see [Honest numbers](#honest-numbers)). The hosted app serves a precomputed grid (see [Data policy](#data-policy)). Method: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). |
+| Graveyard Backtester | `/backtest` | Naive vs honest on the same signals. Parameters: entry age, minimum 24h volume at entry (no lookahead), hold, take-profit, stop-loss. Sweeps (up to 36 combinations). Optional survival filter, trained only on the first 70% of the timeline with point-in-time labels and features, with a same-window unfiltered baseline. Death exits happen when the death rule fires on the data known then. The hosted app serves a precomputed grid (see [Data policy](#data-policy)). Method: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). |
 | Risk Card | `/risk`, `/risk/<pool>` | Death probabilities at 1, 7 and 30 days (one logistic regression per horizon), price impact and all-in cost from a live Jupiter quote (server-side; the impact cap by a bounded search over Jupiter quotes), next to a cost model calibrated on Jupiter quotes with a 90% conformal band ("Model vs Jupiter", right under the verdict; the model is the fallback), fee, death-aware Kelly-style size cap, verdict with its reasons. Three more quotes on the pool itself measure its taker fee, catch pools whose reported reserve is not tradable depth, and anchor the model's curve; a CoinGecko-only depth check flags such pools, and a flagged pool with no Jupiter quote gets CAUTION ("depth unverified"). The app's own death rule runs on the pool's full candle history (paged back to creation, about 4 years at most): a pool dead by inactivity is BLOCK; a pool dead by the crash rule is BLOCK unless it still trades actively (then CAUTION, with the crash date); a pool with 1+ full silent day is at least CAUTION. Live Jupiter quote, paper trades kept in localStorage (for the analyzed size only), mainnet swap behind a flag. |
 | Wallet Autopsy | `/autopsy` | Recent swaps of a wallet priced against the one-minute candle at execution time (cost vs market), and the share of capital that went into pools that later died. |
 | LP Lab | `/lp` | Expected fees minus expected impermanent loss minus expected death loss for an LP position, with a horizon and price-ratio sensitivity table and break-even horizon. |
@@ -154,7 +154,7 @@ could not be verified are in [src/lib/coingecko/ENDPOINTS.md](src/lib/coingecko/
 | `GET /onchain/networks/solana/pools/{pool}/ohlcv/day` | Daily candles for the whole life of every pool (dataset, death labels, features, backtest), and live features for Risk Card, LP Lab and Autopsy (volume, volatility, returns). |
 | `GET /onchain/networks/solana/pools/{pool}/ohlcv/minute` and `/hour` | Autopsy: the market price at each swap, to measure execution cost. Hourly candles feed LP Lab. |
 | `GET /onchain/networks/solana/pools/{pool}` and `/pools/multi/{addresses}` | Live pool state for Risk Card and LP Lab (reserve, volume, price, DEX), and the death check of a wallet's pools in Autopsy. |
-| `GET /onchain/networks/solana/tokens/{address}/info` | Token security flags (mint and freeze authority, holder concentration), used as model features. |
+| `GET /onchain/networks/solana/tokens/{address}/info` | Token security flags (mint and freeze authority, holder concentration). Fetched for the Risk Card and LP Lab; the death model masks them, because the snapshot only has their current values. |
 | `GET /onchain/networks/solana/tokens/{address}/pools` | Resolve a token mint to its deepest pool in the Risk Card. |
 | `GET /onchain/networks/solana/wallets/{address}/trades` | Wallet Autopsy: the wallet's swaps. |
 | `GET /onchain/simple/networks/solana/token_price/{addresses}` | Hedge: onchain price, reserve and 24h volume of xStocks tokens. |
@@ -175,7 +175,7 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   cuts the median price-impact error from 0.076 (constant product) to 0.021 percentage points and the all-in cost error
   from 0.429 to 0.188 (0.021 with the pool's measured fee); 90% bands cover 85% (impact) and 88% (all-in) of held-out
   quotes. pump.fun curves are modelled exactly (log error 0.01). Weak spots: DLMM (within 2x only 35%), DAMM band
-  coverage 61%, $1M (3 points). The backtest's honest mode uses this model (bt3). Tables and caveats:
+  coverage 61%, $1M (3 points). The backtest's honest mode uses this model (since bt3). Tables and caveats:
   [METHODOLOGY](docs/METHODOLOGY.md#cost-model-vs-jupiter).
 - **Mainnet swap is gated.** The "Swap via Jupiter (mainnet)" button stays disabled unless `NEXT_PUBLIC_ENABLE_MAINNET_SWAP=true`
   **and** `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`. The shipped configuration is devnet and paper trading.
@@ -198,53 +198,65 @@ All figures come from `data/models/eval-latest.json` and `data/models/story-late
 **Survival (Kaplan-Meier, all pools).** 2,214 of 2,701 pools died (82%: 1,213 inactive, 1,001 crash) and 487 are still alive (censored).
 S(7d) 85.9%, S(30d) 74.0%, S(90d) 62.0%, S(365d) 32.3%. Median lifetime 177 days.
 
-**Death model, out of sample.** Trained on data up to 2026-01-09 (69,707 pool-day observations), tested on later days
-(about 40,000 observations). Default feature set (liquidity masked; token security flags are snapshot values, see Limitations):
+**Death model, out of sample (v2, point-in-time).** The label is "the pool will be declared dead by the app's rule within h days",
+judged at each moment on the data known then (inactivity fires 14 days after the last day with >= $100 volume, a crash at the close of a
+>95% drawdown); silent days before a declaration are training observations. Features use candles up to t only (age, 24h volume, 7-day
+return and volatility, days since the last >= $100 day, drawdown from the running peak, days since the peak); the liquidity proxy and the
+snapshot-time token security flags are masked. Trained on data up to 2026-01-09 (55,624 observations), tested on later days (25,763):
 
-| Horizon | AUC | Age-only baseline AUC | Positive labels in test | Brier skill vs base rate |
+| Horizon | AUC (v1 → v2) | Age-only AUC (v1 → v2 labels) | Brier v2 (base rate) | Positive labels in test (v2) |
 |---|---|---|---|---|
-| 1 day | 0.794 | 0.769 | 345 | +2.2% |
-| 7 days | 0.692 | 0.677 | 1,721 | +3.5% |
-| 30 days | 0.618 | 0.592 | 5,106 | +3.4% |
+| 1 day | 0.794 → **0.981** | 0.769 → 0.539 | 0.0043 (0.024) | 630 |
+| 7 days | 0.692 → **0.967** | 0.677 → 0.493 | 0.046 (0.150) | 4,637 |
+| 30 days | 0.618 → **0.862** | 0.592 → 0.602 | 0.153 (0.246) | 13,765 |
 
-The model has real but modest discrimination, and most of it comes from pool age alone. In the higher-risk bins the observed rate
-is above the prediction (7-day horizon, predicted 10 to 20%: 16.8% observed against 12.6% predicted), so the model underestimates tail risk.
-The "all features" variant scores higher (AUC 0.846 / 0.706 / 0.624) but uses snapshot liquidity, which leaks the future for rugged
-pools, so the app does not use it. Dropping the snapshot security flags as well gives about the same AUCs (0.801 / 0.696 / 0.619), so
-those headline AUCs are not inflated by them. The model **under-predicts for pools that have gone quiet**: pools silent 1-3 / 4-7 / 8-13
-days died within 7 days 12.1% / 18.3% / 25.5% of the time against a mean prediction of about 2-3%
-([METHODOLOGY](docs/METHODOLOGY.md#known-limitations-of-the-death-model)); the Risk Card therefore checks dead and silent pools directly.
+v1 (the previous model, hindsight-dated deaths, 40,541 test observations) and v2 answer different questions, and v2's AUCs are high
+partly because the event is mechanical: a pool silent 8-13 days is declared dead within 7 days unless it trades again. On test
+pool-days that traded on their last day, where silence cannot help, v2 scores 0.864 / 0.876 / 0.741 against v1's 0.683 / 0.671 / 0.669.
+Scored on the v2 test set, the v1 model is no better than chance at 1 and 7 days (AUC 0.486 / 0.500).
+
+Calibration by days since the last >= $100 day (observed vs mean predicted, out of time):
+
+| days silent | P(death 7d) observed | v1 | v2 | P(death 30d) observed | v1 | v2 |
+|---|---|---|---|---|---|---|
+| 0 | 3.9% | 5.1% | 3.4% | 29.8% | 14.6% | 24.0% |
+| 1-3 | 1.8% | 3.7% | 1.8% | 67.0% | 12.4% | 59.3% |
+| 4-7 | 16.7% | 3.7% | 17.8% | 85.9% | 12.5% | 81.3% |
+| 8-13 | 88.2% | 3.4% | 82.2% | 96.1% | 12.2% | 93.2% |
+
+v1 under-predicted for silent pools (a flat ~3.5% at 7 days); v2 tracks the observed rates. P(death 7d) of a pool silent fewer than 7
+days is low by construction (the 14-day rule cannot fire within 7 days), so the Risk Card still gives such a pool CAUTION and quotes its
+P(death 30d). Adding the snapshot security flags changes 1- and 7-day AUC by at most 0.002 (30 days +0.004), so no model uses them.
+Details: [METHODOLOGY](docs/METHODOLOGY.md#point-in-time-death-bt4).
 
 **Backtest: naive vs honest.** Across a pre-declared grid of 192 settings (entry age x min volume x hold x exits), out-of-time window
-2026-01-09 to 2026-12-06, 10% of equity per trade, honest costs from the Jupiter-calibrated cost model (backtest `bt3`):
+2026-01-09 to 2026-12-06, 10% of equity per trade, honest costs from the Jupiter-calibrated cost model, death exits when the rule fires
+point-in-time (backtest `bt4`):
 
-- Median total return: naive **-3.0%**, honest **-76.3%**. Honest was worse than naive in **192 of 192** settings (by at least 25 points in 188) and positive in only 3.
+- Median total return: naive **-3.0%**, honest **-78.9%**. Honest was worse than naive in **192 of 192** settings (by at least 25 points in 188) and positive in only 2.
 - Naive looked strongly profitable (at least +20%) in 45 of 192 settings. The median share of honest trades in pools that are dead by the end of the data is 74%.
-- Representative setting (median of those 45): buy pools with at least $20k volume in the 24h up to their 2nd day, hold 30 days, no TP/SL.
-  Test window: naive **+116.3%** (38 trades) vs honest **-90.6%** (81 trades, 77.8% in dead pools). Full timeline: naive +746% vs honest -99.8%.
-- Switching honest costs from constant product (bt2) to the calibrated model (bt3) moved the median honest return from -78.5% to -76.3%;
-  no conclusion changed ([before/after table](docs/METHODOLOGY.md#liquidity-and-costs-judgement-calls)).
+- Representative setting (median of those 45): buy pools with at least $20k volume in the 24h up to their 3rd day, hold 7 days, no TP/SL.
+  Test window: naive **+118.1%** (37 trades) vs honest **-91.3%** (152 trades, 75.7% in dead pools). Full timeline: naive +310% vs honest -98.8%.
+- bt3 → bt4 (removing the lookahead): median honest -76.3% → -78.9%; the bt3 representative (2nd day, $20k, 30 days) honest -90.6% → -88.6%;
+  in that setting death exits saved $6.8k at the signal level with hindsight dating and $3.3k point-in-time
+  ([before/after table](docs/METHODOLOGY.md#bt3--bt4-before-and-after)).
 
 **Survival filter vs a random placebo.** The filter skips entries whose predicted 7-day death probability exceeds a threshold (the
-pre-declared primary threshold is 0.1). A filter that trades less also pays fewer costs, so each filter is compared with 10 random filters that keep
+pre-declared primary threshold is 0.1). Its model is trained only on data before the split, with point-in-time labels and features
+(no snapshot security values). A filter that trades less also pays fewer costs, so each filter is compared with 10 random filters that keep
 the same share of signals:
 
-| maxP7d | beats unfiltered honest | beats placebo median |
+| maxP7d | beats unfiltered honest (bt3 → bt4) | beats placebo median (bt3 → bt4) |
 |---|---|---|
-| 0.2 | 142 / 192 | 132 / 192 |
-| **0.1 (primary)** | 182 / 192 | **97 / 192** |
-| 0.05 | 191 / 192 | 168 / 192 |
+| 0.2 | 142 → 157 / 192 | 132 → 136 / 192 |
+| **0.1 (primary)** | 182 → 159 / 192 | **97 → 141 / 192** |
+| 0.05 | 191 → 183 / 192 | 168 → 161 / 192 |
 
-**At the pre-declared cutoff (0.1) the survival filter does not reliably beat a random placebo**: it wins in 97 of 192 settings, about half.
-It beats the placebo in most settings only at the strict 0.05 cutoff, which keeps about a quarter of the signals. In the representative setting the
-filtered result at 0.1 is -71.5% against a placebo median of -86.2%, and at 0.05 it is -38.1% against -66.4%; both still lose most of the capital. We do not claim that the model makes
-this strategy profitable. What the data supports is that the survivorship gap is large and robust, and that the model's own contribution is small.
-
-**The filter results above have lookahead and should not be read as evidence.** The filter's model is trained only on data before the
-split, but its token security inputs (top-10 holder share, mint and freeze authority) were read at snapshot time (2026-12-06) and applied to every
-past day. Re-running the sweep with those inputs removed (under bt2's constant-product costs; not re-run for bt3), "beats placebo" became 119 / 127 / 68 of 192
-at maxP7d 0.2 / 0.1 / 0.05 (instead of bt2's 128 / 83 / 166) and the median filter improvement dropped from 13.0 pp to 3.9 pp (bt3 with security: 15.0 pp); at 0.05 the keep/skip decision flips for 64 of 128
-test signals on the security values alone. The published numbers are left as computed and documented in [METHODOLOGY](docs/METHODOLOGY.md#lookahead-in-the-survival-filter).
+Without lookahead the filter beats the placebo median in 141 of 192 settings at the primary cutoff, but its median gain over the unfiltered
+honest result halved (15.0 → 7.2 points), and no filtered setting is profitable at 0.1 (bt3: 28).
+In the representative setting the filtered result at 0.1 is -87.8% against a placebo median of -85.2%, and at 0.05 it is -81.9% against
+-82.6%. We do not claim that the model makes this strategy profitable. What the data supports is that the survivorship gap is large and
+robust, and that the filter is a modest risk reducer.
 
 ## Limitations and caveats
 
@@ -258,16 +270,18 @@ test signals on the security values alone. The published numbers are left as com
   at the end of the data and floored by trailing volume. For that reason the default model masks liquidity features and the backtest filters entries on trailing volume.
   Backtest costs use the per-DEX model calibrated on today's Jupiter quotes, applied to past bars; it is rough for Meteora DLMM pools and
   cannot see pools whose reported reserve is not tradable depth.
-- **Security flags are a snapshot (lookahead).** Mint and freeze authority and holder concentration are read once, at snapshot time, and applied to the pool's
-  whole history, in training and in the out-of-time survival filter. See *Honest numbers* for what that does to the filter result.
+- **Security flags are a snapshot, so the model does not use them.** Mint and freeze authority and holder concentration exist only as of the
+  snapshot (and live on the card), not for past days, so they are masked in the death model and the backtest filter. Liquidity is masked for
+  the same reason.
 - **Funding intervals are assumed.** CoinGecko reports a funding rate per contract but not its interval. We assume 8h everywhere except Hyperliquid (1h, inferred from
   its baseline rate). The exchange endpoint rounds funding to 3 decimals, so small rates have coarse APR resolution. xStocks premiums compare the onchain
   price with the CoinGecko aggregate, not with the stock, and corporate actions can show up as a persistent premium.
 - **Backtest conventions.** Take-profit and stop fill at their levels (at the open on a gap); a stop is assumed to fill first when a bar touches both levels;
-  a forced death exit uses the death day's close, which can be better than holding. **Death exits are dated with hindsight**: the crash rule needs the
-  price never to recover later, and the inactivity rule needs 14 silent days, so honest mode exits on a day a live trader could not yet know the pool
-  was dead (up to 14 days early for inactivity). METHODOLOGY's "death exits save $6.8k" depends on this. One snapshot, one market regime and a small parameter grid.
-  METHODOLOGY.md documents the bt1 reserve-proxy lookahead that was found and fixed.
+  a forced death exit happens when the death rule fires on the data known then (a crash at the close of the >95% drawdown bar, inactivity 14 days
+  after the last active day, at the last close before it), so two pools identical up to a day get the same exit on that day. Still not point-in-time:
+  execution costs use a reserve proxy anchored at the end of the data and a cost calibration fitted on today's pools; the naive universe and the
+  graveyard share are end-of-data states by definition. One snapshot, one market regime and a small parameter grid.
+  METHODOLOGY.md documents the bt1 reserve-proxy lookahead and the bt3 death-exit and security lookahead that were found and fixed.
 - **Risk Card assumptions.** The win probability and payoff behind the size cap are illustrative assumptions (stated on the card), not estimates from data.
   They cap the size at about 5% of bankroll at most, so the default size is $25 on a $1,000 bankroll; a larger size reads "CAUTION: size $X above the
   illustrative Kelly cap of $Y". Pools whose two sides are both majors (e.g. SOL/USDC) get no death probabilities (n/a) and a cost-only verdict.

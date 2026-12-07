@@ -510,7 +510,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   } else if (poolState.status === "silent" || poolState.status === "migrated") caveats.push(bothMajor ? SILENT_NO_MODEL_CAVEAT : SILENT_POOL_CAVEAT);
   if (bothMajor) caveats.push(BOTH_MAJOR_CAVEAT);
   caveats.push(...costCaveats(card));
-  if (x.securityMissing) caveats.push("Token security data was unavailable; holder concentration and authority flags use model defaults.");
+  if (x.securityMissing) caveats.push("Token security data was unavailable (holder concentration and authority flags; the death model does not use them).");
   if (rec.candles.length < 8) caveats.push("Fewer than 8 daily candles: return and volatility features are weak.");
   return {
     card,

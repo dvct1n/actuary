@@ -1,9 +1,10 @@
 // LP Lab (server only): live pool + OHLCV from CoinGecko, survival model, then src/lib/lp maths.
-import { CLMM_CAVEAT, computeFeatures, predictDeath, type SurvivalModel } from "@/lib/core";
+import { CLMM_CAVEAT, JUPITER_DEX_LABELS, computeFeatures, predictDeath, type SurvivalModel } from "@/lib/core";
 import { CoinGeckoError, indexIncluded, mapPool } from "@/lib/coingecko";
 import { breakEvenDays, deathProbAt, defaultFeePct, expectedIL, isConcentrated, lpScenario, realizedDailyVol, type LpScenario } from "@/lib/lp/math";
 import type { DeathProbabilities, PoolFeatures, PoolRecord } from "@/lib/types";
 import { getClient } from "./coingecko";
+import { measurePoolFee, type PoolFeeMeasurement } from "./jupiter-cost";
 import { prepareCandles } from "./dataset";
 import { NETWORK, NotFoundError } from "./riskcard";
 
@@ -17,7 +18,7 @@ export const HORIZONS = [7, 30, 90] as const;
 export const RATIOS = [0.25, 0.5, 0.75, 1, 1.5, 2, 4] as const;
 
 export interface LpResponse {
-  pool: { address: string; name: string; dex: string; reserveUsd: number; volume24hUsd: number; feePct: number; feeSource: "coingecko" | "dex-default"; concentrated: boolean };
+  pool: { address: string; name: string; dex: string; reserveUsd: number; volume24hUsd: number; feePct: number; feeSource: "coingecko" | "jupiter-measured" | "dex-default"; concentrated: boolean; feeMeasurement?: PoolFeeMeasurement | null };
   inputs: { positionUsd: number; days: number; recoveryFrac: number };
   volume: { avg7dUsd: number; last24hUsd: number; usedDailyUsd: number; basis: string };
   volatility: { dailySigma: number; annualizedPct: number; observations: number; basis: string };
@@ -45,8 +46,7 @@ export async function buildLp(poolAddr: string, positionUsd: number, days: numbe
   const pool = mapPool(raw.data, NETWORK, indexIncluded(raw.included));
   const cgFee = Number(raw.data.attributes["pool_fee_percentage"]);
   const hasFee = Number.isFinite(cgFee) && cgFee > 0 && raw.data.attributes["pool_fee_percentage"] != null;
-  const feePct = pool.feeTierPct ?? (hasFee ? cgFee : defaultFeePct(pool.dex));
-  const feeSource = pool.feeTierPct != null || hasFee ? "coingecko" : "dex-default";
+  const cgFeePct = pool.feeTierPct ?? (hasFee ? cgFee : null);
 
   // The volatile token: the non-SOL/stable side (matches riskcard).
   let side: "base" | "quote" = "base";
@@ -55,12 +55,18 @@ export async function buildLp(poolAddr: string, positionUsd: number, days: numbe
 
   const now = Math.floor(Date.now() / 1000);
   const common = { limit: 100, maxPages: 1, fromTs: now - 100 * 86_400, ttlSec: 300 } as const;
-  const [usdO, ratioO, security] = await Promise.all([
+  const [usdO, ratioO, security, feeMeasurement] = await Promise.all([
     client.getPoolOhlcv(NETWORK, pool.address, "day", { ...common, token: side }),
     // currency=token: price of the base token in the quote token = the pool's own price ratio (what IL depends on)
     client.getPoolOhlcv(NETWORK, pool.address, "day", { ...common, currency: "token", token: "base" }),
     client.getSecurity(NETWORK, target.address).catch(() => undefined),
+    // The pool's own taker fee from a tiny Jupiter buy + sell restricted to the pool (null when unavailable).
+    cgFeePct === null && process.env.ACTUARY_DISABLE_JUPITER !== "1" ? measurePoolFee(pool, JUPITER_DEX_LABELS[pool.dex]) : Promise.resolve(null),
   ]);
+  // Fee: CoinGecko's fee when given; else the taker fee measured on the pool via Jupiter; else the DEX default.
+  const measured = feeMeasurement && !feeMeasurement.pathological ? feeMeasurement : null;
+  const feePct = cgFeePct ?? (measured ? Number(measured.takerFeePct.toFixed(4)) : defaultFeePct(pool.dex));
+  const feeSource: LpResponse["pool"]["feeSource"] = cgFeePct !== null ? "coingecko" : measured ? "jupiter-measured" : "dex-default";
   const rec: PoolRecord = { ...pool, candles: prepareCandles(usdO.candles, now), ...(security ? { security } : {}) };
   if (!rec.candles.length) throw new NotFoundError(`Pool ${pool.address} has no closed daily candles`);
 
@@ -115,7 +121,16 @@ export async function buildLp(poolAddr: string, positionUsd: number, days: numbe
   if (bothMajor) caveats.push("Both sides are majors/stablecoins: the death model was trained on risky tokens, so death probability is set to 0 here rather than shown as a meaningless number.");
   else if (STABLE_OR_SOL.has(target.address)) caveats.push("The target token is a major/stablecoin: model death probabilities are not meaningful for it.");
   if (ratioCloses.length < 8) caveats.push(`Only ${ratioCloses.length} closed daily candles (young pool): volatility comes from hourly data and the volume/fee estimate rests on the latest 24h, which is often hype-inflated and decays. Treat fee income as an upper bound.`);
-  if (feeSource === "dex-default") caveats.push(`CoinGecko gave no fee for this pool; using the ${pool.dex} default of ${feePct}%.`);
+  if (feeSource === "jupiter-measured")
+    caveats.push(
+      `Fee ${feePct}% is the taker fee measured on this pool from a tiny Jupiter buy and sell (${feeMeasurement!.label}). ` +
+        "LPs receive it minus the protocol's share, and dynamic-fee pools change it with volatility, so fee income is an upper bound.",
+    );
+  if (feeMeasurement?.pathological)
+    caveats.push(
+      "A tiny Jupiter round trip on this pool lost more than 20%: the reported reserve is not tradable depth (one side nearly empty or mispriced) or the token charges a transfer fee. Treat every number here as unreliable.",
+    );
+  if (feeSource === "dex-default") caveats.push(`CoinGecko gave no fee for this pool and no Jupiter measurement was available; using the ${pool.dex} default of ${feePct}%.`);
   const assumptions = [
     "Volume and TVL stay at current levels; your share is position / (TVL + position).",
     "Expected IL: price ratio P_T/P_0 lognormal with zero expected change (E[ratio] = 1), sigma = daily stdev of log returns of the pool's own price ratio (base in quote tokens) over up to 100 days x sqrt(days).",
@@ -124,7 +139,7 @@ export async function buildLp(poolAddr: string, positionUsd: number, days: numbe
     "Fees ignore trading-volume decay after hype fades; real fee income of dying pools is typically lower than the 7-day average.",
   ];
   return {
-    pool: { address: pool.address, name: pool.name, dex: pool.dex, reserveUsd: pool.reserveUsd, volume24hUsd: pool.volume24hUsd, feePct, feeSource, concentrated },
+    pool: { address: pool.address, name: pool.name, dex: pool.dex, reserveUsd: pool.reserveUsd, volume24hUsd: pool.volume24hUsd, feePct, feeSource, concentrated, feeMeasurement },
     inputs: { positionUsd, days, recoveryFrac },
     volume: { avg7dUsd: avg7, last24hUsd: pool.volume24hUsd, usedDailyUsd: usedDaily, basis },
     volatility: { dailySigma: sigma, annualizedPct: sigma * Math.sqrt(365) * 100, observations: sigmaN, basis: sigmaBasis },

@@ -115,7 +115,7 @@ export default function Page() {
           >
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5">
               <Stat label="Pool TVL" value={usd(r.pool.reserveUsd)} hint={`24h volume ${usd(r.pool.volume24hUsd)}`} />
-              <Stat label="Fee tier" value={`${r.pool.feePct}%`} hint={r.pool.feeSource === "coingecko" ? "from CoinGecko" : `${r.pool.dex} default (assumed)`} />
+              <Stat label="Fee tier" value={`${r.pool.feePct}%`} hint={r.pool.feeSource === "coingecko" ? "from CoinGecko" : r.pool.feeSource === "jupiter-measured" ? "taker fee measured via Jupiter" : `${r.pool.dex} default (assumed)`} />
               <Stat label="Daily volume used" value={usd(r.volume.usedDailyUsd)} hint={r.volume.basis} />
               <Stat label="Daily volatility" value={`${(r.volatility.dailySigma * 100).toFixed(1)}%`} hint={`${r.volatility.annualizedPct.toFixed(0)}% annualized`} />
               <Stat label="Death p7d / p30d" value={`${(r.death.p7d * 100).toFixed(1)}% / ${(r.death.p30d * 100).toFixed(1)}%`} hint={`${(r.death.atHorizon * 100).toFixed(1)}% over ${h.days}d`} className="col-span-2 md:col-span-1" />

@@ -226,4 +226,37 @@ describe("assembleRiskCard", async () => {
     expect(r.kelly.impactCapUsd).toBeCloseTo(r.card.modelCost!.impactCapUsd, 6);
     expect(r.caveats.some((c) => /No live Jupiter quote/.test(c))).toBe(true);
   });
+
+  // Token-wide model: the card's pool plus the token's other pools (CoinGecko list).
+  const others = [
+    { address: "Orca1111111111111111111111111111111111111111", dex: "orca", reserveUsd: 3_000_000, volume24hUsd: 2e6, baseMint: TOK, quoteMint: SOL },
+    { address: "Dlmm1111111111111111111111111111111111111111", dex: "meteora", reserveUsd: 800_000, volume24hUsd: 1e6, baseMint: TOK, quoteMint: USDC },
+    { address: "Dust1111111111111111111111111111111111111111", dex: "raydium", reserveUsd: 200, volume24hUsd: 0, baseMint: TOK, quoteMint: SOL },
+  ];
+  it("token-wide estimate: all pools, used as the fallback without Jupiter, and the divergence flag uses its band", () => {
+    const single = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 50_000, jupiter: null });
+    const r = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 50_000, jupiter: null, tokenPools: others });
+    const t = r.card.tokenCost!;
+    expect(t.venues).toBe(3); // the card's own pool is added; the dust pool is dropped
+    expect(t.droppedVenues).toBe(1);
+    expect(r.card.modelBasis).toBe("token-wide");
+    expect(r.card.priceImpactPct).toBeCloseTo(t.priceImpactPct, 12);
+    expect(t.priceImpactPct).toBeLessThan(single.card.priceImpactPct);
+    expect(r.kelly.impactCapUsd).toBeCloseTo(t.impactCapUsd, 6);
+    expect(t.impactCapUsd).toBeGreaterThan(single.kelly.impactCapUsd);
+    expect(t.impactBandPct[0]).toBeLessThanOrEqual(t.priceImpactPct);
+    expect(r.caveats.some((c) => /token-wide estimate over all 3 pools/.test(c))).toBe(true);
+    expect(single.card.modelBasis).toBe("single-pool");
+    // With Jupiter: the verdict uses Jupiter; the flag compares Jupiter to the token-wide band.
+    const inside = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 50_000, tokenPools: others, jupiter: jup({ priceImpactPct: t.priceImpactPct }) });
+    expect(inside.card.priceImpactPct).toBe(t.priceImpactPct);
+    expect(inside.card.jupiter?.withinTokenBand).toBe(true);
+    expect(inside.caveats.some((c) => /On-chain depth differs/.test(c))).toBe(false);
+    const off = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 50_000, tokenPools: others, jupiter: jup({ priceImpactPct: 40 }) });
+    expect(off.card.jupiter?.withinTokenBand).toBe(false);
+    expect(off.caveats.some((c) => /outside the 90% band over all 3 pools/.test(c))).toBe(true);
+    // A pool list with only the card's pool: one venue, same impact as the single-pool family curve.
+    const alone = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 50_000, jupiter: null, tokenPools: [] });
+    expect(alone.card.tokenCost?.venues).toBe(1);
+  });
 });

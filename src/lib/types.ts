@@ -122,6 +122,25 @@ export interface CostEstimate {
   depthWarnings?: string[];
 }
 
+/** Token-wide model (src/lib/core/token-impact.ts): the order split across all of the token's pools. */
+export interface TokenCostSummary {
+  /** Venues (CoinGecko pools after the dust / depth-check filters) the split could use. */
+  venues: number;
+  /** Pools CoinGecko listed for the token that were left out (dust, depth check, junk pairings). */
+  droppedVenues: number;
+  priceImpactPct: number;
+  impactBandPct: [number, number];
+  slippagePct: number;
+  bandLevel: number;
+  /** Unobserved-depth multiplier applied to every reserve (fitted on the benchmark's train tokens). */
+  depthMultiplier: number;
+  /** Largest size under the impact cap by the token-wide model, USD. */
+  impactCapUsd: number;
+  /** Venues with >= 1% of the order, largest share first (at most 5). */
+  split: Array<{ address: string; dex: string; sharePct: number }>;
+  calibration: string;
+}
+
 export interface PoolProbeSummary {
   /** One-way taker fee measured on the pool, %; null when the pool has no sell route. */
   feePct: number | null;
@@ -145,8 +164,10 @@ export interface JupiterCostSummary {
   routeLabels: string[];
   impactCapUsd: number | null;
   impactCapMethod: "jupiter-search" | "jupiter-interpolated" | null;
-  /** true when Jupiter's impact lies inside the model's 90% band. */
+  /** true when Jupiter's impact lies inside the single-pool model's 90% band. */
   withinModelBand: boolean;
+  /** true when Jupiter's impact lies inside the token-wide model's 90% band (absent without a token-wide estimate). */
+  withinTokenBand?: boolean;
   quotes: number;
   latencyMs: number;
 }
@@ -171,6 +192,10 @@ export interface RiskCard {
   costSource?: "jupiter" | "model";
   /** Calibrated model estimate for this pool, with its 90% band (src/lib/core/impact.ts). */
   modelCost?: CostEstimate;
+  /** Token-wide model estimate (all of the token's pools); null / absent when the token's pool list was unavailable. */
+  tokenCost?: TokenCostSummary | null;
+  /** Which model the fallback cost used when Jupiter was unavailable: the token-wide model, else the single-pool one. */
+  modelBasis?: "token-wide" | "single-pool";
   /** Live Jupiter quote summary; null when Jupiter failed or timed out (the model is used instead). */
   jupiter?: JupiterCostSummary | null;
   /** Why there is no Jupiter quote (shown on the card), when `jupiter` is null. */

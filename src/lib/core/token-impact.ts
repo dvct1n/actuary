@@ -331,3 +331,21 @@ export function tokenWideCost(sizeUsd: number, venues: TokenVenue[], cal: Impact
     calibration: tcal.version,
   };
 }
+
+/** Largest size (USD) whose token-wide buy impact is <= maxImpactPct (bisection in log size; the impact is monotone in size). */
+export function tokenWideMaxSize(maxImpactPct: number, venues: TokenVenue[], cal: ImpactCalibration, tcal: TokenImpactCalibration): number {
+  if (!venues.length || !(maxImpactPct > 0)) return 0;
+  if (maxImpactPct >= 100) return Number.POSITIVE_INFINITY;
+  const sv = splitVenues(venues, cal, "buy");
+  const imp = (s: number) => optimalSplit(s, sv, { depthMultiplier: tcal.depthMultiplier }).impactPct;
+  let lo = Math.log(1e-2);
+  let hi = Math.log(1e12);
+  if (imp(Math.exp(hi)) <= maxImpactPct) return Math.exp(hi);
+  if (imp(Math.exp(lo)) > maxImpactPct) return 0;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (imp(Math.exp(mid)) <= maxImpactPct) lo = mid;
+    else hi = mid;
+  }
+  return Math.exp(lo);
+}

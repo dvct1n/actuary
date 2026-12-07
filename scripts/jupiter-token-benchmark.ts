@@ -27,8 +27,8 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { CoinGeckoClient, indexIncluded, mapPool, poolMarketFields } from "../src/lib/coingecko";
-import { getTokenPools } from "../src/lib/coingecko/token-pools";
+import { CoinGeckoClient, indexIncluded, mapPool } from "../src/lib/coingecko";
+import { getTokenPools, tokenPoolInputs } from "../src/lib/coingecko/token-pools";
 import {
   IMPACT_CALIBRATION,
   TOKEN_IMPACT_DEFAULTS,
@@ -158,24 +158,8 @@ const cgClient = () => new CoinGeckoClient({ cacheDir: path.join(SCRATCH, "cg-ca
 async function poolsOf(cg: CoinGeckoClient, mint: string): Promise<{ pools: TokenPoolInput[]; symbol: string }> {
   const r = await getTokenPools(cg, "solana", mint, { ttlSec: 7 * 86_400 });
   const idx = indexIncluded(r.included);
-  let symbol = "";
-  const pools = (r.data ?? []).map((raw) => {
-    const p = mapPool(raw, "solana", idx);
-    const m = poolMarketFields(raw);
-    if (!symbol) symbol = p.baseToken.address === mint ? p.baseToken.symbol : p.quoteToken.address === mint ? p.quoteToken.symbol : "";
-    return {
-      address: p.address,
-      dex: p.dex,
-      reserveUsd: p.reserveUsd,
-      volume24hUsd: p.volume24hUsd,
-      baseMint: p.baseToken.address,
-      quoteMint: p.quoteToken.address,
-      ...(p.feeTierPct !== undefined ? { feeTierPct: p.feeTierPct } : {}),
-      fdvUsd: m.fdvUsd,
-      chg24Pct: m.chg24Pct,
-    };
-  });
-  return { pools, symbol };
+  const sym = (r.data ?? []).map((raw) => mapPool(raw, "solana", idx)).map((p) => (p.baseToken.address === mint ? p.baseToken.symbol : p.quoteToken.address === mint ? p.quoteToken.symbol : ""));
+  return { pools: tokenPoolInputs(r, "solana"), symbol: sym.find((x) => x) ?? "" };
 }
 
 async function tokensPhase() {

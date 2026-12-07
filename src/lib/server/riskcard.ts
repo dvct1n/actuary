@@ -5,6 +5,11 @@ import {
   DEFAULT_DEATH_CONFIG,
   IMPACT_CALIBRATION,
   JUPITER_DEX_LABELS,
+  TOKEN_IMPACT_CALIBRATION,
+  USDC_MINT_ADDR,
+  tokenVenues,
+  tokenWideCost,
+  tokenWideMaxSize,
   calibratedCost,
   depthCheck,
   calibratedMaxSizeForImpact,
@@ -17,14 +22,15 @@ import {
   poolStartT,
   predictDeath,
 } from "@/lib/core";
-import type { ImpactCalibration, SurvivalModel } from "@/lib/core";
+import type { ImpactCalibration, SurvivalModel, TokenImpactCalibration, TokenPoolInput } from "@/lib/core";
 import { CoinGeckoError, indexIncluded, mapPool, poolMarketFields, type PoolMarketFields } from "@/lib/coingecko";
-import { getTokenPools } from "@/lib/coingecko/token-pools";
+import { tokenPoolInputs } from "@/lib/coingecko/token-pools";
 import type { PoolLiveState, PoolRecord, RiskCard } from "@/lib/types";
 import { getClient } from "./coingecko";
 import { prepareCandles } from "./dataset";
 import { SOL_MINT, fetchJupiterCost, probePool, type JupiterCost, type JupQuoteRaw, type PoolProbe } from "./jupiter-cost";
 import { fetchPoolHistory, getHistoryClient } from "./pool-history";
+import { cachedTokenPools } from "./token-pools-cache";
 
 export const NETWORK = "solana";
 
@@ -277,7 +283,7 @@ export function pickBasePool(pools: PoolRecord[], mint: string): PoolRecord | un
 }
 
 /** Resolve a pool address or token mint to a mapped pool (+ raw token ids). */
-async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" | "token"; market?: PoolMarketFields }> {
+async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" | "token"; market?: PoolMarketFields; tokenPools?: TokenPoolInput[] }> {
   const major = majorQuoteAssetMessage(id);
   if (major) throw new BadInputError(major);
   const client = getClient();
@@ -289,7 +295,7 @@ async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" 
   }
   let tp;
   try {
-    tp = await getTokenPools(client, NETWORK, id);
+    tp = await cachedTokenPools(NETWORK, id);
   } catch (e) {
     if (e instanceof CoinGeckoError && (e.status === 404 || e.status === 400)) throw new NotFoundError(`No Solana pool or token found for ${id}`);
     throw e;
@@ -300,7 +306,7 @@ async function resolvePool(id: string): Promise<{ pool: PoolRecord; via: "pool" 
   const pool = pickBasePool(pools, id);
   if (!pool) throw new NotFoundError(`No Solana pool found with token ${id} as its base token; enter a specific pool address instead.`);
   const raw = (tp.data ?? []).find((p) => p.attributes.address === pool.address);
-  return { pool, via: "token", ...(raw ? { market: poolMarketFields(raw) } : {}) };
+  return { pool, via: "token", ...(raw ? { market: poolMarketFields(raw) } : {}), tokenPools: tokenPoolInputs(tp, NETWORK) };
 }
 
 export interface RiskCardResponse {
@@ -313,29 +319,41 @@ export interface RiskCardResponse {
   assumptions: typeof KELLY_ASSUMPTIONS;
   thresholds: typeof RISK_THRESHOLDS;
   caveats: string[];
-  live: { candles: number; asOf: number; latencyMs?: { total: number; jupiter: number | null } };
+  live: { candles: number; asOf: number; latencyMs?: { total: number; jupiter: number | null; tokenPools?: number | null } };
   /** The raw Jupiter quote the card used (requested size, SOL -> token), for the paper trade and the optional mainnet swap. */
   jupiterQuote: JupQuoteRaw | null;
 }
 
 /** Cost caveat: what the verdict's cost number is, and whether Jupiter agrees with the model. */
-export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "jupiter" | "priceImpactPct">): string[] {
+export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "jupiter" | "priceImpactPct" | "tokenCost" | "modelBasis">): string[] {
   const m = card.modelCost;
   const j = card.jupiter;
+  const t = card.tokenCost ?? null;
   if (!m) return [];
+  const tBand = t ? `${t.impactBandPct[0].toFixed(2)}-${t.impactBandPct[1].toFixed(2)}%` : "";
+  const tEst = t ? `token-wide estimate over all ${t.venues} pool${t.venues === 1 ? "" : "s"} ${t.priceImpactPct.toFixed(2)}% (${Math.round(t.bandLevel * 100)}% band ${tBand})` : "";
   const band = `${m.impactBandPct[0].toFixed(2)}-${m.impactBandPct[1].toFixed(2)}%`;
   const est = `model estimate ${m.priceImpactPct.toFixed(2)}% (${Math.round(m.bandLevel * 100)}% band ${band}; ${m.family} fit on live Jupiter quotes, see docs/METHODOLOGY.md)`;
   const out: string[] = [];
   if (card.costSource === "jupiter" && j) {
     out.push(
       `Price impact and the impact cap come from live Jupiter quotes (best route, ${j.inputSymbol} -> token, ` +
-        `${j.impactMethod === "jupiter-field" ? "impact from Jupiter's own priceImpactPct, which includes fees, because no $1 quote came back" : "impact measured against a $1 quote on the same DEXes"}); ${est}.`,
+        `${j.impactMethod === "jupiter-field" ? "impact from Jupiter's own priceImpactPct, which includes fees, because no $1 quote came back" : "impact measured against a $1 quote on the same DEXes"}); single-pool ${est}${t ? `; ${tEst}` : ""}.`,
     );
-    if (!j.withinModelBand)
+    // Divergence: Jupiter vs the token-wide band (Jupiter routes across all pools); the single-pool band without one.
+    if (t ? j.withinTokenBand === false : !j.withinModelBand)
       out.push(
-        `On-chain depth differs from the TVL-based estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside the model's ${Math.round(m.bandLevel * 100)}% band (${band}). ` +
-          "Jupiter may route through other pools, or the pool's liquidity sits in a narrow price range.",
+        t
+          ? `On-chain depth differs from the token-wide estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside the ${Math.round(t.bandLevel * 100)}% band over all ${t.venues} pools (${tBand}). ` +
+              "Jupiter may route through venues CoinGecko does not list, or a pool's liquidity sits in a narrow price range."
+          : `On-chain depth differs from the TVL-based estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside the model's ${Math.round(m.bandLevel * 100)}% band (${band}). ` +
+              "Jupiter may route through other pools, or the pool's liquidity sits in a narrow price range.",
       );
+  } else if (t && card.modelBasis === "token-wide") {
+    out.push(
+      `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${tEst}, the order split across the token's pools ` +
+        `like Jupiter would (see docs/METHODOLOGY.md, "Token-wide impact"); single-pool ${est}.`,
+    );
   } else {
     out.push(
       `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${est}. ` +
@@ -382,6 +400,9 @@ export interface AssembleInput {
   /** CoinGecko market fields of the pool (depth check; token price for the pump.fun curve). */
   market?: PoolMarketFields;
   calibration?: ImpactCalibration;
+  /** CoinGecko's pools for the target token (token-wide model); null / absent when the list was unavailable. */
+  tokenPools?: TokenPoolInput[] | null;
+  tokenCalibration?: TokenImpactCalibration;
 }
 
 /** Pure part of the card: features, model, cost, Kelly, dead/silent check, verdict and caveats. */
@@ -415,10 +436,55 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   const dc = depthCheck({ reserveUsd: rec.reserveUsd, volume24hUsd: rec.volume24hUsd, dex: rec.dex, fdvUsd: targetIsBase ? x.market?.fdvUsd : null, chg24: x.market?.chg24Pct });
   const fee = mc.feePct;
   const j = x.jupiter ?? null;
-  const priceImpactPct = j ? j.priceImpactPct : mc.impactPct;
+  // Token-wide model: the order split across all of the token's pools (the card's own pool included), paid in SOL (USDC for SOL).
+  const tcal = x.tokenCalibration ?? TOKEN_IMPACT_CALIBRATION;
+  const targetMint = x.target.address;
+  let tokenCost: RiskCard["tokenCost"] = null;
+  if (x.tokenPools) {
+    const own: TokenPoolInput = {
+      address: rec.address,
+      dex: rec.dex,
+      reserveUsd: rec.reserveUsd,
+      volume24hUsd: rec.volume24hUsd,
+      baseMint: rec.baseToken.address,
+      quoteMint: rec.quoteToken.address,
+      ...(rec.feeTierPct !== undefined ? { feeTierPct: rec.feeTierPct } : {}),
+      fdvUsd: x.market?.fdvUsd ?? null,
+      chg24Pct: x.market?.chg24Pct ?? null,
+    };
+    const pools = x.tokenPools.some((p) => p.address === rec.address) ? x.tokenPools : [own, ...x.tokenPools];
+    const inputMint = targetMint === SOL_MINT ? USDC_MINT_ADDR : SOL_MINT;
+    const { venues, dropped } = tokenVenues(pools, targetMint, inputMint, cal, {
+      minReserveUsd: tcal.minReserveUsd,
+      majorHopPct: tcal.majorHopPct,
+      otherHopPct: tcal.otherHopPct,
+      otherQuote: tcal.otherQuote,
+    });
+    const tc = tokenWideCost(sizeUsd, venues, cal, tcal, "buy");
+    if (tc)
+      tokenCost = {
+        venues: tc.venues,
+        droppedVenues: dropped.length,
+        priceImpactPct: tc.impactPct,
+        impactBandPct: tc.impactBandPct,
+        slippagePct: tc.allInPct,
+        bandLevel: tc.bandLevel,
+        depthMultiplier: tc.depthMultiplier,
+        impactCapUsd: tokenWideMaxSize(KELLY_ASSUMPTIONS.maxImpactPct, venues, cal, tcal),
+        split: tc.split.slice(0, 5),
+        calibration: tc.calibration,
+      };
+  }
+  // Fallback cost without Jupiter: the token-wide model when it has an estimate (Jupiter would split the order the same way),
+  // else the single-pool model. With Jupiter, the verdict uses Jupiter.
+  const modelBasis: RiskCard["modelBasis"] = tokenCost ? "token-wide" : "single-pool";
+  const fbImpact = tokenCost ? tokenCost.priceImpactPct : mc.impactPct;
+  const fbSlippage = tokenCost ? tokenCost.slippagePct : mc.slippagePct;
+  const fbCap = tokenCost ? tokenCost.impactCapUsd : modelCap;
+  const priceImpactPct = j ? j.priceImpactPct : fbImpact;
   // Jupiter's all-in cost needs a token USD price; without one, apply the model fee to Jupiter's impact.
-  const slippagePct = j ? (j.slippagePct ?? (1 - (1 - fee / 100) * (1 - j.priceImpactPct / 100)) * 100) : mc.slippagePct;
-  const impactCapUsd = j && j.impactCapUsd !== null ? j.impactCapUsd : modelCap;
+  const slippagePct = j ? (j.slippagePct ?? (1 - (1 - fee / 100) * (1 - j.priceImpactPct / 100)) * 100) : fbSlippage;
+  const impactCapUsd = j && j.impactCapUsd !== null ? j.impactCapUsd : fbCap;
   // Death probability used for sizing: 1 for a pool that is already dead (so no size is recommended),
   // 0 for a both-major pool (as LP Lab does), else the model's p7d.
   const dKelly = poolState.status === "dead" ? 1 : death ? death.p7d : 0;
@@ -458,6 +524,8 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     feePct: fee,
     maxSizeUsd: kelly.maxSizeUsd,
     costSource: j ? "jupiter" : "model",
+    tokenCost,
+    modelBasis,
     modelCost: {
       family: mc.family,
       familyFit: mc.familyFit,
@@ -486,6 +554,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
           impactCapUsd: j.impactCapUsd,
           impactCapMethod: j.impactCapMethod,
           withinModelBand: j.priceImpactPct >= mc.impactBandPct[0] - 1e-9 && j.priceImpactPct <= mc.impactBandPct[1] + 1e-9,
+          ...(tokenCost ? { withinTokenBand: j.priceImpactPct >= tokenCost.impactBandPct[0] - 1e-9 && j.priceImpactPct <= tokenCost.impactBandPct[1] + 1e-9 } : {}),
           quotes: j.quotes,
           latencyMs: j.latencyMs,
         }
@@ -536,7 +605,7 @@ export async function buildLiveRiskCard(
 ): Promise<RiskCardResponse> {
   const t0 = Date.now();
   const client = getClient();
-  const { pool, via, market } = await resolvePool(id);
+  const { pool, via, market, tokenPools: resolvedPools } = await resolvePool(id);
   // The token being evaluated: the requested mint if given, else the non-SOL/stable side.
   let target = pool.baseToken;
   let side: "base" | "quote" = "base";
@@ -555,7 +624,16 @@ export async function buildLiveRiskCard(
   const jdiag: { reason?: string } = {};
   // SOL price for sizing the pool probe: CoinGecko's price of the pool's SOL side (no extra request).
   const solUsd = pool.quoteToken.address === SOL_MINT ? market?.quotePriceUsd : pool.baseToken.address === SOL_MINT ? market?.basePriceUsd : 1;
-  const [ohlcv, security, jupiter, probe] = await Promise.all([
+  // The token's pools for the token-wide model (10-minute cache; already fetched when the card was asked for a token mint).
+  let tokenPoolsMs: number | null = null;
+  const tTP = Date.now();
+  const tokenPoolsP: Promise<TokenPoolInput[] | null> = resolvedPools
+    ? Promise.resolve(resolvedPools)
+    : cachedTokenPools(NETWORK, target.address)
+        .then((r) => tokenPoolInputs(r, NETWORK))
+        .catch(() => null)
+        .finally(() => (tokenPoolsMs = Date.now() - tTP));
+  const [ohlcv, security, jupiter, probe, tokenPools] = await Promise.all([
     // Full daily history back to pool creation (paged, capped, older pages cached), so an old crash is seen.
     fetchPoolHistory(`${pool.address}|${side}`, pool.createdAt, now, fetchPage),
     client.getSecurity(NETWORK, target.address).catch(() => undefined),
@@ -572,6 +650,7 @@ export async function buildLiveRiskCard(
       : Promise.resolve(null),
     // Quotes on the pool itself (fee, pathological check, depth anchor): 3 Jupiter quotes, null on any failure.
     jupiterEnabled() && solUsd ? probePool(pool, JUPITER_DEX_LABELS[pool.dex], solUsd).catch(() => null) : Promise.resolve(null),
+    tokenPoolsP,
   ]);
   // Same convention as training: bar open -> bar close (+1 day), still-open bar dropped.
   const history = prepareCandles(ohlcv.candles, now);
@@ -592,6 +671,7 @@ export async function buildLiveRiskCard(
     rec,
     jupiter,
     probe,
+    tokenPools,
     ...(market ? { market } : {}),
     jupiterUnavailableReason: jupiterEnabled() ? (jdiag.reason ?? "Jupiter request failed or timed out") : "Jupiter quotes are turned off on this server (ACTUARY_DISABLE_JUPITER=1)",
     calibration: cal,
@@ -606,7 +686,7 @@ export async function buildLiveRiskCard(
     coverage: { fromT: ohlcv.fromT, complete: ohlcv.complete },
     securityMissing: !security,
   });
-  out.live.latencyMs = { total: Date.now() - t0, jupiter: jupiterMs };
+  out.live.latencyMs = { total: Date.now() - t0, jupiter: jupiterMs, tokenPools: tokenPoolsMs };
   return out;
 }
 

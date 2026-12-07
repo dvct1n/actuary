@@ -32,13 +32,26 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
       : m.depthModel === "pump-curve"
         ? "exact pump.fun bonding curve"
         : `${m.family}${m.familyFit ? "" : ", global fallback"}, from TVL`;
+  const t = card.tokenCost ?? null;
+  const tBand = t ? `${t.impactBandPct[0].toFixed(2)}-${t.impactBandPct[1].toFixed(2)}%` : "";
+  const tLabel = t ? `Token-wide impact (all ${t.venues} pool${t.venues === 1 ? "" : "s"})` : "";
   if (!j) {
     return (
       <section aria-labelledby="mvj-title" className="rounded-2xl border border-dashed bg-surface px-4 py-3 text-xs" data-testid="model-vs-jupiter">
         <h3 id="mvj-title" className="inline font-medium text-foreground">Model vs Jupiter: </h3>
         <span className="text-muted-foreground" data-testid="jupiter-unavailable">
-          Jupiter unavailable ({card.jupiterUnavailableReason ?? "no live quote"}). The verdict uses the model estimate{" "}
-          <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span> impact ({lvl} band {band}; {how}).
+          Jupiter unavailable ({card.jupiterUnavailableReason ?? "no live quote"}).{" "}
+          {t && card.modelBasis === "token-wide" ? (
+            <>
+              The verdict uses the token-wide estimate <span className="num text-foreground" data-testid="token-wide-impact">{t.priceImpactPct.toFixed(3)}%</span> impact
+              (all {t.venues} pools; {Math.round(t.bandLevel * 100)}% band {tBand}); single-pool model{" "}
+              <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span> ({lvl} band {band}; {how}).
+            </>
+          ) : (
+            <>
+              The verdict uses the model estimate <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span> impact ({lvl} band {band}; {how}).
+            </>
+          )}
           {m.depthWarnings && m.depthWarnings.length > 0 && <span className="text-warning"> Depth unverified: {m.depthWarnings.join("; ")}.</span>}
         </span>
       </section>
@@ -52,13 +65,13 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
           Model vs Jupiter
           <span className="rounded-full bg-primary-gradient px-2 py-px text-[10px] leading-4 font-bold tracking-wide text-primary-foreground uppercase">Verified</span>
         </h3>
-        {j.withinModelBand ? (
-          <span className="text-xs text-success">Jupiter is inside the model&apos;s {lvl} band</span>
+        {(t ? j.withinTokenBand : j.withinModelBand) ? (
+          <span className="text-xs text-success">Jupiter is inside the {t ? "token-wide" : "model's"} {lvl} band</span>
         ) : (
-          <span className="text-xs text-warning">Diverges: on-chain depth differs from the TVL-based estimate</span>
+          <span className="text-xs text-warning">Diverges: on-chain depth differs from the {t ? "token-wide" : "TVL-based"} estimate</span>
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={cn("grid gap-3", t ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         <div>
           <div className="text-xs text-muted-foreground">Jupiter impact (live quote, used for the verdict)</div>
           <div className="num text-2xl font-bold text-brand">{j.priceImpactPct.toFixed(3)}%</div>
@@ -74,10 +87,21 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
             {lvl} band {band}
           </div>
         </div>
+        {t && (
+          <div data-testid="token-wide">
+            <div className="text-xs text-muted-foreground">{tLabel}</div>
+            <div className="num text-lg font-semibold text-foreground" data-testid="token-wide-impact">{t.priceImpactPct.toFixed(3)}%</div>
+            <div className="text-xs text-muted-foreground">
+              {Math.round(t.bandLevel * 100)}% band {tBand}
+              {t.split.length > 1 ? ` · split ${t.split.map((x) => `${x.dex} ${x.sharePct.toFixed(0)}%`).join(", ")}` : ""}
+            </div>
+          </div>
+        )}
       </div>
       <div className="mt-2 text-xs text-muted-foreground">
         Impact cap ({capJ ? `Jupiter ${j.impactCapMethod === "jupiter-search" ? "search" : "interpolated"}` : "model"}):{" "}
-        <span className="num text-foreground">{usd(capJ ? j.impactCapUsd! : m.impactCapUsd)}</span> · model cap {usd(m.impactCapUsd)} · {j.quotes} Jupiter quotes in{" "}
+        <span className="num text-foreground">{usd(capJ ? j.impactCapUsd! : m.impactCapUsd)}</span> · model cap {usd(m.impactCapUsd)}
+        {t ? ` · token-wide cap ${usd(t.impactCapUsd)}` : ""} · {j.quotes} Jupiter quotes in{" "}
         {j.latencyMs} ms
       </div>
     </section>

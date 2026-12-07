@@ -563,6 +563,14 @@ export function runBacktest(pools: PoolWithHistory[], params: StrategyParams, op
   };
 }
 
+/**
+ * Run the cash-constrained portfolio on a given list of trade paths (e.g. a bootstrap resample of runVariant's candidates).
+ * `pre` supplies the price history used to mark open positions.
+ */
+export function portfolioFromPaths(paths: TradePath[], pre: PreparedPools, params: StrategyParams, costs: boolean): { trades: Trade[]; summary: BacktestSummary } {
+  return runPortfolio(paths, new Map(pre.ctxs.map((c) => [c.pool.address, c as PoolCtx])), params, costs);
+}
+
 export type ParamGrid = Partial<Record<keyof StrategyParams, number[]>>;
 
 /** Cartesian product of grid values over base params (keys in sorted order, deterministic). */

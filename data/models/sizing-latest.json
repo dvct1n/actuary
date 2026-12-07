@@ -1,0 +1,4342 @@
+{
+ "schema": "actuary.sizing/v1",
+ "generatedAt": "2026-12-07T18:42:24.876Z",
+ "dataVersion": "ee7a2697aec6cc305f7cedd122775d1ca1c451283fe414d0e9e08c982c44c10e",
+ "snapshot": "2026-12-06.json.gz",
+ "split": {
+  "splitIso": "2026-01-09T00:00:00.000Z",
+  "modelVersion": "am-dc4616f2177bcc17"
+ },
+ "settings": {
+  "edgeTest": {
+   "alpha": 0.1,
+   "B": 1000,
+   "seed": 20261207
+  },
+  "holdDays": 7,
+  "ages": "1, 8, ..., 365",
+  "costSizeUsd": 25,
+  "shrinkK": 100,
+  "multiplier": 0.5,
+  "cap": 1,
+  "bootstrap": {
+   "B": 2000,
+   "seed": 20261207,
+   "cluster": "pool"
+  },
+  "oldRule": {
+   "p": 0.55,
+   "b": 1,
+   "multiplier": 0.5
+  }
+ },
+ "samples": {
+  "all": 32604,
+  "train": 24354,
+  "test": 8070,
+  "deadAtEntrySkipped": 30407,
+  "testPools": 979
+ },
+ "pooled": {
+  "train": {
+   "n": 24354,
+   "nDied": 2080,
+   "meanReturn": 0.3441684505399859,
+   "meanReturnSurvived": 0.3005969755978709,
+   "meanReturnDied": 0.8107602932614087,
+   "medianReturn": -0.07415243710165459,
+   "shrinkWeight": 1,
+   "edge": 0.3441684505398955,
+   "fullKelly": 0.0730012465509785,
+   "fractionUntested": 0.03650062327548925,
+   "edgePValue": 0.000999000999000999,
+   "fraction": 0.03650062327548925,
+   "kelly": {
+    "fullKelly": 0.07300124655097875,
+    "fraction": 0.03650062327548938,
+    "edge": 0.3441684505399859,
+    "expectedLogGrowth": 0.002682290150733556,
+    "n": 24354
+   }
+  },
+  "test": {
+   "n": 8070,
+   "nDied": 847,
+   "meanReturn": -0.03506237270671456,
+   "meanReturnSurvived": -0.013629455127202853,
+   "meanReturnDied": -0.2178368280512396,
+   "medianReturn": -0.05381718693002929,
+   "shrinkWeight": 1,
+   "edge": -0.035062372706713515,
+   "fullKelly": 0,
+   "fractionUntested": 0,
+   "edgePValue": 0.995004995004995,
+   "fraction": 0
+  },
+  "trainAt1000": {
+   "n": 24354,
+   "nDied": 2080,
+   "meanReturn": -0.11506435207072574,
+   "meanReturnSurvived": -0.07520791312905761,
+   "meanReturnDied": -0.541873160237414,
+   "medianReturn": -0.32792357388046056,
+   "shrinkWeight": 1,
+   "edge": -0.11506435207069718,
+   "fullKelly": 0,
+   "fractionUntested": 0,
+   "edgePValue": 0.9590409590409591,
+   "fraction": 0
+  }
+ },
+ "fragility": {
+  "trainTopReturns": [
+   2206.1083557056368,
+   1451.2743881333017,
+   799.1513807889511,
+   652.0313868679184,
+   230.0672022356916
+  ],
+  "meanWithoutTop0": 0.3441684505399846,
+  "meanWithoutTop10": 0.08719260104668444,
+  "meanWithoutTop50": 0.013459254755730735,
+  "meanWithoutTop100": -0.01328195904302191,
+  "byEntryYear": {
+   "2023": {
+    "n": 179,
+    "mean": 0.9471769512626198,
+    "median": -0.13770398349408342
+   },
+   "2024": {
+    "n": 12034,
+    "mean": 0.46800783266716917,
+    "median": -0.07149972159587437
+   },
+   "2025": {
+    "n": 12141,
+    "mean": 0.21253006439815725,
+    "median": -0.07634163675745098
+   },
+   "2026": {
+    "n": 8250,
+    "mean": -0.029902109705502215,
+    "median": -0.05351615149238542
+   }
+  }
+ },
+ "positiveEdgeBuckets": {
+  "train": [
+   "age<7d|vol<1k|p7d<2%",
+   "age<7d|vol1k-10k|p7d<2%",
+   "age<7d|vol1k-10k|p7d2-10%",
+   "age<7d|vol1k-10k|p7d>=10%",
+   "age<7d|vol10k-100k|p7d2-10%",
+   "age<7d|vol>=100k|p7d2-10%",
+   "age<7d|vol>=100k|p7d>=10%",
+   "age7-30d|vol<1k|p7d<2%",
+   "age7-30d|vol1k-10k|p7d<2%",
+   "age7-30d|vol1k-10k|p7d2-10%",
+   "age7-30d|vol1k-10k|p7d>=10%",
+   "age7-30d|vol10k-100k|p7d<2%",
+   "age7-30d|vol10k-100k|p7d2-10%",
+   "age7-30d|vol>=100k|p7d<2%",
+   "age7-30d|vol>=100k|p7d2-10%",
+   "age30-90d|vol1k-10k|p7d<2%",
+   "age30-90d|vol1k-10k|p7d2-10%",
+   "age30-90d|vol10k-100k|p7d2-10%",
+   "age30-90d|vol>=100k|p7d<2%"
+  ],
+  "trainNoEdgeTest": [
+   "age<7d|vol<1k|p7d<2%",
+   "age<7d|vol<1k|p7d2-10%",
+   "age<7d|vol<1k|p7d>=10%",
+   "age<7d|vol1k-10k|p7d<2%",
+   "age<7d|vol1k-10k|p7d2-10%",
+   "age<7d|vol1k-10k|p7d>=10%",
+   "age<7d|vol10k-100k|p7d<2%",
+   "age<7d|vol10k-100k|p7d2-10%",
+   "age<7d|vol10k-100k|p7d>=10%",
+   "age<7d|vol>=100k|p7d<2%",
+   "age<7d|vol>=100k|p7d2-10%",
+   "age<7d|vol>=100k|p7d>=10%",
+   "age7-30d|vol<1k|p7d<2%",
+   "age7-30d|vol<1k|p7d2-10%",
+   "age7-30d|vol<1k|p7d>=10%",
+   "age7-30d|vol1k-10k|p7d<2%",
+   "age7-30d|vol1k-10k|p7d2-10%",
+   "age7-30d|vol1k-10k|p7d>=10%",
+   "age7-30d|vol10k-100k|p7d<2%",
+   "age7-30d|vol10k-100k|p7d2-10%",
+   "age7-30d|vol10k-100k|p7d>=10%",
+   "age7-30d|vol>=100k|p7d<2%",
+   "age7-30d|vol>=100k|p7d2-10%",
+   "age7-30d|vol>=100k|p7d>=10%",
+   "age30-90d|vol<1k|p7d<2%",
+   "age30-90d|vol<1k|p7d2-10%",
+   "age30-90d|vol1k-10k|p7d<2%",
+   "age30-90d|vol1k-10k|p7d2-10%",
+   "age30-90d|vol1k-10k|p7d>=10%",
+   "age30-90d|vol10k-100k|p7d<2%",
+   "age30-90d|vol10k-100k|p7d2-10%",
+   "age30-90d|vol10k-100k|p7d>=10%",
+   "age30-90d|vol>=100k|p7d<2%",
+   "age30-90d|vol>=100k|p7d2-10%",
+   "age30-90d|vol>=100k|p7d>=10%",
+   "age>=90d|vol<1k|p7d2-10%",
+   "age>=90d|vol1k-10k|p7d<2%",
+   "age>=90d|vol1k-10k|p7d2-10%",
+   "age>=90d|vol1k-10k|p7d>=10%",
+   "age>=90d|vol10k-100k|p7d<2%",
+   "age>=90d|vol10k-100k|p7d2-10%",
+   "age>=90d|vol10k-100k|p7d>=10%",
+   "age>=90d|vol>=100k|p7d<2%",
+   "age>=90d|vol>=100k|p7d2-10%",
+   "age>=90d|vol>=100k|p7d>=10%"
+  ],
+  "trainAt1000": [
+   "age<7d|vol10k-100k|p7d2-10%",
+   "age<7d|vol>=100k|p7d2-10%",
+   "age<7d|vol>=100k|p7d>=10%",
+   "age7-30d|vol10k-100k|p7d2-10%",
+   "age7-30d|vol>=100k|p7d2-10%",
+   "age30-90d|vol>=100k|p7d<2%"
+  ],
+  "test": [
+   "age<7d|vol10k-100k|p7d2-10%"
+  ],
+  "deployed": []
+ },
+ "deployedStatus": {
+  "replicated": 0,
+  "not-replicated": 19,
+  "no-edge": 29
+ },
+ "deployedAlphaTest": 0.005263157894736842,
+ "outOfTime": {
+  "metric": "mean ln(1 + f R) per test signal (R after costs at $25); pool-cluster bootstrap 95% CI",
+  "rules": {
+   "empiricalBucketKelly": {
+    "meanLogGrowthPerSignal": -0.0007871716740132234,
+    "ci95": [
+     -0.0015508261183826567,
+     0.00004013890702362667
+    ],
+    "sumLogGrowth": -6.352475409286713,
+    "meanFraction": 0.0196371542707114,
+    "shareOfSignalsSized": 0.2406443618339529
+   },
+   "empiricalBucketKellyNoEdgeTest": {
+    "meanLogGrowthPerSignal": -0.000876747992943174,
+    "ci95": [
+     -0.0017026255708108976,
+     0.000005164264768823278
+    ],
+    "sumLogGrowth": -7.0753563030514135,
+    "meanFraction": 0.026472053827194277,
+    "shareOfSignalsSized": 0.6878562577447336
+   },
+   "oldIllustrativeKelly": {
+    "meanLogGrowthPerSignal": -0.0012361951844312821,
+    "ci95": [
+     -0.0018081874212111165,
+     -0.0006223256123075503
+    ],
+    "sumLogGrowth": -9.976095138360447,
+    "meanFraction": 0.03404233270346342,
+    "shareOfSignalsSized": 0.8513011152416357
+   },
+   "pooledEmpiricalKelly": {
+    "meanLogGrowthPerSignal": -0.001667455188585367,
+    "ci95": [
+     -0.002302303518314036,
+     -0.0010163104404239864
+    ],
+    "sumLogGrowth": -13.456363371883912,
+    "meanFraction": 0.03650062327549062,
+    "shareOfSignalsSized": 1
+   },
+   "fixed1.0%": {
+    "meanLogGrowthPerSignal": -0.00039007331762833726,
+    "ci95": [
+     -0.0005892932827706948,
+     -0.00017771987925259137
+    ],
+    "sumLogGrowth": -3.147891673260682,
+    "meanFraction": 0.010000000000000543,
+    "shareOfSignalsSized": 1
+   },
+   "fixed2.5%": {
+    "meanLogGrowthPerSignal": -0.0010794640531837873,
+    "ci95": [
+     -0.0015342190514934927,
+     -0.0006100174785152902
+    ],
+    "sumLogGrowth": -8.711274909193163,
+    "meanFraction": 0.02500000000000356,
+    "shareOfSignalsSized": 1
+   },
+   "fixed10.0%": {
+    "meanLogGrowthPerSignal": -0.005527069112366304,
+    "ci95": [
+     -0.007012239951400876,
+     -0.004016656604220919
+    ],
+    "sumLogGrowth": -44.60344773679607,
+    "meanFraction": 0.10000000000001424,
+    "shareOfSignalsSized": 1
+   }
+  },
+  "comparisons": {
+   "empiricalBucketKelly - oldIllustrativeKelly": {
+    "mean": 0.0004490235104180615,
+    "ci95": [
+     -0.0002405800849101487,
+     0.0011564497732795317
+    ],
+    "pOneSidedLeq0": 0.10394802598700649
+   },
+   "empiricalBucketKelly - fixed2.5%": {
+    "mean": 0.0002922923791705652,
+    "ci95": [
+     -0.00037359647865629057,
+     0.0009717255130658083
+    ],
+    "pOneSidedLeq0": 0.19640179910044978
+   },
+   "empiricalBucketKelly - pooledEmpiricalKelly": {
+    "mean": 0.0008802835145721467,
+    "ci95": [
+     0.0001783586219826929,
+     0.0015571596325399397
+    ],
+    "pOneSidedLeq0": 0.006496751624187906
+   },
+   "empiricalBucketKellyNoEdgeTest - oldIllustrativeKelly": {
+    "mean": 0.00035944719148811154,
+    "ci95": [
+     -0.0002531417640843966,
+     0.0009866593907410296
+    ],
+    "pOneSidedLeq0": 0.12043978010994502
+   },
+   "empiricalBucketKellyNoEdgeTest - fixed1.0%": {
+    "mean": -0.0004866746753148395,
+    "ci95": [
+     -0.001179722358254198,
+     0.00025673413213787123
+    ],
+    "pOneSidedLeq0": 0.904047976011994
+   }
+  }
+ },
+ "tables": {
+  "train": {
+   "version": "sizing-train",
+   "description": "training window (entries and holds up to 2026-01-09), split-model p7d",
+   "horizonDays": 7,
+   "costSizeUsd": 25,
+   "shrinkageK": 100,
+   "kellyMultiplier": 0.5,
+   "cap": 1,
+   "edgeTest": {
+    "alpha": 0.1,
+    "B": 1000,
+    "seed": 20261207
+   },
+   "pooled": {
+    "n": 24354,
+    "nDied": 2080,
+    "meanReturn": 0.3441684505399859,
+    "meanReturnSurvived": 0.3005969755978709,
+    "meanReturnDied": 0.8107602932614087,
+    "medianReturn": -0.07415243710165459,
+    "shrinkWeight": 1,
+    "edge": 0.3441684505398955,
+    "fullKelly": 0.0730012465509785,
+    "fractionUntested": 0.03650062327548925,
+    "edgePValue": 0.000999000999000999,
+    "fraction": 0.03650062327548925
+   },
+   "buckets": {
+    "age<7d|vol<1k|p7d<2%": {
+     "n": 521,
+     "nDied": 3,
+     "meanReturn": 0.7038763070459728,
+     "meanReturnSurvived": 0.7136084478404567,
+     "meanReturnDied": -0.9765400034682301,
+     "medianReturn": -0.1073796165218306,
+     "shrinkWeight": 0.8389694041867954,
+     "edge": 0.645952336593855,
+     "fullKelly": 0.1130744095443002,
+     "fractionUntested": 0.0565372047721501,
+     "edgePValue": 0.004995004995004995,
+     "fraction": 0.0565372047721501
+    },
+    "age<7d|vol<1k|p7d2-10%": {
+     "n": 92,
+     "nDied": 2,
+     "meanReturn": 0.12446335162393761,
+     "meanReturnSurvived": 0.1490919269871301,
+     "meanReturnDied": -0.9838225397197246,
+     "medianReturn": -0.13809413548894706,
+     "shrinkWeight": 0.4791666666666667,
+     "edge": 0.23889309064252753,
+     "fullKelly": 0.06278600028365783,
+     "fractionUntested": 0.031393000141828914,
+     "edgePValue": 0.3276723276723277,
+     "fraction": 0
+    },
+    "age<7d|vol<1k|p7d>=10%": {
+     "n": 3,
+     "nDied": 0,
+     "meanReturn": -0.28785284551098755,
+     "meanReturnSurvived": -0.28785284551098755,
+     "meanReturnDied": null,
+     "medianReturn": -0.42819675702601456,
+     "shrinkWeight": 0.02912621359223301,
+     "edge": 0.32576006327650947,
+     "fullKelly": 0.058924180707997806,
+     "fractionUntested": 0.029462090353998903,
+     "edgePValue": 0.967032967032967,
+     "fraction": 0
+    },
+    "age<7d|vol1k-10k|p7d<2%": {
+     "n": 60,
+     "nDied": 1,
+     "meanReturn": 0.28572237420387414,
+     "meanReturnSurvived": 0.30751044610589795,
+     "meanReturnDied": -0.9997738680155321,
+     "medianReturn": -0.1354287863361403,
+     "shrinkWeight": 0.375,
+     "edge": 0.3222511719142314,
+     "fullKelly": 0.14465823316783966,
+     "fractionUntested": 0.07232911658391983,
+     "edgePValue": 0.0989010989010989,
+     "fraction": 0.07232911658391983
+    },
+    "age<7d|vol1k-10k|p7d2-10%": {
+     "n": 227,
+     "nDied": 4,
+     "meanReturn": 4.760965648528619,
+     "meanReturnSurvived": 4.863320315446939,
+     "meanReturnDied": -0.9453070321677628,
+     "medianReturn": -0.1648228113720165,
+     "shrinkWeight": 0.6941896024464832,
+     "edge": 3.410263141500508,
+     "fullKelly": 0.2077959253851751,
+     "fractionUntested": 0.10389796269258755,
+     "edgePValue": 0.000999000999000999,
+     "fraction": 0.10389796269258755
+    },
+    "age<7d|vol1k-10k|p7d>=10%": {
+     "n": 11,
+     "nDied": 1,
+     "meanReturn": 3.09512848385034,
+     "meanReturnSurvived": 3.415799535905407,
+     "meanReturnDied": -0.11158203670032274,
+     "medianReturn": -0.11158203670032274,
+     "shrinkWeight": 0.0990990990990991,
+     "edge": 0.6167861114984092,
+     "fullKelly": 0.23040934711681244,
+     "fractionUntested": 0.11520467355840622,
+     "edgePValue": 0.08491508491508491,
+     "fraction": 0.11520467355840622
+    },
+    "age<7d|vol10k-100k|p7d<2%": {
+     "n": 0,
+     "nDied": 0,
+     "meanReturn": null,
+     "meanReturnSurvived": null,
+     "meanReturnDied": null,
+     "medianReturn": null,
+     "shrinkWeight": 0,
+     "edge": 0.3441684505398955,
+     "fullKelly": 0.0730012465509785,
+     "fractionUntested": 0.03650062327548925,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age<7d|vol10k-100k|p7d2-10%": {
+     "n": 234,
+     "nDied": 1,
+     "meanReturn": 1.0100902449448386,
+     "meanReturnSurvived": 1.0183516993412787,
+     "meanReturnDied": -0.9148286294257033,
+     "medianReturn": -0.23957682518649104,
+     "shrinkWeight": 0.7005988023952096,
+     "edge": 0.8107124621897048,
+     "fullKelly": 0.2657341165538514,
+     "fractionUntested": 0.1328670582769257,
+     "edgePValue": 0.000999000999000999,
+     "fraction": 0.1328670582769257
+    },
+    "age<7d|vol10k-100k|p7d>=10%": {
+     "n": 43,
+     "nDied": 3,
+     "meanReturn": 5.446624115497365,
+     "meanReturnSurvived": 5.885813595221183,
+     "meanReturnDied": -0.40923561415354087,
+     "medianReturn": -0.2486780641911166,
+     "shrinkWeight": 0.3006993006993007,
+     "edge": 1.8784733008410468,
+     "fullKelly": 0.14856453059622338,
+     "fractionUntested": 0.07428226529811169,
+     "edgePValue": 0.13386613386613386,
+     "fraction": 0
+    },
+    "age<7d|vol>=100k|p7d<2%": {
+     "n": 0,
+     "nDied": 0,
+     "meanReturn": null,
+     "meanReturnSurvived": null,
+     "meanReturnDied": null,
+     "medianReturn": null,
+     "shrinkWeight": 0,
+     "edge": 0.3441684505398955,
+     "fullKelly": 0.0730012465509785,
+     "fractionUntested": 0.03650062327548925,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age<7d|vol>=100k|p7d2-10%": {
+     "n": 363,
+     "nDied": 37,
+     "meanReturn": 1.4262244787417129,
+     "meanReturnSurvived": 1.6905032100459692,
+     "meanReturnDied": -0.9022854241011876,
+     "medianReturn": -0.5286728225343715,
+     "shrinkWeight": 0.7840172786177105,
+     "edge": 1.192519073082824,
+     "fullKelly": 0.16899143913690245,
+     "fractionUntested": 0.08449571956845123,
+     "edgePValue": 0.000999000999000999,
+     "fraction": 0.08449571956845123
+    },
+    "age<7d|vol>=100k|p7d>=10%": {
+     "n": 170,
+     "nDied": 45,
+     "meanReturn": 2.6199040070587576,
+     "meanReturnSurvived": 3.8224849415316435,
+     "meanReturnDied": -0.7205985886992652,
+     "medianReturn": -0.5481372541527112,
+     "shrinkWeight": 0.6296296296296297,
+     "edge": 1.7770389861256808,
+     "fullKelly": 0.0845564640101357,
+     "fractionUntested": 0.04227823200506785,
+     "edgePValue": 0.03196803196803197,
+     "fraction": 0.04227823200506785
+    },
+    "age7-30d|vol<1k|p7d<2%": {
+     "n": 1059,
+     "nDied": 6,
+     "meanReturn": 0.23293500515835763,
+     "meanReturnSurvived": 0.23940209543882257,
+     "meanReturnDied": -0.9020393390632339,
+     "medianReturn": -0.07725164553752462,
+     "shrinkWeight": 0.913718723037101,
+     "edge": 0.2425323688671918,
+     "fullKelly": 0.08486428269639656,
+     "fractionUntested": 0.04243214134819828,
+     "edgePValue": 0.023976023976023976,
+     "fraction": 0.04243214134819828
+    },
+    "age7-30d|vol<1k|p7d2-10%": {
+     "n": 516,
+     "nDied": 3,
+     "meanReturn": -0.007268903233297449,
+     "meanReturnSurvived": -0.0025785024267394267,
+     "meanReturnDied": -0.8093274411547194,
+     "medianReturn": -0.09737052533296847,
+     "shrinkWeight": 0.8376623376623377,
+     "edge": 0.04978261523642695,
+     "fullKelly": 0.01344862207491963,
+     "fractionUntested": 0.006724311037459815,
+     "edgePValue": 0.6073926073926074,
+     "fraction": 0
+    },
+    "age7-30d|vol<1k|p7d>=10%": {
+     "n": 676,
+     "nDied": 432,
+     "meanReturn": 3.1875390906305414,
+     "meanReturnSurvived": 0.09478687622888103,
+     "meanReturnDied": 4.934371359875936,
+     "medianReturn": -0.0935117711400899,
+     "shrinkWeight": 0.8711340206185567,
+     "edge": 2.8211253483521594,
+     "fullKelly": 0.016426652457493945,
+     "fractionUntested": 0.008213326228746973,
+     "edgePValue": 0.35764235764235763,
+     "fraction": 0
+    },
+    "age7-30d|vol1k-10k|p7d<2%": {
+     "n": 368,
+     "nDied": 4,
+     "meanReturn": 0.2725236245239882,
+     "meanReturnSurvived": 0.2862242634751133,
+     "meanReturnDied": -0.9742345200283942,
+     "medianReturn": -0.054793002969894755,
+     "shrinkWeight": 0.7863247863247863,
+     "edge": 0.28783234803154295,
+     "fullKelly": 0.36524143989819535,
+     "fractionUntested": 0.18262071994909768,
+     "edgePValue": 0.000999000999000999,
+     "fraction": 0.18262071994909768
+    },
+    "age7-30d|vol1k-10k|p7d2-10%": {
+     "n": 261,
+     "nDied": 2,
+     "meanReturn": 0.32593577768943643,
+     "meanReturnSurvived": 0.3351656650886473,
+     "meanReturnDied": -0.8693346405083602,
+     "medianReturn": -0.1565384759606404,
+     "shrinkWeight": 0.7229916897506925,
+     "edge": 0.3309863795866796,
+     "fullKelly": 0.15458682932215695,
+     "fractionUntested": 0.07729341466107847,
+     "edgePValue": 0.01998001998001998,
+     "fraction": 0.07729341466107847
+    },
+    "age7-30d|vol1k-10k|p7d>=10%": {
+     "n": 166,
+     "nDied": 44,
+     "meanReturn": 0.8676853305425504,
+     "meanReturnSurvived": 1.3052991308382473,
+     "meanReturnDied": -0.34569838845915385,
+     "medianReturn": -0.16666254124779922,
+     "shrinkWeight": 0.6240601503759399,
+     "edge": 0.6708744733986072,
+     "fullKelly": 0.2372842368590336,
+     "fractionUntested": 0.1186421184295168,
+     "edgePValue": 0.001998001998001998,
+     "fraction": 0.1186421184295168
+    },
+    "age7-30d|vol10k-100k|p7d<2%": {
+     "n": 250,
+     "nDied": 3,
+     "meanReturn": 0.2484669203978448,
+     "meanReturnSurvived": 0.26355064322145144,
+     "meanReturnDied": -0.9934262587457633,
+     "medianReturn": -0.05128882506477339,
+     "shrinkWeight": 0.7142857142857143,
+     "edge": 0.2758102147242547,
+     "fullKelly": 0.18645185593698216,
+     "fractionUntested": 0.09322592796849108,
+     "edgePValue": 0.014985014985014986,
+     "fraction": 0.09322592796849108
+    },
+    "age7-30d|vol10k-100k|p7d2-10%": {
+     "n": 287,
+     "nDied": 4,
+     "meanReturn": 0.4470848565845416,
+     "meanReturnSurvived": 0.4641119290530733,
+     "meanReturnDied": -0.757580520564074,
+     "medianReturn": -0.16028273294234718,
+     "shrinkWeight": 0.7416020671834626,
+     "edge": 0.4204914700092078,
+     "fullKelly": 0.2801908380678809,
+     "fractionUntested": 0.14009541903394046,
+     "edgePValue": 0.000999000999000999,
+     "fraction": 0.14009541903394046
+    },
+    "age7-30d|vol10k-100k|p7d>=10%": {
+     "n": 197,
+     "nDied": 54,
+     "meanReturn": -0.022942802211669222,
+     "meanReturnSurvived": 0.14629093527281514,
+     "meanReturnDied": -0.4710988107353965,
+     "medianReturn": -0.2920661634699927,
+     "shrinkWeight": 0.6632996632996633,
+     "edge": 0.1006636801962848,
+     "fullKelly": 0.013660840866992558,
+     "fractionUntested": 0.006830420433496279,
+     "edgePValue": 0.6433566433566433,
+     "fraction": 0
+    },
+    "age7-30d|vol>=100k|p7d<2%": {
+     "n": 136,
+     "nDied": 2,
+     "meanReturn": 0.7198478927856469,
+     "meanReturnSurvived": 0.7449873971815059,
+     "meanReturnDied": -0.9644989017369153,
+     "medianReturn": -0.19716001639429137,
+     "shrinkWeight": 0.576271186440678,
+     "edge": 0.5606616884439227,
+     "fullKelly": 0.14412752941922397,
+     "fractionUntested": 0.07206376470961198,
+     "edgePValue": 0.08391608391608392,
+     "fraction": 0.07206376470961198
+    },
+    "age7-30d|vol>=100k|p7d2-10%": {
+     "n": 377,
+     "nDied": 5,
+     "meanReturn": 0.33569827774034106,
+     "meanReturnSurvived": 0.35242415266724747,
+     "meanReturnDied": -0.9087068168214854,
+     "medianReturn": -0.19539696876468013,
+     "shrinkWeight": 0.790356394129979,
+     "edge": 0.3374739953081373,
+     "fullKelly": 0.11177968040966021,
+     "fractionUntested": 0.05588984020483011,
+     "edgePValue": 0.026973026973026972,
+     "fraction": 0.05588984020483011
+    },
+    "age7-30d|vol>=100k|p7d>=10%": {
+     "n": 134,
+     "nDied": 36,
+     "meanReturn": 0.132482925915665,
+     "meanReturnSurvived": 0.3825948317589739,
+     "meanReturnDied": -0.5483772622133425,
+     "medianReturn": -0.3240518894552373,
+     "shrinkWeight": 0.5726495726495726,
+     "edge": 0.222946825327554,
+     "fullKelly": 0.052272217165768936,
+     "fractionUntested": 0.026136108582884468,
+     "edgePValue": 0.2807192807192807,
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d<2%": {
+     "n": 1409,
+     "nDied": 4,
+     "meanReturn": 0.5778692750179315,
+     "meanReturnSurvived": 0.5823225673267176,
+     "meanReturnDied": -0.9863496484431274,
+     "medianReturn": -0.06762097514360776,
+     "shrinkWeight": 0.9337309476474487,
+     "edge": 0.5623821428462368,
+     "fullKelly": 0.03613824009961632,
+     "fractionUntested": 0.01806912004980816,
+     "edgePValue": 0.13486513486513488,
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d2-10%": {
+     "n": 690,
+     "nDied": 23,
+     "meanReturn": -0.020071914658717393,
+     "meanReturnSurvived": -0.0043854061199328515,
+     "meanReturnDied": -0.47498066228346864,
+     "medianReturn": -0.07571890275288867,
+     "shrinkWeight": 0.8734177215189873,
+     "edge": 0.026034460682860767,
+     "fullKelly": 0.002964190382781163,
+     "fractionUntested": 0.0014820951913905814,
+     "edgePValue": 0.7872127872127872,
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d>=10%": {
+     "n": 445,
+     "nDied": 273,
+     "meanReturn": -0.08334583865124816,
+     "meanReturnSurvived": -0.005654820369448291,
+     "meanReturnDied": -0.1322940259936276,
+     "medianReturn": -0.04963707278173701,
+     "shrinkWeight": 0.8165137614678899,
+     "edge": -0.0049028498088194835,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age30-90d|vol1k-10k|p7d<2%": {
+     "n": 702,
+     "nDied": 3,
+     "meanReturn": 2.1474162814861932,
+     "meanReturnSurvived": 2.160681277659042,
+     "meanReturnDied": -0.9433278267874643,
+     "medianReturn": -0.04001606735666324,
+     "shrinkWeight": 0.8753117206982544,
+     "edge": 1.9225724122911634,
+     "fullKelly": 0.1758898136683093,
+     "fractionUntested": 0.08794490683415465,
+     "edgePValue": 0.003996003996003996,
+     "fraction": 0.08794490683415465
+    },
+    "age30-90d|vol1k-10k|p7d2-10%": {
+     "n": 412,
+     "nDied": 10,
+     "meanReturn": 0.11477040988447164,
+     "meanReturnSurvived": 0.13275475907847997,
+     "meanReturnDied": -0.6082004277146631,
+     "medianReturn": -0.10706407717749111,
+     "shrinkWeight": 0.8046875,
+     "edge": 0.15957471469978912,
+     "fullKelly": 0.11218989189207934,
+     "fractionUntested": 0.05609494594603967,
+     "edgePValue": 0.08791208791208792,
+     "fraction": 0.05609494594603967
+    },
+    "age30-90d|vol1k-10k|p7d>=10%": {
+     "n": 112,
+     "nDied": 39,
+     "meanReturn": 0.07254488129170976,
+     "meanReturnSurvived": 0.26499718758225776,
+     "meanReturnDied": -0.287686358688034,
+     "medianReturn": -0.13409488154131405,
+     "shrinkWeight": 0.5283018867924528,
+     "edge": 0.20066920640874025,
+     "fullKelly": 0.11890495761054867,
+     "fractionUntested": 0.059452478805274336,
+     "edgePValue": 0.16383616383616384,
+     "fraction": 0
+    },
+    "age30-90d|vol10k-100k|p7d<2%": {
+     "n": 429,
+     "nDied": 2,
+     "meanReturn": 0.0021845954914812464,
+     "meanReturnSurvived": 0.006825353241420095,
+     "meanReturnDied": -0.988617184120464,
+     "medianReturn": -0.06280353601944655,
+     "shrinkWeight": 0.8109640831758034,
+     "edge": 0.06683182706965471,
+     "fullKelly": 0.0366648026521299,
+     "fractionUntested": 0.01833240132606495,
+     "edgePValue": 0.4955044955044955,
+     "fraction": 0
+    },
+    "age30-90d|vol10k-100k|p7d2-10%": {
+     "n": 356,
+     "nDied": 10,
+     "meanReturn": 0.22350501548185828,
+     "meanReturnSurvived": 0.24889794231462903,
+     "meanReturnDied": -0.6550902529320058,
+     "medianReturn": -0.13301655314387562,
+     "shrinkWeight": 0.7807017543859649,
+     "edge": 0.24996629509967547,
+     "fullKelly": 0.15356017630340907,
+     "fractionUntested": 0.07678008815170453,
+     "edgePValue": 0.01998001998001998,
+     "fraction": 0.07678008815170453
+    },
+    "age30-90d|vol10k-100k|p7d>=10%": {
+     "n": 98,
+     "nDied": 35,
+     "meanReturn": -0.0530892049782942,
+     "meanReturnSurvived": 0.07923766127696395,
+     "meanReturnDied": -0.2912775642377591,
+     "medianReturn": -0.14706788734697185,
+     "shrinkWeight": 0.494949494949495,
+     "edge": 0.14754597457637078,
+     "fullKelly": 0.019255883811168065,
+     "fractionUntested": 0.009627941905584032,
+     "edgePValue": 0.8761238761238761,
+     "fraction": 0
+    },
+    "age30-90d|vol>=100k|p7d<2%": {
+     "n": 309,
+     "nDied": 0,
+     "meanReturn": 0.0607566127614878,
+     "meanReturnSurvived": 0.0607566127614878,
+     "meanReturnDied": null,
+     "medianReturn": -0.06533376377754241,
+     "shrinkWeight": 0.7555012224938875,
+     "edge": 0.1300504606290404,
+     "fullKelly": 0.15901573937961444,
+     "fractionUntested": 0.07950786968980722,
+     "edgePValue": 0.029970029970029972,
+     "fraction": 0.07950786968980722
+    },
+    "age30-90d|vol>=100k|p7d2-10%": {
+     "n": 302,
+     "nDied": 3,
+     "meanReturn": -0.039858821816498524,
+     "meanReturnSurvived": -0.03310169612575083,
+     "meanReturnDied": -0.7133190156610176,
+     "medianReturn": -0.17088611155427225,
+     "shrinkWeight": 0.7512437810945274,
+     "edge": 0.055670350411500556,
+     "fullKelly": 0.0044206895744874075,
+     "fractionUntested": 0.0022103447872437038,
+     "edgePValue": 0.913086913086913,
+     "fraction": 0
+    },
+    "age30-90d|vol>=100k|p7d>=10%": {
+     "n": 56,
+     "nDied": 16,
+     "meanReturn": 0.0339015717130064,
+     "meanReturnSurvived": 0.21161811195692656,
+     "meanReturnDied": -0.4103897788967942,
+     "medianReturn": -0.13844957178892248,
+     "shrinkWeight": 0.358974358974359,
+     "edge": 0.2327905966023197,
+     "fullKelly": 0.06276262761752319,
+     "fractionUntested": 0.03138131380876159,
+     "edgePValue": 0.44555444555444557,
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d<2%": {
+     "n": 4220,
+     "nDied": 8,
+     "meanReturn": -0.031337612320350004,
+     "meanReturnSurvived": -0.02978856363380699,
+     "meanReturnDied": -0.8469117457852474,
+     "medianReturn": -0.05717603856813386,
+     "shrinkWeight": 0.9768518518518519,
+     "edge": -0.022645342346763037,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d2-10%": {
+     "n": 1681,
+     "nDied": 110,
+     "meanReturn": 0.0056577628280216905,
+     "meanReturnSurvived": 0.027043931106899927,
+     "meanReturnDied": -0.2997756041366846,
+     "medianReturn": -0.06363191650493083,
+     "shrinkWeight": 0.9438517686692869,
+     "edge": 0.024664539229597885,
+     "fullKelly": 0.005513904952116285,
+     "fractionUntested": 0.0027569524760581426,
+     "edgePValue": 0.4985014985014985,
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d>=10%": {
+     "n": 903,
+     "nDied": 672,
+     "meanReturn": -0.07405247030871584,
+     "meanReturnSurvived": 0.06901321258180845,
+     "meanReturnDied": -0.12323129880233366,
+     "medianReturn": -0.052561503631178945,
+     "shrinkWeight": 0.9002991026919243,
+     "edge": -0.03235546922705994,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.989010989010989,
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d<2%": {
+     "n": 1901,
+     "nDied": 1,
+     "meanReturn": 0.01577441480413896,
+     "meanReturnSurvived": 0.01625778879163389,
+     "meanReturnDied": -0.9026361614362567,
+     "medianReturn": -0.04033305576724889,
+     "shrinkWeight": 0.9500249875062469,
+     "edge": 0.032185910842875164,
+     "fullKelly": 0.05542987148075926,
+     "fractionUntested": 0.02771493574037963,
+     "edgePValue": 0.15784215784215785,
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d2-10%": {
+     "n": 1009,
+     "nDied": 65,
+     "meanReturn": 0.039040239969080195,
+     "meanReturnSurvived": 0.05936372420800708,
+     "meanReturnDied": -0.25611928497779696,
+     "medianReturn": -0.07752335769771468,
+     "shrinkWeight": 0.9098286744815148,
+     "edge": 0.06655405516935776,
+     "fullKelly": 0.07286782138340192,
+     "fractionUntested": 0.03643391069170096,
+     "edgePValue": 0.13686313686313686,
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d>=10%": {
+     "n": 18,
+     "nDied": 10,
+     "meanReturn": -0.032723948568646466,
+     "meanReturnSurvived": 0.15932255742828566,
+     "meanReturnDied": -0.1863611533661922,
+     "medianReturn": -0.10220900939114175,
+     "shrinkWeight": 0.15254237288135594,
+     "edge": 0.2866763896588064,
+     "fullKelly": 0.06208660252829769,
+     "fractionUntested": 0.031043301264148844,
+     "edgePValue": 0.7202797202797203,
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d<2%": {
+     "n": 1146,
+     "nDied": 2,
+     "meanReturn": -0.0022053761621836083,
+     "meanReturnSurvived": -0.0007756138451064499,
+     "meanReturnDied": -0.8200294215303202,
+     "medianReturn": -0.04125482064910729,
+     "shrinkWeight": 0.9197431781701445,
+     "edge": 0.02559348633398897,
+     "fullKelly": 0.015353430541622748,
+     "fractionUntested": 0.007676715270811374,
+     "edgePValue": 0.5864135864135864,
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d2-10%": {
+     "n": 799,
+     "nDied": 36,
+     "meanReturn": -0.010904100550914403,
+     "meanReturnSurvived": 0.008048990777334033,
+     "meanReturnDied": -0.41260434175795757,
+     "medianReturn": -0.08509025325065533,
+     "shrinkWeight": 0.8887652947719689,
+     "edge": 0.028592290004272686,
+     "fullKelly": 0.007509791816722407,
+     "fractionUntested": 0.0037548959083612034,
+     "edgePValue": 0.7732267732267732,
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d>=10%": {
+     "n": 46,
+     "nDied": 27,
+     "meanReturn": 0.0005421264896430426,
+     "meanReturnSurvived": 0.26965600074167634,
+     "meanReturnDied": -0.18883430353956557,
+     "medianReturn": -0.11737648776880666,
+     "shrinkWeight": 0.3150684931506849,
+     "edge": 0.2359026224145273,
+     "fullKelly": 0.06565612768572718,
+     "fractionUntested": 0.03282806384286359,
+     "edgePValue": 0.5704295704295704,
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d<2%": {
+     "n": 704,
+     "nDied": 4,
+     "meanReturn": 0.03219715259815075,
+     "meanReturnSurvived": 0.03754379821597563,
+     "meanReturnDied": -0.9034658305212104,
+     "medianReturn": -0.06053694728951703,
+     "shrinkWeight": 0.8756218905472637,
+     "edge": 0.07099955283968323,
+     "fullKelly": 0.06332015981664027,
+     "fractionUntested": 0.031660079908320135,
+     "edgePValue": 0.1998001998001998,
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d2-10%": {
+     "n": 422,
+     "nDied": 24,
+     "meanReturn": -0.06116291273032305,
+     "meanReturnSurvived": -0.032437269500023756,
+     "meanReturnDied": -0.5375298296327864,
+     "medianReturn": -0.14050286080462854,
+     "shrinkWeight": 0.8084291187739464,
+     "edge": 0.016486773719914097,
+     "fullKelly": 0.00041779044931549597,
+     "fractionUntested": 0.00020889522465774798,
+     "edgePValue": 0.998001998001998,
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d>=10%": {
+     "n": 34,
+     "nDied": 11,
+     "meanReturn": 0.25926151952038695,
+     "meanReturnSurvived": 0.49380146769391925,
+     "meanReturnDied": -0.23114019029699912,
+     "medianReturn": -0.08464787913895705,
+     "shrinkWeight": 0.2537313432835821,
+     "edge": 0.3226249008784715,
+     "fullKelly": 0.10799351278564662,
+     "fractionUntested": 0.05399675639282331,
+     "edgePValue": 0.33266733266733267,
+     "fraction": 0
+    }
+   }
+  },
+  "trainNoEdgeTest": {
+   "version": "sizing-train-plain",
+   "description": "training window (entries and holds up to 2026-01-09), split-model p7d, no edge test",
+   "horizonDays": 7,
+   "costSizeUsd": 25,
+   "shrinkageK": 100,
+   "kellyMultiplier": 0.5,
+   "cap": 1,
+   "edgeTest": null,
+   "pooled": {
+    "n": 24354,
+    "nDied": 2080,
+    "meanReturn": 0.3441684505399859,
+    "meanReturnSurvived": 0.3005969755978709,
+    "meanReturnDied": 0.8107602932614087,
+    "medianReturn": -0.07415243710165459,
+    "shrinkWeight": 1,
+    "edge": 0.3441684505398955,
+    "fullKelly": 0.0730012465509785,
+    "fractionUntested": 0.03650062327548925,
+    "edgePValue": null,
+    "fraction": 0.03650062327548925
+   },
+   "buckets": {
+    "age<7d|vol<1k|p7d<2%": {
+     "n": 521,
+     "nDied": 3,
+     "meanReturn": 0.7038763070459728,
+     "meanReturnSurvived": 0.7136084478404567,
+     "meanReturnDied": -0.9765400034682301,
+     "medianReturn": -0.1073796165218306,
+     "shrinkWeight": 0.8389694041867954,
+     "edge": 0.645952336593855,
+     "fullKelly": 0.1130744095443002,
+     "fractionUntested": 0.0565372047721501,
+     "edgePValue": null,
+     "fraction": 0.0565372047721501
+    },
+    "age<7d|vol<1k|p7d2-10%": {
+     "n": 92,
+     "nDied": 2,
+     "meanReturn": 0.12446335162393761,
+     "meanReturnSurvived": 0.1490919269871301,
+     "meanReturnDied": -0.9838225397197246,
+     "medianReturn": -0.13809413548894706,
+     "shrinkWeight": 0.4791666666666667,
+     "edge": 0.23889309064252753,
+     "fullKelly": 0.06278600028365783,
+     "fractionUntested": 0.031393000141828914,
+     "edgePValue": null,
+     "fraction": 0.031393000141828914
+    },
+    "age<7d|vol<1k|p7d>=10%": {
+     "n": 3,
+     "nDied": 0,
+     "meanReturn": -0.28785284551098755,
+     "meanReturnSurvived": -0.28785284551098755,
+     "meanReturnDied": null,
+     "medianReturn": -0.42819675702601456,
+     "shrinkWeight": 0.02912621359223301,
+     "edge": 0.32576006327650947,
+     "fullKelly": 0.058924180707997806,
+     "fractionUntested": 0.029462090353998903,
+     "edgePValue": null,
+     "fraction": 0.029462090353998903
+    },
+    "age<7d|vol1k-10k|p7d<2%": {
+     "n": 60,
+     "nDied": 1,
+     "meanReturn": 0.28572237420387414,
+     "meanReturnSurvived": 0.30751044610589795,
+     "meanReturnDied": -0.9997738680155321,
+     "medianReturn": -0.1354287863361403,
+     "shrinkWeight": 0.375,
+     "edge": 0.3222511719142314,
+     "fullKelly": 0.14465823316783966,
+     "fractionUntested": 0.07232911658391983,
+     "edgePValue": null,
+     "fraction": 0.07232911658391983
+    },
+    "age<7d|vol1k-10k|p7d2-10%": {
+     "n": 227,
+     "nDied": 4,
+     "meanReturn": 4.760965648528619,
+     "meanReturnSurvived": 4.863320315446939,
+     "meanReturnDied": -0.9453070321677628,
+     "medianReturn": -0.1648228113720165,
+     "shrinkWeight": 0.6941896024464832,
+     "edge": 3.410263141500508,
+     "fullKelly": 0.2077959253851751,
+     "fractionUntested": 0.10389796269258755,
+     "edgePValue": null,
+     "fraction": 0.10389796269258755
+    },
+    "age<7d|vol1k-10k|p7d>=10%": {
+     "n": 11,
+     "nDied": 1,
+     "meanReturn": 3.09512848385034,
+     "meanReturnSurvived": 3.415799535905407,
+     "meanReturnDied": -0.11158203670032274,
+     "medianReturn": -0.11158203670032274,
+     "shrinkWeight": 0.0990990990990991,
+     "edge": 0.6167861114984092,
+     "fullKelly": 0.23040934711681244,
+     "fractionUntested": 0.11520467355840622,
+     "edgePValue": null,
+     "fraction": 0.11520467355840622
+    },
+    "age<7d|vol10k-100k|p7d<2%": {
+     "n": 0,
+     "nDied": 0,
+     "meanReturn": null,
+     "meanReturnSurvived": null,
+     "meanReturnDied": null,
+     "medianReturn": null,
+     "shrinkWeight": 0,
+     "edge": 0.3441684505398955,
+     "fullKelly": 0.0730012465509785,
+     "fractionUntested": 0.03650062327548925,
+     "edgePValue": null,
+     "fraction": 0.03650062327548925
+    },
+    "age<7d|vol10k-100k|p7d2-10%": {
+     "n": 234,
+     "nDied": 1,
+     "meanReturn": 1.0100902449448386,
+     "meanReturnSurvived": 1.0183516993412787,
+     "meanReturnDied": -0.9148286294257033,
+     "medianReturn": -0.23957682518649104,
+     "shrinkWeight": 0.7005988023952096,
+     "edge": 0.8107124621897048,
+     "fullKelly": 0.2657341165538514,
+     "fractionUntested": 0.1328670582769257,
+     "edgePValue": null,
+     "fraction": 0.1328670582769257
+    },
+    "age<7d|vol10k-100k|p7d>=10%": {
+     "n": 43,
+     "nDied": 3,
+     "meanReturn": 5.446624115497365,
+     "meanReturnSurvived": 5.885813595221183,
+     "meanReturnDied": -0.40923561415354087,
+     "medianReturn": -0.2486780641911166,
+     "shrinkWeight": 0.3006993006993007,
+     "edge": 1.8784733008410468,
+     "fullKelly": 0.14856453059622338,
+     "fractionUntested": 0.07428226529811169,
+     "edgePValue": null,
+     "fraction": 0.07428226529811169
+    },
+    "age<7d|vol>=100k|p7d<2%": {
+     "n": 0,
+     "nDied": 0,
+     "meanReturn": null,
+     "meanReturnSurvived": null,
+     "meanReturnDied": null,
+     "medianReturn": null,
+     "shrinkWeight": 0,
+     "edge": 0.3441684505398955,
+     "fullKelly": 0.0730012465509785,
+     "fractionUntested": 0.03650062327548925,
+     "edgePValue": null,
+     "fraction": 0.03650062327548925
+    },
+    "age<7d|vol>=100k|p7d2-10%": {
+     "n": 363,
+     "nDied": 37,
+     "meanReturn": 1.4262244787417129,
+     "meanReturnSurvived": 1.6905032100459692,
+     "meanReturnDied": -0.9022854241011876,
+     "medianReturn": -0.5286728225343715,
+     "shrinkWeight": 0.7840172786177105,
+     "edge": 1.192519073082824,
+     "fullKelly": 0.16899143913690245,
+     "fractionUntested": 0.08449571956845123,
+     "edgePValue": null,
+     "fraction": 0.08449571956845123
+    },
+    "age<7d|vol>=100k|p7d>=10%": {
+     "n": 170,
+     "nDied": 45,
+     "meanReturn": 2.6199040070587576,
+     "meanReturnSurvived": 3.8224849415316435,
+     "meanReturnDied": -0.7205985886992652,
+     "medianReturn": -0.5481372541527112,
+     "shrinkWeight": 0.6296296296296297,
+     "edge": 1.7770389861256808,
+     "fullKelly": 0.0845564640101357,
+     "fractionUntested": 0.04227823200506785,
+     "edgePValue": null,
+     "fraction": 0.04227823200506785
+    },
+    "age7-30d|vol<1k|p7d<2%": {
+     "n": 1059,
+     "nDied": 6,
+     "meanReturn": 0.23293500515835763,
+     "meanReturnSurvived": 0.23940209543882257,
+     "meanReturnDied": -0.9020393390632339,
+     "medianReturn": -0.07725164553752462,
+     "shrinkWeight": 0.913718723037101,
+     "edge": 0.2425323688671918,
+     "fullKelly": 0.08486428269639656,
+     "fractionUntested": 0.04243214134819828,
+     "edgePValue": null,
+     "fraction": 0.04243214134819828
+    },
+    "age7-30d|vol<1k|p7d2-10%": {
+     "n": 516,
+     "nDied": 3,
+     "meanReturn": -0.007268903233297449,
+     "meanReturnSurvived": -0.0025785024267394267,
+     "meanReturnDied": -0.8093274411547194,
+     "medianReturn": -0.09737052533296847,
+     "shrinkWeight": 0.8376623376623377,
+     "edge": 0.04978261523642695,
+     "fullKelly": 0.01344862207491963,
+     "fractionUntested": 0.006724311037459815,
+     "edgePValue": null,
+     "fraction": 0.006724311037459815
+    },
+    "age7-30d|vol<1k|p7d>=10%": {
+     "n": 676,
+     "nDied": 432,
+     "meanReturn": 3.1875390906305414,
+     "meanReturnSurvived": 0.09478687622888103,
+     "meanReturnDied": 4.934371359875936,
+     "medianReturn": -0.0935117711400899,
+     "shrinkWeight": 0.8711340206185567,
+     "edge": 2.8211253483521594,
+     "fullKelly": 0.016426652457493945,
+     "fractionUntested": 0.008213326228746973,
+     "edgePValue": null,
+     "fraction": 0.008213326228746973
+    },
+    "age7-30d|vol1k-10k|p7d<2%": {
+     "n": 368,
+     "nDied": 4,
+     "meanReturn": 0.2725236245239882,
+     "meanReturnSurvived": 0.2862242634751133,
+     "meanReturnDied": -0.9742345200283942,
+     "medianReturn": -0.054793002969894755,
+     "shrinkWeight": 0.7863247863247863,
+     "edge": 0.28783234803154295,
+     "fullKelly": 0.36524143989819535,
+     "fractionUntested": 0.18262071994909768,
+     "edgePValue": null,
+     "fraction": 0.18262071994909768
+    },
+    "age7-30d|vol1k-10k|p7d2-10%": {
+     "n": 261,
+     "nDied": 2,
+     "meanReturn": 0.32593577768943643,
+     "meanReturnSurvived": 0.3351656650886473,
+     "meanReturnDied": -0.8693346405083602,
+     "medianReturn": -0.1565384759606404,
+     "shrinkWeight": 0.7229916897506925,
+     "edge": 0.3309863795866796,
+     "fullKelly": 0.15458682932215695,
+     "fractionUntested": 0.07729341466107847,
+     "edgePValue": null,
+     "fraction": 0.07729341466107847
+    },
+    "age7-30d|vol1k-10k|p7d>=10%": {
+     "n": 166,
+     "nDied": 44,
+     "meanReturn": 0.8676853305425504,
+     "meanReturnSurvived": 1.3052991308382473,
+     "meanReturnDied": -0.34569838845915385,
+     "medianReturn": -0.16666254124779922,
+     "shrinkWeight": 0.6240601503759399,
+     "edge": 0.6708744733986072,
+     "fullKelly": 0.2372842368590336,
+     "fractionUntested": 0.1186421184295168,
+     "edgePValue": null,
+     "fraction": 0.1186421184295168
+    },
+    "age7-30d|vol10k-100k|p7d<2%": {
+     "n": 250,
+     "nDied": 3,
+     "meanReturn": 0.2484669203978448,
+     "meanReturnSurvived": 0.26355064322145144,
+     "meanReturnDied": -0.9934262587457633,
+     "medianReturn": -0.05128882506477339,
+     "shrinkWeight": 0.7142857142857143,
+     "edge": 0.2758102147242547,
+     "fullKelly": 0.18645185593698216,
+     "fractionUntested": 0.09322592796849108,
+     "edgePValue": null,
+     "fraction": 0.09322592796849108
+    },
+    "age7-30d|vol10k-100k|p7d2-10%": {
+     "n": 287,
+     "nDied": 4,
+     "meanReturn": 0.4470848565845416,
+     "meanReturnSurvived": 0.4641119290530733,
+     "meanReturnDied": -0.757580520564074,
+     "medianReturn": -0.16028273294234718,
+     "shrinkWeight": 0.7416020671834626,
+     "edge": 0.4204914700092078,
+     "fullKelly": 0.2801908380678809,
+     "fractionUntested": 0.14009541903394046,
+     "edgePValue": null,
+     "fraction": 0.14009541903394046
+    },
+    "age7-30d|vol10k-100k|p7d>=10%": {
+     "n": 197,
+     "nDied": 54,
+     "meanReturn": -0.022942802211669222,
+     "meanReturnSurvived": 0.14629093527281514,
+     "meanReturnDied": -0.4710988107353965,
+     "medianReturn": -0.2920661634699927,
+     "shrinkWeight": 0.6632996632996633,
+     "edge": 0.1006636801962848,
+     "fullKelly": 0.013660840866992558,
+     "fractionUntested": 0.006830420433496279,
+     "edgePValue": null,
+     "fraction": 0.006830420433496279
+    },
+    "age7-30d|vol>=100k|p7d<2%": {
+     "n": 136,
+     "nDied": 2,
+     "meanReturn": 0.7198478927856469,
+     "meanReturnSurvived": 0.7449873971815059,
+     "meanReturnDied": -0.9644989017369153,
+     "medianReturn": -0.19716001639429137,
+     "shrinkWeight": 0.576271186440678,
+     "edge": 0.5606616884439227,
+     "fullKelly": 0.14412752941922397,
+     "fractionUntested": 0.07206376470961198,
+     "edgePValue": null,
+     "fraction": 0.07206376470961198
+    },
+    "age7-30d|vol>=100k|p7d2-10%": {
+     "n": 377,
+     "nDied": 5,
+     "meanReturn": 0.33569827774034106,
+     "meanReturnSurvived": 0.35242415266724747,
+     "meanReturnDied": -0.9087068168214854,
+     "medianReturn": -0.19539696876468013,
+     "shrinkWeight": 0.790356394129979,
+     "edge": 0.3374739953081373,
+     "fullKelly": 0.11177968040966021,
+     "fractionUntested": 0.05588984020483011,
+     "edgePValue": null,
+     "fraction": 0.05588984020483011
+    },
+    "age7-30d|vol>=100k|p7d>=10%": {
+     "n": 134,
+     "nDied": 36,
+     "meanReturn": 0.132482925915665,
+     "meanReturnSurvived": 0.3825948317589739,
+     "meanReturnDied": -0.5483772622133425,
+     "medianReturn": -0.3240518894552373,
+     "shrinkWeight": 0.5726495726495726,
+     "edge": 0.222946825327554,
+     "fullKelly": 0.052272217165768936,
+     "fractionUntested": 0.026136108582884468,
+     "edgePValue": null,
+     "fraction": 0.026136108582884468
+    },
+    "age30-90d|vol<1k|p7d<2%": {
+     "n": 1409,
+     "nDied": 4,
+     "meanReturn": 0.5778692750179315,
+     "meanReturnSurvived": 0.5823225673267176,
+     "meanReturnDied": -0.9863496484431274,
+     "medianReturn": -0.06762097514360776,
+     "shrinkWeight": 0.9337309476474487,
+     "edge": 0.5623821428462368,
+     "fullKelly": 0.03613824009961632,
+     "fractionUntested": 0.01806912004980816,
+     "edgePValue": null,
+     "fraction": 0.01806912004980816
+    },
+    "age30-90d|vol<1k|p7d2-10%": {
+     "n": 690,
+     "nDied": 23,
+     "meanReturn": -0.020071914658717393,
+     "meanReturnSurvived": -0.0043854061199328515,
+     "meanReturnDied": -0.47498066228346864,
+     "medianReturn": -0.07571890275288867,
+     "shrinkWeight": 0.8734177215189873,
+     "edge": 0.026034460682860767,
+     "fullKelly": 0.002964190382781163,
+     "fractionUntested": 0.0014820951913905814,
+     "edgePValue": null,
+     "fraction": 0.0014820951913905814
+    },
+    "age30-90d|vol<1k|p7d>=10%": {
+     "n": 445,
+     "nDied": 273,
+     "meanReturn": -0.08334583865124816,
+     "meanReturnSurvived": -0.005654820369448291,
+     "meanReturnDied": -0.1322940259936276,
+     "medianReturn": -0.04963707278173701,
+     "shrinkWeight": 0.8165137614678899,
+     "edge": -0.0049028498088194835,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": null,
+     "fraction": 0
+    },
+    "age30-90d|vol1k-10k|p7d<2%": {
+     "n": 702,
+     "nDied": 3,
+     "meanReturn": 2.1474162814861932,
+     "meanReturnSurvived": 2.160681277659042,
+     "meanReturnDied": -0.9433278267874643,
+     "medianReturn": -0.04001606735666324,
+     "shrinkWeight": 0.8753117206982544,
+     "edge": 1.9225724122911634,
+     "fullKelly": 0.1758898136683093,
+     "fractionUntested": 0.08794490683415465,
+     "edgePValue": null,
+     "fraction": 0.08794490683415465
+    },
+    "age30-90d|vol1k-10k|p7d2-10%": {
+     "n": 412,
+     "nDied": 10,
+     "meanReturn": 0.11477040988447164,
+     "meanReturnSurvived": 0.13275475907847997,
+     "meanReturnDied": -0.6082004277146631,
+     "medianReturn": -0.10706407717749111,
+     "shrinkWeight": 0.8046875,
+     "edge": 0.15957471469978912,
+     "fullKelly": 0.11218989189207934,
+     "fractionUntested": 0.05609494594603967,
+     "edgePValue": null,
+     "fraction": 0.05609494594603967
+    },
+    "age30-90d|vol1k-10k|p7d>=10%": {
+     "n": 112,
+     "nDied": 39,
+     "meanReturn": 0.07254488129170976,
+     "meanReturnSurvived": 0.26499718758225776,
+     "meanReturnDied": -0.287686358688034,
+     "medianReturn": -0.13409488154131405,
+     "shrinkWeight": 0.5283018867924528,
+     "edge": 0.20066920640874025,
+     "fullKelly": 0.11890495761054867,
+     "fractionUntested": 0.059452478805274336,
+     "edgePValue": null,
+     "fraction": 0.059452478805274336
+    },
+    "age30-90d|vol10k-100k|p7d<2%": {
+     "n": 429,
+     "nDied": 2,
+     "meanReturn": 0.0021845954914812464,
+     "meanReturnSurvived": 0.006825353241420095,
+     "meanReturnDied": -0.988617184120464,
+     "medianReturn": -0.06280353601944655,
+     "shrinkWeight": 0.8109640831758034,
+     "edge": 0.06683182706965471,
+     "fullKelly": 0.0366648026521299,
+     "fractionUntested": 0.01833240132606495,
+     "edgePValue": null,
+     "fraction": 0.01833240132606495
+    },
+    "age30-90d|vol10k-100k|p7d2-10%": {
+     "n": 356,
+     "nDied": 10,
+     "meanReturn": 0.22350501548185828,
+     "meanReturnSurvived": 0.24889794231462903,
+     "meanReturnDied": -0.6550902529320058,
+     "medianReturn": -0.13301655314387562,
+     "shrinkWeight": 0.7807017543859649,
+     "edge": 0.24996629509967547,
+     "fullKelly": 0.15356017630340907,
+     "fractionUntested": 0.07678008815170453,
+     "edgePValue": null,
+     "fraction": 0.07678008815170453
+    },
+    "age30-90d|vol10k-100k|p7d>=10%": {
+     "n": 98,
+     "nDied": 35,
+     "meanReturn": -0.0530892049782942,
+     "meanReturnSurvived": 0.07923766127696395,
+     "meanReturnDied": -0.2912775642377591,
+     "medianReturn": -0.14706788734697185,
+     "shrinkWeight": 0.494949494949495,
+     "edge": 0.14754597457637078,
+     "fullKelly": 0.019255883811168065,
+     "fractionUntested": 0.009627941905584032,
+     "edgePValue": null,
+     "fraction": 0.009627941905584032
+    },
+    "age30-90d|vol>=100k|p7d<2%": {
+     "n": 309,
+     "nDied": 0,
+     "meanReturn": 0.0607566127614878,
+     "meanReturnSurvived": 0.0607566127614878,
+     "meanReturnDied": null,
+     "medianReturn": -0.06533376377754241,
+     "shrinkWeight": 0.7555012224938875,
+     "edge": 0.1300504606290404,
+     "fullKelly": 0.15901573937961444,
+     "fractionUntested": 0.07950786968980722,
+     "edgePValue": null,
+     "fraction": 0.07950786968980722
+    },
+    "age30-90d|vol>=100k|p7d2-10%": {
+     "n": 302,
+     "nDied": 3,
+     "meanReturn": -0.039858821816498524,
+     "meanReturnSurvived": -0.03310169612575083,
+     "meanReturnDied": -0.7133190156610176,
+     "medianReturn": -0.17088611155427225,
+     "shrinkWeight": 0.7512437810945274,
+     "edge": 0.055670350411500556,
+     "fullKelly": 0.0044206895744874075,
+     "fractionUntested": 0.0022103447872437038,
+     "edgePValue": null,
+     "fraction": 0.0022103447872437038
+    },
+    "age30-90d|vol>=100k|p7d>=10%": {
+     "n": 56,
+     "nDied": 16,
+     "meanReturn": 0.0339015717130064,
+     "meanReturnSurvived": 0.21161811195692656,
+     "meanReturnDied": -0.4103897788967942,
+     "medianReturn": -0.13844957178892248,
+     "shrinkWeight": 0.358974358974359,
+     "edge": 0.2327905966023197,
+     "fullKelly": 0.06276262761752319,
+     "fractionUntested": 0.03138131380876159,
+     "edgePValue": null,
+     "fraction": 0.03138131380876159
+    },
+    "age>=90d|vol<1k|p7d<2%": {
+     "n": 4220,
+     "nDied": 8,
+     "meanReturn": -0.031337612320350004,
+     "meanReturnSurvived": -0.02978856363380699,
+     "meanReturnDied": -0.8469117457852474,
+     "medianReturn": -0.05717603856813386,
+     "shrinkWeight": 0.9768518518518519,
+     "edge": -0.022645342346763037,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": null,
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d2-10%": {
+     "n": 1681,
+     "nDied": 110,
+     "meanReturn": 0.0056577628280216905,
+     "meanReturnSurvived": 0.027043931106899927,
+     "meanReturnDied": -0.2997756041366846,
+     "medianReturn": -0.06363191650493083,
+     "shrinkWeight": 0.9438517686692869,
+     "edge": 0.024664539229597885,
+     "fullKelly": 0.005513904952116285,
+     "fractionUntested": 0.0027569524760581426,
+     "edgePValue": null,
+     "fraction": 0.0027569524760581426
+    },
+    "age>=90d|vol<1k|p7d>=10%": {
+     "n": 903,
+     "nDied": 672,
+     "meanReturn": -0.07405247030871584,
+     "meanReturnSurvived": 0.06901321258180845,
+     "meanReturnDied": -0.12323129880233366,
+     "medianReturn": -0.052561503631178945,
+     "shrinkWeight": 0.9002991026919243,
+     "edge": -0.03235546922705994,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": null,
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d<2%": {
+     "n": 1901,
+     "nDied": 1,
+     "meanReturn": 0.01577441480413896,
+     "meanReturnSurvived": 0.01625778879163389,
+     "meanReturnDied": -0.9026361614362567,
+     "medianReturn": -0.04033305576724889,
+     "shrinkWeight": 0.9500249875062469,
+     "edge": 0.032185910842875164,
+     "fullKelly": 0.05542987148075926,
+     "fractionUntested": 0.02771493574037963,
+     "edgePValue": null,
+     "fraction": 0.02771493574037963
+    },
+    "age>=90d|vol1k-10k|p7d2-10%": {
+     "n": 1009,
+     "nDied": 65,
+     "meanReturn": 0.039040239969080195,
+     "meanReturnSurvived": 0.05936372420800708,
+     "meanReturnDied": -0.25611928497779696,
+     "medianReturn": -0.07752335769771468,
+     "shrinkWeight": 0.9098286744815148,
+     "edge": 0.06655405516935776,
+     "fullKelly": 0.07286782138340192,
+     "fractionUntested": 0.03643391069170096,
+     "edgePValue": null,
+     "fraction": 0.03643391069170096
+    },
+    "age>=90d|vol1k-10k|p7d>=10%": {
+     "n": 18,
+     "nDied": 10,
+     "meanReturn": -0.032723948568646466,
+     "meanReturnSurvived": 0.15932255742828566,
+     "meanReturnDied": -0.1863611533661922,
+     "medianReturn": -0.10220900939114175,
+     "shrinkWeight": 0.15254237288135594,
+     "edge": 0.2866763896588064,
+     "fullKelly": 0.06208660252829769,
+     "fractionUntested": 0.031043301264148844,
+     "edgePValue": null,
+     "fraction": 0.031043301264148844
+    },
+    "age>=90d|vol10k-100k|p7d<2%": {
+     "n": 1146,
+     "nDied": 2,
+     "meanReturn": -0.0022053761621836083,
+     "meanReturnSurvived": -0.0007756138451064499,
+     "meanReturnDied": -0.8200294215303202,
+     "medianReturn": -0.04125482064910729,
+     "shrinkWeight": 0.9197431781701445,
+     "edge": 0.02559348633398897,
+     "fullKelly": 0.015353430541622748,
+     "fractionUntested": 0.007676715270811374,
+     "edgePValue": null,
+     "fraction": 0.007676715270811374
+    },
+    "age>=90d|vol10k-100k|p7d2-10%": {
+     "n": 799,
+     "nDied": 36,
+     "meanReturn": -0.010904100550914403,
+     "meanReturnSurvived": 0.008048990777334033,
+     "meanReturnDied": -0.41260434175795757,
+     "medianReturn": -0.08509025325065533,
+     "shrinkWeight": 0.8887652947719689,
+     "edge": 0.028592290004272686,
+     "fullKelly": 0.007509791816722407,
+     "fractionUntested": 0.0037548959083612034,
+     "edgePValue": null,
+     "fraction": 0.0037548959083612034
+    },
+    "age>=90d|vol10k-100k|p7d>=10%": {
+     "n": 46,
+     "nDied": 27,
+     "meanReturn": 0.0005421264896430426,
+     "meanReturnSurvived": 0.26965600074167634,
+     "meanReturnDied": -0.18883430353956557,
+     "medianReturn": -0.11737648776880666,
+     "shrinkWeight": 0.3150684931506849,
+     "edge": 0.2359026224145273,
+     "fullKelly": 0.06565612768572718,
+     "fractionUntested": 0.03282806384286359,
+     "edgePValue": null,
+     "fraction": 0.03282806384286359
+    },
+    "age>=90d|vol>=100k|p7d<2%": {
+     "n": 704,
+     "nDied": 4,
+     "meanReturn": 0.03219715259815075,
+     "meanReturnSurvived": 0.03754379821597563,
+     "meanReturnDied": -0.9034658305212104,
+     "medianReturn": -0.06053694728951703,
+     "shrinkWeight": 0.8756218905472637,
+     "edge": 0.07099955283968323,
+     "fullKelly": 0.06332015981664027,
+     "fractionUntested": 0.031660079908320135,
+     "edgePValue": null,
+     "fraction": 0.031660079908320135
+    },
+    "age>=90d|vol>=100k|p7d2-10%": {
+     "n": 422,
+     "nDied": 24,
+     "meanReturn": -0.06116291273032305,
+     "meanReturnSurvived": -0.032437269500023756,
+     "meanReturnDied": -0.5375298296327864,
+     "medianReturn": -0.14050286080462854,
+     "shrinkWeight": 0.8084291187739464,
+     "edge": 0.016486773719914097,
+     "fullKelly": 0.00041779044931549597,
+     "fractionUntested": 0.00020889522465774798,
+     "edgePValue": null,
+     "fraction": 0.00020889522465774798
+    },
+    "age>=90d|vol>=100k|p7d>=10%": {
+     "n": 34,
+     "nDied": 11,
+     "meanReturn": 0.25926151952038695,
+     "meanReturnSurvived": 0.49380146769391925,
+     "meanReturnDied": -0.23114019029699912,
+     "medianReturn": -0.08464787913895705,
+     "shrinkWeight": 0.2537313432835821,
+     "edge": 0.3226249008784715,
+     "fullKelly": 0.10799351278564662,
+     "fractionUntested": 0.05399675639282331,
+     "edgePValue": null,
+     "fraction": 0.05399675639282331
+    }
+   }
+  },
+  "test": {
+   "version": "sizing-test",
+   "description": "later window (entries after the split), split-model p7d: used only to re-test the training edges",
+   "horizonDays": 7,
+   "costSizeUsd": 25,
+   "shrinkageK": 100,
+   "kellyMultiplier": 0.5,
+   "cap": 1,
+   "edgeTest": {
+    "alpha": 0.1,
+    "B": 1000,
+    "seed": 20261207
+   },
+   "pooled": {
+    "n": 8070,
+    "nDied": 847,
+    "meanReturn": -0.03506237270671456,
+    "meanReturnSurvived": -0.013629455127202853,
+    "meanReturnDied": -0.2178368280512396,
+    "medianReturn": -0.05381718693002929,
+    "shrinkWeight": 1,
+    "edge": -0.035062372706713515,
+    "fullKelly": 0,
+    "fractionUntested": 0,
+    "edgePValue": 0.995004995004995,
+    "fraction": 0
+   },
+   "buckets": {
+    "age<7d|vol<1k|p7d<2%": {
+     "n": 218,
+     "nDied": 2,
+     "meanReturn": 0.03273912208469336,
+     "meanReturnSurvived": 0.04222791591497432,
+     "meanReturnDied": -0.9920506115856446,
+     "medianReturn": -0.05964153278342271,
+     "shrinkWeight": 0.6855345911949685,
+     "edge": 0.01141789730751869,
+     "fullKelly": 0.00353224492228276,
+     "fractionUntested": 0.00176612246114138,
+     "edgePValue": 0.3986013986013986,
+     "fraction": 0
+    },
+    "age<7d|vol<1k|p7d2-10%": {
+     "n": 22,
+     "nDied": 1,
+     "meanReturn": -0.23836805813373393,
+     "meanReturnSurvived": -0.21286512735483415,
+     "meanReturnDied": -0.7739296044906284,
+     "medianReturn": -0.18049094148943523,
+     "shrinkWeight": 0.18032786885245902,
+     "edge": -0.0717240536853626,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age<7d|vol<1k|p7d>=10%": {
+     "n": 1,
+     "nDied": 1,
+     "meanReturn": -0.9732885936757075,
+     "meanReturnSurvived": null,
+     "meanReturnDied": -0.9732885936757075,
+     "medianReturn": -0.9732885936757075,
+     "shrinkWeight": 0.009900990099009901,
+     "edge": -0.04435174123116259,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age<7d|vol1k-10k|p7d<2%": {
+     "n": 25,
+     "nDied": 1,
+     "meanReturn": -0.021923172364260324,
+     "meanReturnSurvived": 0.017021759979795558,
+     "meanReturnDied": -0.9566015486216017,
+     "medianReturn": -0.13386730697137206,
+     "shrinkWeight": 0.2,
+     "edge": -0.03243453263821676,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.5914085914085914,
+     "fraction": 0
+    },
+    "age<7d|vol1k-10k|p7d2-10%": {
+     "n": 88,
+     "nDied": 1,
+     "meanReturn": -0.04797884437879383,
+     "meanReturnSurvived": -0.03747549782044764,
+     "meanReturnDied": -0.9617699949549126,
+     "medianReturn": -0.2306579301445284,
+     "shrinkWeight": 0.46808510638297873,
+     "edge": -0.041108380723430406,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.6883116883116883,
+     "fraction": 0
+    },
+    "age<7d|vol1k-10k|p7d>=10%": {
+     "n": 1,
+     "nDied": 0,
+     "meanReturn": -0.2484643612084383,
+     "meanReturnSurvived": -0.2484643612084383,
+     "meanReturnDied": null,
+     "medianReturn": -0.2484643612084383,
+     "shrinkWeight": 0.009900990099009901,
+     "edge": -0.03717526368198138,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age<7d|vol10k-100k|p7d<2%": {
+     "n": 0,
+     "nDied": 0,
+     "meanReturn": null,
+     "meanReturnSurvived": null,
+     "meanReturnDied": null,
+     "medianReturn": null,
+     "shrinkWeight": 0,
+     "edge": -0.035062372706713515,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age<7d|vol10k-100k|p7d2-10%": {
+     "n": 92,
+     "nDied": 5,
+     "meanReturn": 0.3389766523747361,
+     "meanReturnSurvived": 0.41465718971163834,
+     "meanReturnDied": -0.9778646972873618,
+     "medianReturn": -0.17402156679947312,
+     "shrinkWeight": 0.4791666666666667,
+     "edge": 0.1441646601447677,
+     "fullKelly": 0.13165212335294862,
+     "fractionUntested": 0.06582606167647431,
+     "edgePValue": 0.04095904095904096,
+     "fraction": 0.06582606167647431
+    },
+    "age<7d|vol10k-100k|p7d>=10%": {
+     "n": 29,
+     "nDied": 1,
+     "meanReturn": 0.2970802567336501,
+     "meanReturnSurvived": 0.338749640426898,
+     "meanReturnDied": -0.869662486677288,
+     "medianReturn": -0.34271634886721103,
+     "shrinkWeight": 0.2248062015503876,
+     "edge": 0.03960535019073607,
+     "fullKelly": 0.05841306101106129,
+     "fractionUntested": 0.029206530505530647,
+     "edgePValue": 0.12687312687312688,
+     "fraction": 0
+    },
+    "age<7d|vol>=100k|p7d<2%": {
+     "n": 0,
+     "nDied": 0,
+     "meanReturn": null,
+     "meanReturnSurvived": null,
+     "meanReturnDied": null,
+     "medianReturn": null,
+     "shrinkWeight": 0,
+     "edge": -0.035062372706713515,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age<7d|vol>=100k|p7d2-10%": {
+     "n": 105,
+     "nDied": 5,
+     "meanReturn": -0.012585355178088498,
+     "meanReturnSurvived": 0.024478238415535855,
+     "meanReturnDied": -0.7538572270505768,
+     "medianReturn": -0.003505142505871861,
+     "shrinkWeight": 0.5121951219512195,
+     "edge": -0.023549753972544375,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.5504495504495505,
+     "fraction": 0
+    },
+    "age<7d|vol>=100k|p7d>=10%": {
+     "n": 38,
+     "nDied": 15,
+     "meanReturn": -0.2837941330930447,
+     "meanReturnSurvived": -0.010769230068893337,
+     "meanReturnDied": -0.7024323177300767,
+     "medianReturn": -0.5538417020977433,
+     "shrinkWeight": 0.2753623188405797,
+     "edge": -0.10355372701597623,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.9280719280719281,
+     "fraction": 0
+    },
+    "age7-30d|vol<1k|p7d<2%": {
+     "n": 372,
+     "nDied": 1,
+     "meanReturn": -0.07095634928200337,
+     "meanReturnSurvived": -0.06858058773989868,
+     "meanReturnDied": -0.952363881402848,
+     "medianReturn": -0.04969622113707478,
+     "shrinkWeight": 0.788135593220339,
+     "edge": -0.06335169322794403,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.998001998001998,
+     "fraction": 0
+    },
+    "age7-30d|vol<1k|p7d2-10%": {
+     "n": 181,
+     "nDied": 3,
+     "meanReturn": -0.060866186843140865,
+     "meanReturnSurvived": -0.04553748592877334,
+     "meanReturnDied": -0.9703691077622801,
+     "medianReturn": -0.14181248508070665,
+     "shrinkWeight": 0.6441281138790036,
+     "edge": -0.05168333483728727,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.8131868131868132,
+     "fraction": 0
+    },
+    "age7-30d|vol<1k|p7d>=10%": {
+     "n": 268,
+     "nDied": 165,
+     "meanReturn": -0.12746062669705455,
+     "meanReturnSurvived": -0.07337117062642945,
+     "meanReturnDied": -0.16122555988053558,
+     "medianReturn": -0.07258485686242999,
+     "shrinkWeight": 0.7282608695652174,
+     "edge": -0.102352405504061,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age7-30d|vol1k-10k|p7d<2%": {
+     "n": 126,
+     "nDied": 0,
+     "meanReturn": -0.0278428099698353,
+     "meanReturnSurvived": -0.0278428099698353,
+     "meanReturnDied": null,
+     "medianReturn": -0.042870789468110064,
+     "shrinkWeight": 0.5575221238938053,
+     "edge": -0.031037306756065614,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.7732267732267732,
+     "fraction": 0
+    },
+    "age7-30d|vol1k-10k|p7d2-10%": {
+     "n": 100,
+     "nDied": 1,
+     "meanReturn": -0.11999939151096126,
+     "meanReturnSurvived": -0.11311603037894835,
+     "meanReturnDied": -0.8014521435802396,
+     "medianReturn": -0.21960492436971268,
+     "shrinkWeight": 0.5,
+     "edge": -0.07753088210887156,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.994005994005994,
+     "fraction": 0
+    },
+    "age7-30d|vol1k-10k|p7d>=10%": {
+     "n": 49,
+     "nDied": 17,
+     "meanReturn": -0.17970806406305032,
+     "meanReturnSurvived": -0.0420838810696817,
+     "meanReturnDied": -0.4387653496976264,
+     "medianReturn": -0.24377563435285443,
+     "shrinkWeight": 0.3288590604026846,
+     "edge": -0.08263041885742872,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age7-30d|vol10k-100k|p7d<2%": {
+     "n": 50,
+     "nDied": 0,
+     "meanReturn": -0.07108460671514523,
+     "meanReturnSurvived": -0.07108460671514523,
+     "meanReturnDied": null,
+     "medianReturn": -0.10035960745855743,
+     "shrinkWeight": 0.3333333333333333,
+     "edge": -0.04706978404284833,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.7332667332667333,
+     "fraction": 0
+    },
+    "age7-30d|vol10k-100k|p7d2-10%": {
+     "n": 76,
+     "nDied": 2,
+     "meanReturn": 0.10430442629101266,
+     "meanReturnSurvived": 0.1324421732264009,
+     "meanReturnDied": -0.936792210318351,
+     "medianReturn": -0.24960849477045316,
+     "shrinkWeight": 0.4318181818181818,
+     "edge": 0.02511874504230706,
+     "fullKelly": 0.01562031174849296,
+     "fractionUntested": 0.00781015587424648,
+     "edgePValue": 0.3776223776223776,
+     "fraction": 0
+    },
+    "age7-30d|vol10k-100k|p7d>=10%": {
+     "n": 33,
+     "nDied": 13,
+     "meanReturn": 0.0016436979066429757,
+     "meanReturnSurvived": 0.34707022534258936,
+     "meanReturnDied": -0.5297817289178901,
+     "medianReturn": -0.36809408995431203,
+     "shrinkWeight": 0.24812030075187969,
+     "edge": -0.025954851426703847,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.5514485514485514,
+     "fraction": 0
+    },
+    "age7-30d|vol>=100k|p7d<2%": {
+     "n": 119,
+     "nDied": 2,
+     "meanReturn": -0.040857310560688524,
+     "meanReturnSurvived": -0.024986597136038742,
+     "meanReturnDied": -0.9692940459026996,
+     "medianReturn": -0.0009409014078183287,
+     "shrinkWeight": 0.54337899543379,
+     "edge": -0.03821122021640725,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.999000999000999,
+     "fraction": 0
+    },
+    "age7-30d|vol>=100k|p7d2-10%": {
+     "n": 41,
+     "nDied": 0,
+     "meanReturn": -0.11413171078284001,
+     "meanReturnSurvived": -0.11413171078284001,
+     "meanReturnDied": null,
+     "medianReturn": -0.22378766596876398,
+     "shrinkWeight": 0.2907801418439716,
+     "edge": -0.058054166047994925,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.8931068931068931,
+     "fraction": 0
+    },
+    "age7-30d|vol>=100k|p7d>=10%": {
+     "n": 10,
+     "nDied": 4,
+     "meanReturn": -0.3394711152350477,
+     "meanReturnSurvived": -0.13495858072365843,
+     "meanReturnDied": -0.6462399170021316,
+     "medianReturn": -0.5013356109935432,
+     "shrinkWeight": 0.09090909090909091,
+     "edge": -0.06273589475475609,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d<2%": {
+     "n": 552,
+     "nDied": 1,
+     "meanReturn": -0.07559562412013543,
+     "meanReturnSurvived": -0.07405250873490937,
+     "meanReturnDied": -0.9258522013796855,
+     "medianReturn": -0.04317302778534077,
+     "shrinkWeight": 0.8466257668711656,
+     "edge": -0.06937886776841173,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d2-10%": {
+     "n": 257,
+     "nDied": 13,
+     "meanReturn": 0.02704308447970678,
+     "meanReturnSurvived": 0.04799627481069229,
+     "meanReturnDied": -0.36623218019417386,
+     "medianReturn": -0.10279862374707192,
+     "shrinkWeight": 0.7198879551820728,
+     "edge": 0.009646597872870057,
+     "fullKelly": 0.0075098929563619885,
+     "fractionUntested": 0.0037549464781809943,
+     "edgePValue": 0.42357642357642356,
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d>=10%": {
+     "n": 197,
+     "nDied": 135,
+     "meanReturn": -0.06839249719952649,
+     "meanReturnSurvived": 0.0847375487860575,
+     "meanReturnDied": -0.13871888868920215,
+     "medianReturn": -0.04334815962358429,
+     "shrinkWeight": 0.6632996632996633,
+     "edge": -0.05717023306051391,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.994005994005994,
+     "fraction": 0
+    },
+    "age30-90d|vol1k-10k|p7d<2%": {
+     "n": 152,
+     "nDied": 0,
+     "meanReturn": 0.1077557100298928,
+     "meanReturnSurvived": 0.1077557100298928,
+     "meanReturnDied": null,
+     "medianReturn": -0.03004384151847811,
+     "shrinkWeight": 0.6031746031746031,
+     "edge": 0.05108186767410314,
+     "fullKelly": 0.04073754112455473,
+     "fractionUntested": 0.020368770562277365,
+     "edgePValue": 0.3086913086913087,
+     "fraction": 0
+    },
+    "age30-90d|vol1k-10k|p7d2-10%": {
+     "n": 104,
+     "nDied": 4,
+     "meanReturn": -0.049089930647633964,
+     "meanReturnSurvived": -0.030810032034321595,
+     "meanReturnDied": -0.5060873959804431,
+     "medianReturn": -0.13328109055693393,
+     "shrinkWeight": 0.5098039215686274,
+     "edge": -0.042213676755037684,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.8081918081918081,
+     "fraction": 0
+    },
+    "age30-90d|vol1k-10k|p7d>=10%": {
+     "n": 24,
+     "nDied": 11,
+     "meanReturn": -0.07499249713930183,
+     "meanReturnSurvived": 0.08324583636985819,
+     "meanReturnDied": -0.2620014367410363,
+     "medianReturn": -0.19733197575538852,
+     "shrinkWeight": 0.1935483870967742,
+     "edge": -0.04279078388720839,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.8111888111888111,
+     "fraction": 0
+    },
+    "age30-90d|vol10k-100k|p7d<2%": {
+     "n": 134,
+     "nDied": 0,
+     "meanReturn": -0.027854474670159116,
+     "meanReturnSurvived": -0.027854474670159116,
+     "meanReturnDied": null,
+     "medianReturn": -0.0007600615612142758,
+     "shrinkWeight": 0.5726495726495726,
+     "edge": -0.030934772976388032,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.986013986013986,
+     "fraction": 0
+    },
+    "age30-90d|vol10k-100k|p7d2-10%": {
+     "n": 46,
+     "nDied": 1,
+     "meanReturn": -0.10671621787613461,
+     "meanReturnSurvived": -0.09177074193092417,
+     "meanReturnDied": -0.7792626354106033,
+     "medianReturn": -0.14169282539250339,
+     "shrinkWeight": 0.3150684931506849,
+     "edge": -0.05763824173269396,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.988011988011988,
+     "fraction": 0
+    },
+    "age30-90d|vol10k-100k|p7d>=10%": {
+     "n": 16,
+     "nDied": 5,
+     "meanReturn": -0.14676267603734278,
+     "meanReturnSurvived": -0.03237366529732482,
+     "meanReturnDied": -0.39841849966538223,
+     "medianReturn": -0.1610054764973992,
+     "shrinkWeight": 0.13793103448275862,
+     "edge": -0.050469311097150873,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.996003996003996,
+     "fraction": 0
+    },
+    "age30-90d|vol>=100k|p7d<2%": {
+     "n": 140,
+     "nDied": 0,
+     "meanReturn": -0.030299350058859247,
+     "meanReturnSurvived": -0.030299350058859247,
+     "meanReturnDied": null,
+     "medianReturn": -0.0018475900421419666,
+     "shrinkWeight": 0.5833333333333334,
+     "edge": -0.032283942828796,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age30-90d|vol>=100k|p7d2-10%": {
+     "n": 30,
+     "nDied": 0,
+     "meanReturn": -0.181416081831044,
+     "meanReturnSurvived": -0.181416081831044,
+     "meanReturnDied": null,
+     "medianReturn": -0.2432803971085476,
+     "shrinkWeight": 0.23076923076923078,
+     "edge": -0.06883630558157168,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.995004995004995,
+     "fraction": 0
+    },
+    "age30-90d|vol>=100k|p7d>=10%": {
+     "n": 3,
+     "nDied": 0,
+     "meanReturn": 1.496697977579647,
+     "meanReturnSurvived": 1.496697977579647,
+     "meanReturnDied": null,
+     "medianReturn": 0.5967123089722137,
+     "shrinkWeight": 0.02912621359223301,
+     "edge": 0.009552006427838846,
+     "fullKelly": 0.01149416422385277,
+     "fractionUntested": 0.005747082111926385,
+     "edgePValue": 0.23676323676323677,
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d<2%": {
+     "n": 1865,
+     "nDied": 3,
+     "meanReturn": -0.0498233461096661,
+     "meanReturnSurvived": -0.048436534755359466,
+     "meanReturnDied": -0.9105709266826395,
+     "medianReturn": -0.05133105287654227,
+     "shrinkWeight": 0.9491094147582697,
+     "edge": -0.049072151534454475,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d2-10%": {
+     "n": 717,
+     "nDied": 49,
+     "meanReturn": -0.056230593568570526,
+     "meanReturnSurvived": -0.036824130907281,
+     "meanReturnDied": -0.32079216617553735,
+     "medianReturn": -0.0664617926248332,
+     "shrinkWeight": 0.8776009791921665,
+     "edge": -0.053639624062844726,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d>=10%": {
+     "n": 457,
+     "nDied": 351,
+     "meanReturn": -0.10091367268753028,
+     "meanReturnSurvived": -0.030534274704153513,
+     "meanReturnDied": -0.12216784985629911,
+     "medianReturn": -0.046995005799813756,
+     "shrinkWeight": 0.8204667863554758,
+     "edge": -0.08909117717932899,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d<2%": {
+     "n": 443,
+     "nDied": 2,
+     "meanReturn": -0.0063808325811088645,
+     "meanReturnSurvived": -0.002322869943074978,
+     "meanReturnDied": -0.9011615942675822,
+     "medianReturn": -0.04605447953392661,
+     "shrinkWeight": 0.8158379373848987,
+     "edge": -0.011662884169620372,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.6563436563436563,
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d2-10%": {
+     "n": 279,
+     "nDied": 20,
+     "meanReturn": 0.18037303252269993,
+     "meanReturnSurvived": 0.21947737548807794,
+     "meanReturnDied": -0.3260282088789452,
+     "medianReturn": -0.06296418847603691,
+     "shrinkWeight": 0.7361477572559367,
+     "edge": 0.1235299176863984,
+     "fullKelly": 0.04292450355043788,
+     "fractionUntested": 0.02146225177521894,
+     "edgePValue": 0.3356643356643357,
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d>=10%": {
+     "n": 4,
+     "nDied": 3,
+     "meanReturn": -0.16510321092563238,
+     "meanReturnSurvived": -0.07484540162380382,
+     "meanReturnDied": -0.19518914735957524,
+     "medianReturn": -0.13564461612014717,
+     "shrinkWeight": 0.038461538461538464,
+     "edge": -0.0400639434074377,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d<2%": {
+     "n": 269,
+     "nDied": 0,
+     "meanReturn": -0.009613869237269158,
+     "meanReturnSurvived": -0.009613869237269158,
+     "meanReturnDied": null,
+     "medianReturn": -0.0027085643044099106,
+     "shrinkWeight": 0.7289972899728997,
+     "edge": -0.01651048264362294,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.6753246753246753,
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d2-10%": {
+     "n": 83,
+     "nDied": 5,
+     "meanReturn": -0.02661494196259271,
+     "meanReturnSurvived": 0.004748736050831595,
+     "meanReturnDied": -0.5158883189720118,
+     "medianReturn": -0.04358163657965763,
+     "shrinkWeight": 0.453551912568306,
+     "edge": -0.031231024336423368,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.7472527472527473,
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d>=10%": {
+     "n": 4,
+     "nDied": 2,
+     "meanReturn": -0.20192668933630153,
+     "meanReturnSurvived": -0.024780701151115248,
+     "meanReturnDied": -0.3790726775214878,
+     "medianReturn": -0.19423872467389403,
+     "shrinkWeight": 0.038461538461538464,
+     "edge": -0.04148023103861714,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d<2%": {
+     "n": 212,
+     "nDied": 0,
+     "meanReturn": -0.03027459531050226,
+     "meanReturnSurvived": -0.03027459531050226,
+     "meanReturnDied": null,
+     "medianReturn": -0.0014220333598227164,
+     "shrinkWeight": 0.6794871794871795,
+     "edge": -0.03180913934775632,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.968031968031968,
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d2-10%": {
+     "n": 37,
+     "nDied": 2,
+     "meanReturn": -0.06416268297036284,
+     "meanReturnSurvived": -0.0360070599599901,
+     "meanReturnDied": -0.5568860856518858,
+     "medianReturn": -0.07944541627533142,
+     "shrinkWeight": 0.27007299270072993,
+     "edge": -0.04292158058814982,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 0.913086913086913,
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d>=10%": {
+     "n": 1,
+     "nDied": 0,
+     "meanReturn": -0.2792815451863768,
+     "meanReturnSurvived": -0.2792815451863768,
+     "meanReturnDied": null,
+     "medianReturn": -0.2792815451863768,
+     "shrinkWeight": 0.009900990099009901,
+     "edge": -0.03748038431542628,
+     "fullKelly": 0,
+     "fractionUntested": 0,
+     "edgePValue": 1,
+     "fraction": 0
+    }
+   }
+  },
+  "deployed": {
+   "version": "replicated-kelly-2026-12-06",
+   "description": "32,604 would-be 7-day trades in 2,506 pools (an entry every 7 days of pool age), returns after calibrated costs at $25 with point-in-time death exits; bucket edge tested before 2026-01-09 and re-tested after it",
+   "horizonDays": 7,
+   "costSizeUsd": 25,
+   "kellyMultiplier": 0.5,
+   "shrinkageK": 100,
+   "trainWindow": {
+    "toIso": "2026-01-09"
+   },
+   "testWindow": {
+    "fromIso": "2026-01-09",
+    "toIso": "2026-12-06"
+   },
+   "alphaTrain": 0.1,
+   "alphaTest": 0.005263157894736842,
+   "bucketsCarried": 19,
+   "buckets": {
+    "age<7d|vol<1k|p7d<2%": {
+     "train": {
+      "n": 521,
+      "nDied": 3,
+      "meanReturn": 0.7038763070459728,
+      "medianReturn": -0.1073796165218306,
+      "edgePValue": 0.004995004995004995,
+      "fraction": 0.0565372047721501
+     },
+     "test": {
+      "n": 218,
+      "nDied": 2,
+      "meanReturn": 0.03273912208469336,
+      "medianReturn": -0.05964153278342271,
+      "edgePValue": 0.3986013986013986,
+      "fraction": 0.00176612246114138
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age<7d|vol<1k|p7d2-10%": {
+     "train": {
+      "n": 92,
+      "nDied": 2,
+      "meanReturn": 0.12446335162393761,
+      "medianReturn": -0.13809413548894706,
+      "edgePValue": 0.3276723276723277,
+      "fraction": 0.031393000141828914
+     },
+     "test": {
+      "n": 22,
+      "nDied": 1,
+      "meanReturn": -0.23836805813373393,
+      "medianReturn": -0.18049094148943523,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age<7d|vol<1k|p7d>=10%": {
+     "train": {
+      "n": 3,
+      "nDied": 0,
+      "meanReturn": -0.28785284551098755,
+      "medianReturn": -0.42819675702601456,
+      "edgePValue": 0.967032967032967,
+      "fraction": 0.029462090353998903
+     },
+     "test": {
+      "n": 1,
+      "nDied": 1,
+      "meanReturn": -0.9732885936757075,
+      "medianReturn": -0.9732885936757075,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age<7d|vol1k-10k|p7d<2%": {
+     "train": {
+      "n": 60,
+      "nDied": 1,
+      "meanReturn": 0.28572237420387414,
+      "medianReturn": -0.1354287863361403,
+      "edgePValue": 0.0989010989010989,
+      "fraction": 0.07232911658391983
+     },
+     "test": {
+      "n": 25,
+      "nDied": 1,
+      "meanReturn": -0.021923172364260324,
+      "medianReturn": -0.13386730697137206,
+      "edgePValue": 0.5914085914085914,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age<7d|vol1k-10k|p7d2-10%": {
+     "train": {
+      "n": 227,
+      "nDied": 4,
+      "meanReturn": 4.760965648528619,
+      "medianReturn": -0.1648228113720165,
+      "edgePValue": 0.000999000999000999,
+      "fraction": 0.10389796269258755
+     },
+     "test": {
+      "n": 88,
+      "nDied": 1,
+      "meanReturn": -0.04797884437879383,
+      "medianReturn": -0.2306579301445284,
+      "edgePValue": 0.6883116883116883,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age<7d|vol1k-10k|p7d>=10%": {
+     "train": {
+      "n": 11,
+      "nDied": 1,
+      "meanReturn": 3.09512848385034,
+      "medianReturn": -0.11158203670032274,
+      "edgePValue": 0.08491508491508491,
+      "fraction": 0.11520467355840622
+     },
+     "test": {
+      "n": 1,
+      "nDied": 0,
+      "meanReturn": -0.2484643612084383,
+      "medianReturn": -0.2484643612084383,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age<7d|vol10k-100k|p7d<2%": {
+     "train": {
+      "n": 0,
+      "nDied": 0,
+      "meanReturn": null,
+      "medianReturn": null,
+      "edgePValue": 1,
+      "fraction": 0.03650062327548925
+     },
+     "test": {
+      "n": 0,
+      "nDied": 0,
+      "meanReturn": null,
+      "medianReturn": null,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age<7d|vol10k-100k|p7d2-10%": {
+     "train": {
+      "n": 234,
+      "nDied": 1,
+      "meanReturn": 1.0100902449448386,
+      "medianReturn": -0.23957682518649104,
+      "edgePValue": 0.000999000999000999,
+      "fraction": 0.1328670582769257
+     },
+     "test": {
+      "n": 92,
+      "nDied": 5,
+      "meanReturn": 0.3389766523747361,
+      "medianReturn": -0.17402156679947312,
+      "edgePValue": 0.04095904095904096,
+      "fraction": 0.06582606167647431
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age<7d|vol10k-100k|p7d>=10%": {
+     "train": {
+      "n": 43,
+      "nDied": 3,
+      "meanReturn": 5.446624115497365,
+      "medianReturn": -0.2486780641911166,
+      "edgePValue": 0.13386613386613386,
+      "fraction": 0.07428226529811169
+     },
+     "test": {
+      "n": 29,
+      "nDied": 1,
+      "meanReturn": 0.2970802567336501,
+      "medianReturn": -0.34271634886721103,
+      "edgePValue": 0.12687312687312688,
+      "fraction": 0.029206530505530647
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age<7d|vol>=100k|p7d<2%": {
+     "train": {
+      "n": 0,
+      "nDied": 0,
+      "meanReturn": null,
+      "medianReturn": null,
+      "edgePValue": 1,
+      "fraction": 0.03650062327548925
+     },
+     "test": {
+      "n": 0,
+      "nDied": 0,
+      "meanReturn": null,
+      "medianReturn": null,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age<7d|vol>=100k|p7d2-10%": {
+     "train": {
+      "n": 363,
+      "nDied": 37,
+      "meanReturn": 1.4262244787417129,
+      "medianReturn": -0.5286728225343715,
+      "edgePValue": 0.000999000999000999,
+      "fraction": 0.08449571956845123
+     },
+     "test": {
+      "n": 105,
+      "nDied": 5,
+      "meanReturn": -0.012585355178088498,
+      "medianReturn": -0.003505142505871861,
+      "edgePValue": 0.5504495504495505,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age<7d|vol>=100k|p7d>=10%": {
+     "train": {
+      "n": 170,
+      "nDied": 45,
+      "meanReturn": 2.6199040070587576,
+      "medianReturn": -0.5481372541527112,
+      "edgePValue": 0.03196803196803197,
+      "fraction": 0.04227823200506785
+     },
+     "test": {
+      "n": 38,
+      "nDied": 15,
+      "meanReturn": -0.2837941330930447,
+      "medianReturn": -0.5538417020977433,
+      "edgePValue": 0.9280719280719281,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol<1k|p7d<2%": {
+     "train": {
+      "n": 1059,
+      "nDied": 6,
+      "meanReturn": 0.23293500515835763,
+      "medianReturn": -0.07725164553752462,
+      "edgePValue": 0.023976023976023976,
+      "fraction": 0.04243214134819828
+     },
+     "test": {
+      "n": 372,
+      "nDied": 1,
+      "meanReturn": -0.07095634928200337,
+      "medianReturn": -0.04969622113707478,
+      "edgePValue": 0.998001998001998,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol<1k|p7d2-10%": {
+     "train": {
+      "n": 516,
+      "nDied": 3,
+      "meanReturn": -0.007268903233297449,
+      "medianReturn": -0.09737052533296847,
+      "edgePValue": 0.6073926073926074,
+      "fraction": 0.006724311037459815
+     },
+     "test": {
+      "n": 181,
+      "nDied": 3,
+      "meanReturn": -0.060866186843140865,
+      "medianReturn": -0.14181248508070665,
+      "edgePValue": 0.8131868131868132,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age7-30d|vol<1k|p7d>=10%": {
+     "train": {
+      "n": 676,
+      "nDied": 432,
+      "meanReturn": 3.1875390906305414,
+      "medianReturn": -0.0935117711400899,
+      "edgePValue": 0.35764235764235763,
+      "fraction": 0.008213326228746973
+     },
+     "test": {
+      "n": 268,
+      "nDied": 165,
+      "meanReturn": -0.12746062669705455,
+      "medianReturn": -0.07258485686242999,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age7-30d|vol1k-10k|p7d<2%": {
+     "train": {
+      "n": 368,
+      "nDied": 4,
+      "meanReturn": 0.2725236245239882,
+      "medianReturn": -0.054793002969894755,
+      "edgePValue": 0.000999000999000999,
+      "fraction": 0.18262071994909768
+     },
+     "test": {
+      "n": 126,
+      "nDied": 0,
+      "meanReturn": -0.0278428099698353,
+      "medianReturn": -0.042870789468110064,
+      "edgePValue": 0.7732267732267732,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol1k-10k|p7d2-10%": {
+     "train": {
+      "n": 261,
+      "nDied": 2,
+      "meanReturn": 0.32593577768943643,
+      "medianReturn": -0.1565384759606404,
+      "edgePValue": 0.01998001998001998,
+      "fraction": 0.07729341466107847
+     },
+     "test": {
+      "n": 100,
+      "nDied": 1,
+      "meanReturn": -0.11999939151096126,
+      "medianReturn": -0.21960492436971268,
+      "edgePValue": 0.994005994005994,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol1k-10k|p7d>=10%": {
+     "train": {
+      "n": 166,
+      "nDied": 44,
+      "meanReturn": 0.8676853305425504,
+      "medianReturn": -0.16666254124779922,
+      "edgePValue": 0.001998001998001998,
+      "fraction": 0.1186421184295168
+     },
+     "test": {
+      "n": 49,
+      "nDied": 17,
+      "meanReturn": -0.17970806406305032,
+      "medianReturn": -0.24377563435285443,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol10k-100k|p7d<2%": {
+     "train": {
+      "n": 250,
+      "nDied": 3,
+      "meanReturn": 0.2484669203978448,
+      "medianReturn": -0.05128882506477339,
+      "edgePValue": 0.014985014985014986,
+      "fraction": 0.09322592796849108
+     },
+     "test": {
+      "n": 50,
+      "nDied": 0,
+      "meanReturn": -0.07108460671514523,
+      "medianReturn": -0.10035960745855743,
+      "edgePValue": 0.7332667332667333,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol10k-100k|p7d2-10%": {
+     "train": {
+      "n": 287,
+      "nDied": 4,
+      "meanReturn": 0.4470848565845416,
+      "medianReturn": -0.16028273294234718,
+      "edgePValue": 0.000999000999000999,
+      "fraction": 0.14009541903394046
+     },
+     "test": {
+      "n": 76,
+      "nDied": 2,
+      "meanReturn": 0.10430442629101266,
+      "medianReturn": -0.24960849477045316,
+      "edgePValue": 0.3776223776223776,
+      "fraction": 0.00781015587424648
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol10k-100k|p7d>=10%": {
+     "train": {
+      "n": 197,
+      "nDied": 54,
+      "meanReturn": -0.022942802211669222,
+      "medianReturn": -0.2920661634699927,
+      "edgePValue": 0.6433566433566433,
+      "fraction": 0.006830420433496279
+     },
+     "test": {
+      "n": 33,
+      "nDied": 13,
+      "meanReturn": 0.0016436979066429757,
+      "medianReturn": -0.36809408995431203,
+      "edgePValue": 0.5514485514485514,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age7-30d|vol>=100k|p7d<2%": {
+     "train": {
+      "n": 136,
+      "nDied": 2,
+      "meanReturn": 0.7198478927856469,
+      "medianReturn": -0.19716001639429137,
+      "edgePValue": 0.08391608391608392,
+      "fraction": 0.07206376470961198
+     },
+     "test": {
+      "n": 119,
+      "nDied": 2,
+      "meanReturn": -0.040857310560688524,
+      "medianReturn": -0.0009409014078183287,
+      "edgePValue": 0.999000999000999,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol>=100k|p7d2-10%": {
+     "train": {
+      "n": 377,
+      "nDied": 5,
+      "meanReturn": 0.33569827774034106,
+      "medianReturn": -0.19539696876468013,
+      "edgePValue": 0.026973026973026972,
+      "fraction": 0.05588984020483011
+     },
+     "test": {
+      "n": 41,
+      "nDied": 0,
+      "meanReturn": -0.11413171078284001,
+      "medianReturn": -0.22378766596876398,
+      "edgePValue": 0.8931068931068931,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age7-30d|vol>=100k|p7d>=10%": {
+     "train": {
+      "n": 134,
+      "nDied": 36,
+      "meanReturn": 0.132482925915665,
+      "medianReturn": -0.3240518894552373,
+      "edgePValue": 0.2807192807192807,
+      "fraction": 0.026136108582884468
+     },
+     "test": {
+      "n": 10,
+      "nDied": 4,
+      "meanReturn": -0.3394711152350477,
+      "medianReturn": -0.5013356109935432,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d<2%": {
+     "train": {
+      "n": 1409,
+      "nDied": 4,
+      "meanReturn": 0.5778692750179315,
+      "medianReturn": -0.06762097514360776,
+      "edgePValue": 0.13486513486513488,
+      "fraction": 0.01806912004980816
+     },
+     "test": {
+      "n": 552,
+      "nDied": 1,
+      "meanReturn": -0.07559562412013543,
+      "medianReturn": -0.04317302778534077,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d2-10%": {
+     "train": {
+      "n": 690,
+      "nDied": 23,
+      "meanReturn": -0.020071914658717393,
+      "medianReturn": -0.07571890275288867,
+      "edgePValue": 0.7872127872127872,
+      "fraction": 0.0014820951913905814
+     },
+     "test": {
+      "n": 257,
+      "nDied": 13,
+      "meanReturn": 0.02704308447970678,
+      "medianReturn": -0.10279862374707192,
+      "edgePValue": 0.42357642357642356,
+      "fraction": 0.0037549464781809943
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age30-90d|vol<1k|p7d>=10%": {
+     "train": {
+      "n": 445,
+      "nDied": 273,
+      "meanReturn": -0.08334583865124816,
+      "medianReturn": -0.04963707278173701,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "test": {
+      "n": 197,
+      "nDied": 135,
+      "meanReturn": -0.06839249719952649,
+      "medianReturn": -0.04334815962358429,
+      "edgePValue": 0.994005994005994,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age30-90d|vol1k-10k|p7d<2%": {
+     "train": {
+      "n": 702,
+      "nDied": 3,
+      "meanReturn": 2.1474162814861932,
+      "medianReturn": -0.04001606735666324,
+      "edgePValue": 0.003996003996003996,
+      "fraction": 0.08794490683415465
+     },
+     "test": {
+      "n": 152,
+      "nDied": 0,
+      "meanReturn": 0.1077557100298928,
+      "medianReturn": -0.03004384151847811,
+      "edgePValue": 0.3086913086913087,
+      "fraction": 0.020368770562277365
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age30-90d|vol1k-10k|p7d2-10%": {
+     "train": {
+      "n": 412,
+      "nDied": 10,
+      "meanReturn": 0.11477040988447164,
+      "medianReturn": -0.10706407717749111,
+      "edgePValue": 0.08791208791208792,
+      "fraction": 0.05609494594603967
+     },
+     "test": {
+      "n": 104,
+      "nDied": 4,
+      "meanReturn": -0.049089930647633964,
+      "medianReturn": -0.13328109055693393,
+      "edgePValue": 0.8081918081918081,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age30-90d|vol1k-10k|p7d>=10%": {
+     "train": {
+      "n": 112,
+      "nDied": 39,
+      "meanReturn": 0.07254488129170976,
+      "medianReturn": -0.13409488154131405,
+      "edgePValue": 0.16383616383616384,
+      "fraction": 0.059452478805274336
+     },
+     "test": {
+      "n": 24,
+      "nDied": 11,
+      "meanReturn": -0.07499249713930183,
+      "medianReturn": -0.19733197575538852,
+      "edgePValue": 0.8111888111888111,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age30-90d|vol10k-100k|p7d<2%": {
+     "train": {
+      "n": 429,
+      "nDied": 2,
+      "meanReturn": 0.0021845954914812464,
+      "medianReturn": -0.06280353601944655,
+      "edgePValue": 0.4955044955044955,
+      "fraction": 0.01833240132606495
+     },
+     "test": {
+      "n": 134,
+      "nDied": 0,
+      "meanReturn": -0.027854474670159116,
+      "medianReturn": -0.0007600615612142758,
+      "edgePValue": 0.986013986013986,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age30-90d|vol10k-100k|p7d2-10%": {
+     "train": {
+      "n": 356,
+      "nDied": 10,
+      "meanReturn": 0.22350501548185828,
+      "medianReturn": -0.13301655314387562,
+      "edgePValue": 0.01998001998001998,
+      "fraction": 0.07678008815170453
+     },
+     "test": {
+      "n": 46,
+      "nDied": 1,
+      "meanReturn": -0.10671621787613461,
+      "medianReturn": -0.14169282539250339,
+      "edgePValue": 0.988011988011988,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age30-90d|vol10k-100k|p7d>=10%": {
+     "train": {
+      "n": 98,
+      "nDied": 35,
+      "meanReturn": -0.0530892049782942,
+      "medianReturn": -0.14706788734697185,
+      "edgePValue": 0.8761238761238761,
+      "fraction": 0.009627941905584032
+     },
+     "test": {
+      "n": 16,
+      "nDied": 5,
+      "meanReturn": -0.14676267603734278,
+      "medianReturn": -0.1610054764973992,
+      "edgePValue": 0.996003996003996,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age30-90d|vol>=100k|p7d<2%": {
+     "train": {
+      "n": 309,
+      "nDied": 0,
+      "meanReturn": 0.0607566127614878,
+      "medianReturn": -0.06533376377754241,
+      "edgePValue": 0.029970029970029972,
+      "fraction": 0.07950786968980722
+     },
+     "test": {
+      "n": 140,
+      "nDied": 0,
+      "meanReturn": -0.030299350058859247,
+      "medianReturn": -0.0018475900421419666,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "not-replicated",
+     "fraction": 0
+    },
+    "age30-90d|vol>=100k|p7d2-10%": {
+     "train": {
+      "n": 302,
+      "nDied": 3,
+      "meanReturn": -0.039858821816498524,
+      "medianReturn": -0.17088611155427225,
+      "edgePValue": 0.913086913086913,
+      "fraction": 0.0022103447872437038
+     },
+     "test": {
+      "n": 30,
+      "nDied": 0,
+      "meanReturn": -0.181416081831044,
+      "medianReturn": -0.2432803971085476,
+      "edgePValue": 0.995004995004995,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age30-90d|vol>=100k|p7d>=10%": {
+     "train": {
+      "n": 56,
+      "nDied": 16,
+      "meanReturn": 0.0339015717130064,
+      "medianReturn": -0.13844957178892248,
+      "edgePValue": 0.44555444555444557,
+      "fraction": 0.03138131380876159
+     },
+     "test": {
+      "n": 3,
+      "nDied": 0,
+      "meanReturn": 1.496697977579647,
+      "medianReturn": 0.5967123089722137,
+      "edgePValue": 0.23676323676323677,
+      "fraction": 0.005747082111926385
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d<2%": {
+     "train": {
+      "n": 4220,
+      "nDied": 8,
+      "meanReturn": -0.031337612320350004,
+      "medianReturn": -0.05717603856813386,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "test": {
+      "n": 1865,
+      "nDied": 3,
+      "meanReturn": -0.0498233461096661,
+      "medianReturn": -0.05133105287654227,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d2-10%": {
+     "train": {
+      "n": 1681,
+      "nDied": 110,
+      "meanReturn": 0.0056577628280216905,
+      "medianReturn": -0.06363191650493083,
+      "edgePValue": 0.4985014985014985,
+      "fraction": 0.0027569524760581426
+     },
+     "test": {
+      "n": 717,
+      "nDied": 49,
+      "meanReturn": -0.056230593568570526,
+      "medianReturn": -0.0664617926248332,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol<1k|p7d>=10%": {
+     "train": {
+      "n": 903,
+      "nDied": 672,
+      "meanReturn": -0.07405247030871584,
+      "medianReturn": -0.052561503631178945,
+      "edgePValue": 0.989010989010989,
+      "fraction": 0
+     },
+     "test": {
+      "n": 457,
+      "nDied": 351,
+      "meanReturn": -0.10091367268753028,
+      "medianReturn": -0.046995005799813756,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d<2%": {
+     "train": {
+      "n": 1901,
+      "nDied": 1,
+      "meanReturn": 0.01577441480413896,
+      "medianReturn": -0.04033305576724889,
+      "edgePValue": 0.15784215784215785,
+      "fraction": 0.02771493574037963
+     },
+     "test": {
+      "n": 443,
+      "nDied": 2,
+      "meanReturn": -0.0063808325811088645,
+      "medianReturn": -0.04605447953392661,
+      "edgePValue": 0.6563436563436563,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d2-10%": {
+     "train": {
+      "n": 1009,
+      "nDied": 65,
+      "meanReturn": 0.039040239969080195,
+      "medianReturn": -0.07752335769771468,
+      "edgePValue": 0.13686313686313686,
+      "fraction": 0.03643391069170096
+     },
+     "test": {
+      "n": 279,
+      "nDied": 20,
+      "meanReturn": 0.18037303252269993,
+      "medianReturn": -0.06296418847603691,
+      "edgePValue": 0.3356643356643357,
+      "fraction": 0.02146225177521894
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol1k-10k|p7d>=10%": {
+     "train": {
+      "n": 18,
+      "nDied": 10,
+      "meanReturn": -0.032723948568646466,
+      "medianReturn": -0.10220900939114175,
+      "edgePValue": 0.7202797202797203,
+      "fraction": 0.031043301264148844
+     },
+     "test": {
+      "n": 4,
+      "nDied": 3,
+      "meanReturn": -0.16510321092563238,
+      "medianReturn": -0.13564461612014717,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d<2%": {
+     "train": {
+      "n": 1146,
+      "nDied": 2,
+      "meanReturn": -0.0022053761621836083,
+      "medianReturn": -0.04125482064910729,
+      "edgePValue": 0.5864135864135864,
+      "fraction": 0.007676715270811374
+     },
+     "test": {
+      "n": 269,
+      "nDied": 0,
+      "meanReturn": -0.009613869237269158,
+      "medianReturn": -0.0027085643044099106,
+      "edgePValue": 0.6753246753246753,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d2-10%": {
+     "train": {
+      "n": 799,
+      "nDied": 36,
+      "meanReturn": -0.010904100550914403,
+      "medianReturn": -0.08509025325065533,
+      "edgePValue": 0.7732267732267732,
+      "fraction": 0.0037548959083612034
+     },
+     "test": {
+      "n": 83,
+      "nDied": 5,
+      "meanReturn": -0.02661494196259271,
+      "medianReturn": -0.04358163657965763,
+      "edgePValue": 0.7472527472527473,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol10k-100k|p7d>=10%": {
+     "train": {
+      "n": 46,
+      "nDied": 27,
+      "meanReturn": 0.0005421264896430426,
+      "medianReturn": -0.11737648776880666,
+      "edgePValue": 0.5704295704295704,
+      "fraction": 0.03282806384286359
+     },
+     "test": {
+      "n": 4,
+      "nDied": 2,
+      "meanReturn": -0.20192668933630153,
+      "medianReturn": -0.19423872467389403,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d<2%": {
+     "train": {
+      "n": 704,
+      "nDied": 4,
+      "meanReturn": 0.03219715259815075,
+      "medianReturn": -0.06053694728951703,
+      "edgePValue": 0.1998001998001998,
+      "fraction": 0.031660079908320135
+     },
+     "test": {
+      "n": 212,
+      "nDied": 0,
+      "meanReturn": -0.03027459531050226,
+      "medianReturn": -0.0014220333598227164,
+      "edgePValue": 0.968031968031968,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d2-10%": {
+     "train": {
+      "n": 422,
+      "nDied": 24,
+      "meanReturn": -0.06116291273032305,
+      "medianReturn": -0.14050286080462854,
+      "edgePValue": 0.998001998001998,
+      "fraction": 0.00020889522465774798
+     },
+     "test": {
+      "n": 37,
+      "nDied": 2,
+      "meanReturn": -0.06416268297036284,
+      "medianReturn": -0.07944541627533142,
+      "edgePValue": 0.913086913086913,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    },
+    "age>=90d|vol>=100k|p7d>=10%": {
+     "train": {
+      "n": 34,
+      "nDied": 11,
+      "meanReturn": 0.25926151952038695,
+      "medianReturn": -0.08464787913895705,
+      "edgePValue": 0.33266733266733267,
+      "fraction": 0.05399675639282331
+     },
+     "test": {
+      "n": 1,
+      "nDied": 0,
+      "meanReturn": -0.2792815451863768,
+      "medianReturn": -0.2792815451863768,
+      "edgePValue": 1,
+      "fraction": 0
+     },
+     "status": "no-edge",
+     "fraction": 0
+    }
+   }
+  }
+ },
+ "bucketSummary": {
+  "train": [
+   {
+    "bucket": "age<7d|vol<1k|p7d<2%",
+    "n": 521,
+    "died": 3,
+    "mean": 0.7038763070459728,
+    "edge": 0.645952336593855,
+    "pEdge": 0.004995004995004995,
+    "untested": 0.0565372047721501,
+    "fraction": 0.0565372047721501
+   },
+   {
+    "bucket": "age<7d|vol<1k|p7d2-10%",
+    "n": 92,
+    "died": 2,
+    "mean": 0.12446335162393761,
+    "edge": 0.23889309064252753,
+    "pEdge": 0.3276723276723277,
+    "untested": 0.031393000141828914,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol<1k|p7d>=10%",
+    "n": 3,
+    "died": 0,
+    "mean": -0.28785284551098755,
+    "edge": 0.32576006327650947,
+    "pEdge": 0.967032967032967,
+    "untested": 0.029462090353998903,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol1k-10k|p7d<2%",
+    "n": 60,
+    "died": 1,
+    "mean": 0.28572237420387414,
+    "edge": 0.3222511719142314,
+    "pEdge": 0.0989010989010989,
+    "untested": 0.07232911658391983,
+    "fraction": 0.07232911658391983
+   },
+   {
+    "bucket": "age<7d|vol1k-10k|p7d2-10%",
+    "n": 227,
+    "died": 4,
+    "mean": 4.760965648528619,
+    "edge": 3.410263141500508,
+    "pEdge": 0.000999000999000999,
+    "untested": 0.10389796269258755,
+    "fraction": 0.10389796269258755
+   },
+   {
+    "bucket": "age<7d|vol1k-10k|p7d>=10%",
+    "n": 11,
+    "died": 1,
+    "mean": 3.09512848385034,
+    "edge": 0.6167861114984092,
+    "pEdge": 0.08491508491508491,
+    "untested": 0.11520467355840622,
+    "fraction": 0.11520467355840622
+   },
+   {
+    "bucket": "age<7d|vol10k-100k|p7d2-10%",
+    "n": 234,
+    "died": 1,
+    "mean": 1.0100902449448386,
+    "edge": 0.8107124621897048,
+    "pEdge": 0.000999000999000999,
+    "untested": 0.1328670582769257,
+    "fraction": 0.1328670582769257
+   },
+   {
+    "bucket": "age<7d|vol10k-100k|p7d>=10%",
+    "n": 43,
+    "died": 3,
+    "mean": 5.446624115497365,
+    "edge": 1.8784733008410468,
+    "pEdge": 0.13386613386613386,
+    "untested": 0.07428226529811169,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol>=100k|p7d2-10%",
+    "n": 363,
+    "died": 37,
+    "mean": 1.4262244787417129,
+    "edge": 1.192519073082824,
+    "pEdge": 0.000999000999000999,
+    "untested": 0.08449571956845123,
+    "fraction": 0.08449571956845123
+   },
+   {
+    "bucket": "age<7d|vol>=100k|p7d>=10%",
+    "n": 170,
+    "died": 45,
+    "mean": 2.6199040070587576,
+    "edge": 1.7770389861256808,
+    "pEdge": 0.03196803196803197,
+    "untested": 0.04227823200506785,
+    "fraction": 0.04227823200506785
+   },
+   {
+    "bucket": "age7-30d|vol<1k|p7d<2%",
+    "n": 1059,
+    "died": 6,
+    "mean": 0.23293500515835763,
+    "edge": 0.2425323688671918,
+    "pEdge": 0.023976023976023976,
+    "untested": 0.04243214134819828,
+    "fraction": 0.04243214134819828
+   },
+   {
+    "bucket": "age7-30d|vol<1k|p7d2-10%",
+    "n": 516,
+    "died": 3,
+    "mean": -0.007268903233297449,
+    "edge": 0.04978261523642695,
+    "pEdge": 0.6073926073926074,
+    "untested": 0.006724311037459815,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol<1k|p7d>=10%",
+    "n": 676,
+    "died": 432,
+    "mean": 3.1875390906305414,
+    "edge": 2.8211253483521594,
+    "pEdge": 0.35764235764235763,
+    "untested": 0.008213326228746973,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol1k-10k|p7d<2%",
+    "n": 368,
+    "died": 4,
+    "mean": 0.2725236245239882,
+    "edge": 0.28783234803154295,
+    "pEdge": 0.000999000999000999,
+    "untested": 0.18262071994909768,
+    "fraction": 0.18262071994909768
+   },
+   {
+    "bucket": "age7-30d|vol1k-10k|p7d2-10%",
+    "n": 261,
+    "died": 2,
+    "mean": 0.32593577768943643,
+    "edge": 0.3309863795866796,
+    "pEdge": 0.01998001998001998,
+    "untested": 0.07729341466107847,
+    "fraction": 0.07729341466107847
+   },
+   {
+    "bucket": "age7-30d|vol1k-10k|p7d>=10%",
+    "n": 166,
+    "died": 44,
+    "mean": 0.8676853305425504,
+    "edge": 0.6708744733986072,
+    "pEdge": 0.001998001998001998,
+    "untested": 0.1186421184295168,
+    "fraction": 0.1186421184295168
+   },
+   {
+    "bucket": "age7-30d|vol10k-100k|p7d<2%",
+    "n": 250,
+    "died": 3,
+    "mean": 0.2484669203978448,
+    "edge": 0.2758102147242547,
+    "pEdge": 0.014985014985014986,
+    "untested": 0.09322592796849108,
+    "fraction": 0.09322592796849108
+   },
+   {
+    "bucket": "age7-30d|vol10k-100k|p7d2-10%",
+    "n": 287,
+    "died": 4,
+    "mean": 0.4470848565845416,
+    "edge": 0.4204914700092078,
+    "pEdge": 0.000999000999000999,
+    "untested": 0.14009541903394046,
+    "fraction": 0.14009541903394046
+   },
+   {
+    "bucket": "age7-30d|vol10k-100k|p7d>=10%",
+    "n": 197,
+    "died": 54,
+    "mean": -0.022942802211669222,
+    "edge": 0.1006636801962848,
+    "pEdge": 0.6433566433566433,
+    "untested": 0.006830420433496279,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol>=100k|p7d<2%",
+    "n": 136,
+    "died": 2,
+    "mean": 0.7198478927856469,
+    "edge": 0.5606616884439227,
+    "pEdge": 0.08391608391608392,
+    "untested": 0.07206376470961198,
+    "fraction": 0.07206376470961198
+   },
+   {
+    "bucket": "age7-30d|vol>=100k|p7d2-10%",
+    "n": 377,
+    "died": 5,
+    "mean": 0.33569827774034106,
+    "edge": 0.3374739953081373,
+    "pEdge": 0.026973026973026972,
+    "untested": 0.05588984020483011,
+    "fraction": 0.05588984020483011
+   },
+   {
+    "bucket": "age7-30d|vol>=100k|p7d>=10%",
+    "n": 134,
+    "died": 36,
+    "mean": 0.132482925915665,
+    "edge": 0.222946825327554,
+    "pEdge": 0.2807192807192807,
+    "untested": 0.026136108582884468,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol<1k|p7d<2%",
+    "n": 1409,
+    "died": 4,
+    "mean": 0.5778692750179315,
+    "edge": 0.5623821428462368,
+    "pEdge": 0.13486513486513488,
+    "untested": 0.01806912004980816,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol<1k|p7d2-10%",
+    "n": 690,
+    "died": 23,
+    "mean": -0.020071914658717393,
+    "edge": 0.026034460682860767,
+    "pEdge": 0.7872127872127872,
+    "untested": 0.0014820951913905814,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol<1k|p7d>=10%",
+    "n": 445,
+    "died": 273,
+    "mean": -0.08334583865124816,
+    "edge": -0.0049028498088194835,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol1k-10k|p7d<2%",
+    "n": 702,
+    "died": 3,
+    "mean": 2.1474162814861932,
+    "edge": 1.9225724122911634,
+    "pEdge": 0.003996003996003996,
+    "untested": 0.08794490683415465,
+    "fraction": 0.08794490683415465
+   },
+   {
+    "bucket": "age30-90d|vol1k-10k|p7d2-10%",
+    "n": 412,
+    "died": 10,
+    "mean": 0.11477040988447164,
+    "edge": 0.15957471469978912,
+    "pEdge": 0.08791208791208792,
+    "untested": 0.05609494594603967,
+    "fraction": 0.05609494594603967
+   },
+   {
+    "bucket": "age30-90d|vol1k-10k|p7d>=10%",
+    "n": 112,
+    "died": 39,
+    "mean": 0.07254488129170976,
+    "edge": 0.20066920640874025,
+    "pEdge": 0.16383616383616384,
+    "untested": 0.059452478805274336,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol10k-100k|p7d<2%",
+    "n": 429,
+    "died": 2,
+    "mean": 0.0021845954914812464,
+    "edge": 0.06683182706965471,
+    "pEdge": 0.4955044955044955,
+    "untested": 0.01833240132606495,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol10k-100k|p7d2-10%",
+    "n": 356,
+    "died": 10,
+    "mean": 0.22350501548185828,
+    "edge": 0.24996629509967547,
+    "pEdge": 0.01998001998001998,
+    "untested": 0.07678008815170453,
+    "fraction": 0.07678008815170453
+   },
+   {
+    "bucket": "age30-90d|vol10k-100k|p7d>=10%",
+    "n": 98,
+    "died": 35,
+    "mean": -0.0530892049782942,
+    "edge": 0.14754597457637078,
+    "pEdge": 0.8761238761238761,
+    "untested": 0.009627941905584032,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol>=100k|p7d<2%",
+    "n": 309,
+    "died": 0,
+    "mean": 0.0607566127614878,
+    "edge": 0.1300504606290404,
+    "pEdge": 0.029970029970029972,
+    "untested": 0.07950786968980722,
+    "fraction": 0.07950786968980722
+   },
+   {
+    "bucket": "age30-90d|vol>=100k|p7d2-10%",
+    "n": 302,
+    "died": 3,
+    "mean": -0.039858821816498524,
+    "edge": 0.055670350411500556,
+    "pEdge": 0.913086913086913,
+    "untested": 0.0022103447872437038,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol>=100k|p7d>=10%",
+    "n": 56,
+    "died": 16,
+    "mean": 0.0339015717130064,
+    "edge": 0.2327905966023197,
+    "pEdge": 0.44555444555444557,
+    "untested": 0.03138131380876159,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol<1k|p7d<2%",
+    "n": 4220,
+    "died": 8,
+    "mean": -0.031337612320350004,
+    "edge": -0.022645342346763037,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol<1k|p7d2-10%",
+    "n": 1681,
+    "died": 110,
+    "mean": 0.0056577628280216905,
+    "edge": 0.024664539229597885,
+    "pEdge": 0.4985014985014985,
+    "untested": 0.0027569524760581426,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol<1k|p7d>=10%",
+    "n": 903,
+    "died": 672,
+    "mean": -0.07405247030871584,
+    "edge": -0.03235546922705994,
+    "pEdge": 0.989010989010989,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol1k-10k|p7d<2%",
+    "n": 1901,
+    "died": 1,
+    "mean": 0.01577441480413896,
+    "edge": 0.032185910842875164,
+    "pEdge": 0.15784215784215785,
+    "untested": 0.02771493574037963,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol1k-10k|p7d2-10%",
+    "n": 1009,
+    "died": 65,
+    "mean": 0.039040239969080195,
+    "edge": 0.06655405516935776,
+    "pEdge": 0.13686313686313686,
+    "untested": 0.03643391069170096,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol1k-10k|p7d>=10%",
+    "n": 18,
+    "died": 10,
+    "mean": -0.032723948568646466,
+    "edge": 0.2866763896588064,
+    "pEdge": 0.7202797202797203,
+    "untested": 0.031043301264148844,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol10k-100k|p7d<2%",
+    "n": 1146,
+    "died": 2,
+    "mean": -0.0022053761621836083,
+    "edge": 0.02559348633398897,
+    "pEdge": 0.5864135864135864,
+    "untested": 0.007676715270811374,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol10k-100k|p7d2-10%",
+    "n": 799,
+    "died": 36,
+    "mean": -0.010904100550914403,
+    "edge": 0.028592290004272686,
+    "pEdge": 0.7732267732267732,
+    "untested": 0.0037548959083612034,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol10k-100k|p7d>=10%",
+    "n": 46,
+    "died": 27,
+    "mean": 0.0005421264896430426,
+    "edge": 0.2359026224145273,
+    "pEdge": 0.5704295704295704,
+    "untested": 0.03282806384286359,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol>=100k|p7d<2%",
+    "n": 704,
+    "died": 4,
+    "mean": 0.03219715259815075,
+    "edge": 0.07099955283968323,
+    "pEdge": 0.1998001998001998,
+    "untested": 0.031660079908320135,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol>=100k|p7d2-10%",
+    "n": 422,
+    "died": 24,
+    "mean": -0.06116291273032305,
+    "edge": 0.016486773719914097,
+    "pEdge": 0.998001998001998,
+    "untested": 0.00020889522465774798,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol>=100k|p7d>=10%",
+    "n": 34,
+    "died": 11,
+    "mean": 0.25926151952038695,
+    "edge": 0.3226249008784715,
+    "pEdge": 0.33266733266733267,
+    "untested": 0.05399675639282331,
+    "fraction": 0
+   }
+  ],
+  "test": [
+   {
+    "bucket": "age<7d|vol<1k|p7d<2%",
+    "n": 218,
+    "died": 2,
+    "mean": 0.03273912208469336,
+    "edge": 0.01141789730751869,
+    "pEdge": 0.3986013986013986,
+    "untested": 0.00176612246114138,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol<1k|p7d2-10%",
+    "n": 22,
+    "died": 1,
+    "mean": -0.23836805813373393,
+    "edge": -0.0717240536853626,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol<1k|p7d>=10%",
+    "n": 1,
+    "died": 1,
+    "mean": -0.9732885936757075,
+    "edge": -0.04435174123116259,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol1k-10k|p7d<2%",
+    "n": 25,
+    "died": 1,
+    "mean": -0.021923172364260324,
+    "edge": -0.03243453263821676,
+    "pEdge": 0.5914085914085914,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol1k-10k|p7d2-10%",
+    "n": 88,
+    "died": 1,
+    "mean": -0.04797884437879383,
+    "edge": -0.041108380723430406,
+    "pEdge": 0.6883116883116883,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol1k-10k|p7d>=10%",
+    "n": 1,
+    "died": 0,
+    "mean": -0.2484643612084383,
+    "edge": -0.03717526368198138,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol10k-100k|p7d2-10%",
+    "n": 92,
+    "died": 5,
+    "mean": 0.3389766523747361,
+    "edge": 0.1441646601447677,
+    "pEdge": 0.04095904095904096,
+    "untested": 0.06582606167647431,
+    "fraction": 0.06582606167647431
+   },
+   {
+    "bucket": "age<7d|vol10k-100k|p7d>=10%",
+    "n": 29,
+    "died": 1,
+    "mean": 0.2970802567336501,
+    "edge": 0.03960535019073607,
+    "pEdge": 0.12687312687312688,
+    "untested": 0.029206530505530647,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol>=100k|p7d2-10%",
+    "n": 105,
+    "died": 5,
+    "mean": -0.012585355178088498,
+    "edge": -0.023549753972544375,
+    "pEdge": 0.5504495504495505,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age<7d|vol>=100k|p7d>=10%",
+    "n": 38,
+    "died": 15,
+    "mean": -0.2837941330930447,
+    "edge": -0.10355372701597623,
+    "pEdge": 0.9280719280719281,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol<1k|p7d<2%",
+    "n": 372,
+    "died": 1,
+    "mean": -0.07095634928200337,
+    "edge": -0.06335169322794403,
+    "pEdge": 0.998001998001998,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol<1k|p7d2-10%",
+    "n": 181,
+    "died": 3,
+    "mean": -0.060866186843140865,
+    "edge": -0.05168333483728727,
+    "pEdge": 0.8131868131868132,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol<1k|p7d>=10%",
+    "n": 268,
+    "died": 165,
+    "mean": -0.12746062669705455,
+    "edge": -0.102352405504061,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol1k-10k|p7d<2%",
+    "n": 126,
+    "died": 0,
+    "mean": -0.0278428099698353,
+    "edge": -0.031037306756065614,
+    "pEdge": 0.7732267732267732,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol1k-10k|p7d2-10%",
+    "n": 100,
+    "died": 1,
+    "mean": -0.11999939151096126,
+    "edge": -0.07753088210887156,
+    "pEdge": 0.994005994005994,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol1k-10k|p7d>=10%",
+    "n": 49,
+    "died": 17,
+    "mean": -0.17970806406305032,
+    "edge": -0.08263041885742872,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol10k-100k|p7d<2%",
+    "n": 50,
+    "died": 0,
+    "mean": -0.07108460671514523,
+    "edge": -0.04706978404284833,
+    "pEdge": 0.7332667332667333,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol10k-100k|p7d2-10%",
+    "n": 76,
+    "died": 2,
+    "mean": 0.10430442629101266,
+    "edge": 0.02511874504230706,
+    "pEdge": 0.3776223776223776,
+    "untested": 0.00781015587424648,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol10k-100k|p7d>=10%",
+    "n": 33,
+    "died": 13,
+    "mean": 0.0016436979066429757,
+    "edge": -0.025954851426703847,
+    "pEdge": 0.5514485514485514,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol>=100k|p7d<2%",
+    "n": 119,
+    "died": 2,
+    "mean": -0.040857310560688524,
+    "edge": -0.03821122021640725,
+    "pEdge": 0.999000999000999,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol>=100k|p7d2-10%",
+    "n": 41,
+    "died": 0,
+    "mean": -0.11413171078284001,
+    "edge": -0.058054166047994925,
+    "pEdge": 0.8931068931068931,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age7-30d|vol>=100k|p7d>=10%",
+    "n": 10,
+    "died": 4,
+    "mean": -0.3394711152350477,
+    "edge": -0.06273589475475609,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol<1k|p7d<2%",
+    "n": 552,
+    "died": 1,
+    "mean": -0.07559562412013543,
+    "edge": -0.06937886776841173,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol<1k|p7d2-10%",
+    "n": 257,
+    "died": 13,
+    "mean": 0.02704308447970678,
+    "edge": 0.009646597872870057,
+    "pEdge": 0.42357642357642356,
+    "untested": 0.0037549464781809943,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol<1k|p7d>=10%",
+    "n": 197,
+    "died": 135,
+    "mean": -0.06839249719952649,
+    "edge": -0.05717023306051391,
+    "pEdge": 0.994005994005994,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol1k-10k|p7d<2%",
+    "n": 152,
+    "died": 0,
+    "mean": 0.1077557100298928,
+    "edge": 0.05108186767410314,
+    "pEdge": 0.3086913086913087,
+    "untested": 0.020368770562277365,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol1k-10k|p7d2-10%",
+    "n": 104,
+    "died": 4,
+    "mean": -0.049089930647633964,
+    "edge": -0.042213676755037684,
+    "pEdge": 0.8081918081918081,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol1k-10k|p7d>=10%",
+    "n": 24,
+    "died": 11,
+    "mean": -0.07499249713930183,
+    "edge": -0.04279078388720839,
+    "pEdge": 0.8111888111888111,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol10k-100k|p7d<2%",
+    "n": 134,
+    "died": 0,
+    "mean": -0.027854474670159116,
+    "edge": -0.030934772976388032,
+    "pEdge": 0.986013986013986,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol10k-100k|p7d2-10%",
+    "n": 46,
+    "died": 1,
+    "mean": -0.10671621787613461,
+    "edge": -0.05763824173269396,
+    "pEdge": 0.988011988011988,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol10k-100k|p7d>=10%",
+    "n": 16,
+    "died": 5,
+    "mean": -0.14676267603734278,
+    "edge": -0.050469311097150873,
+    "pEdge": 0.996003996003996,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol>=100k|p7d<2%",
+    "n": 140,
+    "died": 0,
+    "mean": -0.030299350058859247,
+    "edge": -0.032283942828796,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol>=100k|p7d2-10%",
+    "n": 30,
+    "died": 0,
+    "mean": -0.181416081831044,
+    "edge": -0.06883630558157168,
+    "pEdge": 0.995004995004995,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age30-90d|vol>=100k|p7d>=10%",
+    "n": 3,
+    "died": 0,
+    "mean": 1.496697977579647,
+    "edge": 0.009552006427838846,
+    "pEdge": 0.23676323676323677,
+    "untested": 0.005747082111926385,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol<1k|p7d<2%",
+    "n": 1865,
+    "died": 3,
+    "mean": -0.0498233461096661,
+    "edge": -0.049072151534454475,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol<1k|p7d2-10%",
+    "n": 717,
+    "died": 49,
+    "mean": -0.056230593568570526,
+    "edge": -0.053639624062844726,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol<1k|p7d>=10%",
+    "n": 457,
+    "died": 351,
+    "mean": -0.10091367268753028,
+    "edge": -0.08909117717932899,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol1k-10k|p7d<2%",
+    "n": 443,
+    "died": 2,
+    "mean": -0.0063808325811088645,
+    "edge": -0.011662884169620372,
+    "pEdge": 0.6563436563436563,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol1k-10k|p7d2-10%",
+    "n": 279,
+    "died": 20,
+    "mean": 0.18037303252269993,
+    "edge": 0.1235299176863984,
+    "pEdge": 0.3356643356643357,
+    "untested": 0.02146225177521894,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol1k-10k|p7d>=10%",
+    "n": 4,
+    "died": 3,
+    "mean": -0.16510321092563238,
+    "edge": -0.0400639434074377,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol10k-100k|p7d<2%",
+    "n": 269,
+    "died": 0,
+    "mean": -0.009613869237269158,
+    "edge": -0.01651048264362294,
+    "pEdge": 0.6753246753246753,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol10k-100k|p7d2-10%",
+    "n": 83,
+    "died": 5,
+    "mean": -0.02661494196259271,
+    "edge": -0.031231024336423368,
+    "pEdge": 0.7472527472527473,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol10k-100k|p7d>=10%",
+    "n": 4,
+    "died": 2,
+    "mean": -0.20192668933630153,
+    "edge": -0.04148023103861714,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol>=100k|p7d<2%",
+    "n": 212,
+    "died": 0,
+    "mean": -0.03027459531050226,
+    "edge": -0.03180913934775632,
+    "pEdge": 0.968031968031968,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol>=100k|p7d2-10%",
+    "n": 37,
+    "died": 2,
+    "mean": -0.06416268297036284,
+    "edge": -0.04292158058814982,
+    "pEdge": 0.913086913086913,
+    "untested": 0,
+    "fraction": 0
+   },
+   {
+    "bucket": "age>=90d|vol>=100k|p7d>=10%",
+    "n": 1,
+    "died": 0,
+    "mean": -0.2792815451863768,
+    "edge": -0.03748038431542628,
+    "pEdge": 1,
+    "untested": 0,
+    "fraction": 0
+   }
+  ]
+ },
+ "elapsedMs": 18621
+}

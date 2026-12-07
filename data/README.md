@@ -8,7 +8,7 @@ Generated data for the CoinGecko data layer. Raw CoinGecko responses and snapsho
 | `probe/` | Raw samples and `summary.json` from `scripts/probe.ts`. Optional `known-pools.txt` for probe section c. | No (gitignored) |
 | `snapshots/<date>.json[.gz]` | `PoolRecord[]` (see `src/lib/types.ts`), ascending by `createdAt`. Raw CoinGecko data. | No (gitignored; not redistributed) |
 | `snapshots/<date>.manifest.json` | Counts, discovery windows, error summary, and HTTP and cache stats for that snapshot. | Yes, with its snapshot |
-| `models/` | Trained model, evaluation report and backtest story (`scripts/train.ts`, `scripts/graveyard-story.ts`). Derived aggregates only. | Yes |
+| `models/` | Trained model, evaluation report, backtest story, its statistics and the Risk Card's sizing table (`scripts/train.ts`, `scripts/graveyard-story.ts`, `scripts/stats.ts`, `scripts/sizing.ts`). Derived aggregates only. | Yes |
 | `precomputed/` | Dataset metadata and the backtest grid served when no raw snapshot is present (`scripts/precompute.ts`). Derived aggregates only. | Yes |
 | `seeds/solana-pools.txt` | Hand-curated pool addresses, one per line, `#` comments allowed. Used by `build-dataset.ts --source=seeds`. Add only verified addresses. | Yes (create it when needed) |
 

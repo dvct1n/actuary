@@ -15,6 +15,10 @@ Scripts that reproduce every number below:
   with `--bt3Only`).
 - `npx tsx scripts/graveyard-story.ts`: runs the parameter sweep behind the demo story and writes
   `data/models/story-latest.json`, which holds every row of the sweep.
+- `npx tsx scripts/stats.ts`: bootstrap intervals and multiple-testing corrections for the story's claims, written to
+  `data/models/stats-latest.json` (fixed seed; see [Statistical tests](#statistical-tests)).
+- `npx tsx scripts/sizing.ts [--write-table=1]`: the Risk Card's empirical Kelly table (`src/lib/core/sizing-table.ts`)
+  and its out-of-time check, written to `data/models/sizing-latest.json` (see [Sizing](#sizing-risk-card)).
 
 ## Data
 
@@ -384,8 +388,13 @@ shows up in 45 of 192 settings, mostly with long holds and no stops.
 The point-in-time filter beats a same-size random filter more often at the pre-declared primary threshold (141 of 192
 at maxP7d 0.1, against 97 under bt3) and a little less often at 0.05 (161 against 168), but its typical gain is half
 as large (7.2 pp against 15.0 pp) and it rarely makes a setting profitable: no filtered setting is
-positive at 0.1, and 3 are at 0.05 (bt3: 28 and 53). The filter is a modest
-risk reducer, not an edge.
+positive at 0.1, and 3 are at 0.05 (bt3: 28 and 53). These are counts of point estimates. After correcting for the 192
+settings ([Statistical tests](#statistical-tests)) the evidence is weak at the primary threshold: White's Reality Check
+p = 0.031 with pools resampled and 0.072 with entry days resampled, and only 12 of 192 settings (0 by entry day) are
+significant one by one after the Romano-Wolf correction. It is stronger at 0.05 (p = 0.0005 / 0.0015; 31 / 16 settings)
+and absent at 0.2 (p = 0.081 / 0.041; 0 / 1 settings). In the representative setting the filter does not beat the
+placebo (95% interval of the difference −11.3 to +9.8 pp at 0.1). The filter is at best a modest risk reducer at strict
+thresholds, not an edge.
 
 Representative setting: the median member of the (i)+(ii) group, not the most dramatic one. Under bt4 it is
 **buy pools that traded ≥ $20k in the 24h up to their 3rd day, hold 7 days, no TP/SL** (bt3: the same with entry on the
@@ -399,6 +408,12 @@ when honest and filter results move):
 | honest + filter (maxP7d 0.1) | −87.8% (placebo median −85.2%) | 88.1% | 98.3% | 8.4% / 70.6% | 119 |
 | honest + filter (maxP7d 0.05) | −81.9% (placebo median −82.6%) | 82.5% | 99.0% | 8.4% / 66.3% | 95 |
 
+95% block-bootstrap intervals for the test window (pools resampled with all their trades, 1,000 resamples; entry days
+resampled in brackets): naive +118.1% (−11.5% to +409.2%; by day −12.9% to +392.7%), honest −91.3% (−98.7% to −76.5%;
+by day −98.9% to −71.8%), honest minus naive −501.3 to −81.5 pp, below zero in every resample. Filter minus placebo median:
+−10.6 to +5.0 pp at 0.2, −11.3 to +9.8 pp at 0.1, −19.1 to +16.0 pp at 0.05 (one-sided p 0.75 / 0.62 / 0.55): no
+significant difference. The naive interval is wide (37 trades): a profitable naive backtest here is itself fragile.
+
 Over the full timeline, the same setting gives naive +309.6% (59 trades) against honest −98.8% (684 trades, 91.4% in
 graveyard pools). At the signal level in the test window ($1,000 per signal, 152 signals), adding the graveyard costs
 −$16.8k, point-in-time death exits cost another −$2.5k (bt3's hindsight exits *saved* $2.2k), and the AMM costs
@@ -411,6 +426,122 @@ The bt3 representative (2nd day, ≥ $20k, 30 days, no exits) under bt4: naive +
 the signal level (175 signals): graveyard −$46.3k, death exits save $3.3k (bt3: $6.8k), AMM costs −$28.7k (bt3
 −$29.4k). The bt2 representative (≥ $50k) under bt4: naive +142.8%, honest −93.0%, filter 0.1 −96.5% (placebo −81.9%),
 filter 0.05 −87.4% (placebo −77.0%); full timeline naive +1,463% vs honest −99.7%.
+
+## Statistical tests
+
+`scripts/stats.ts` (fixed seed 20261207; `data/models/stats-latest.json`) puts error bars on the story's claims. Same
+snapshot, the same out-of-time window and the same split model as `scripts/graveyard-story.ts`; it checks that it
+reproduces the representative setting exactly before it resamples.
+
+**Representative setting, portfolio level.** The statistic is the cash-limited portfolio's total return (10% of equity per
+trade). Two block bootstraps, 1,000 resamples each: *by pool* (pools drawn with replacement, every trade of a drawn pool
+kept: 152 pools) and *by entry day* (calendar entry days drawn with replacement: 54 days). The placebo is re-drawn inside
+each resample (median of 10 random subsets with the filter's keep rate), so the interval for "filter minus placebo"
+includes the placebo's own noise. Results are in the [Story](#story).
+
+**The 192-setting sweep, multiple testing.** A portfolio per resample per setting would be too slow, so the sweep tests a
+per-signal statistic that one joint bootstrap can cover: `g = ln(1 + 0.1 R)`, where `R` is the signal's return after costs
+with $1,000 in (10% of the $10,000 start), i.e. its contribution to log growth at the backtest's sizing.
+
+- *Filter vs placebo*: `d = mean g of the signals the filter keeps − mean g of all signals`. A random filter with the same
+  keep rate has the second term as its expectation, so this is "filter minus placebo" without placebo noise.
+- *Honest below naive*: `d = mean g naive − mean g honest` (naive: survivors, no costs).
+
+H0 for each setting: `d <= 0`. Pools (327 across the sweep) or entry days (193) are resampled jointly for all settings
+(2,000 resamples), which keeps the strong dependence between overlapping settings. On studentised statistics we report
+White's Reality Check and Hansen's SPA (consistent version) for "no setting has `d > 0`", and Romano-Wolf stepdown
+adjusted p-values per setting (family-wise error control at 5%). p-values are floored at 1/2,001 ≈ 0.0005.
+
+| family (192 settings) | `d > 0` | significant at 5%, raw | after Romano-Wolf (pool / day) | Reality Check p (pool / day) | SPA p (pool) |
+|---|---|---|---|---|---|
+| honest below naive | 192 | 144 | 64 / 43 | 0.0005 / 0.0005 | 0.0005 |
+| filter beats placebo, maxP7d 0.2 | 125 | 43 | 0 / 1 | 0.081 / 0.041 | 0.081 |
+| filter beats placebo, **maxP7d 0.1 (primary)** | 149 | 65 | **12 / 0** | **0.031 / 0.072** | 0.031 |
+| filter beats placebo, maxP7d 0.05 | 168 | 86 | 31 / 16 | 0.0005 / 0.0015 | 0.0005 |
+| filter beats placebo, all 576 (setting, cutoff) pairs | | 194 | 20 / 4 | 0.004 / 0.007 | 0.004 |
+
+Reading:
+
+- *Honest below naive* is overwhelming as a family (p at the floor with either clustering), and the point estimate favours
+  naive in all 192 settings. One by one, 64 of 192 settings (43 by entry day) survive the correction: many settings have
+  few naive trades (the survivors of a strict volume filter), so their own intervals are wide. The claim "honest is below
+  naive in every setting" is a statement about point estimates; "the survivorship gap is real" is the statistically
+  supported one.
+- *Filter beats placebo* is weak at the pre-declared primary threshold: significant as a family with pools resampled
+  (p = 0.031) but not with entry days resampled (p = 0.072), and only 12 (or 0) individual settings survive the
+  correction. It is significant at the strictest cutoff (0.05) and not at 0.2. The 141-of-192 count in the Story is a
+  count of point estimates and should not be read as 141 significant wins.
+- The SPA and Reality Check p-values coincide here because the best setting's statistic is far above the threshold at
+  which SPA stops re-centring poor settings.
+
+## Sizing (Risk Card)
+
+Before this change, the Risk Card's size cap was a death-aware Kelly fraction under **assumed** odds (a 55% chance of
++100% vs −100% if the pool survives, total loss on death, half Kelly). `scripts/sizing.ts` replaces the assumption with
+the historical return distribution.
+
+**Samples.** For every pool in the universe and every entry age 1, 8, 15, ... 365 days (non-overlapping 7-day holds), a
+would-be trade: buy at the first daily close at that age and hold 7 days (the card's horizon), exactly as the honest
+backtest does it: calibrated entry and exit costs at $25 (the card's default size), and a forced exit when the app's death
+rule fires point-in-time. Pools already dead at entry are left out (the card BLOCKs them; 30,407 such pool-ages). That
+gives 32,604 trades in 2,506 pools: 24,354 whose entry and full hold end before the split (2026-01-09), 8,070 entered
+after it. Each trade has its return after costs, whether the pool was declared dead during the hold, and its bucket.
+
+**Buckets** (fixed before looking at returns, `src/lib/core/sizing.ts`): pool age (< 7, 7-30, 30-90, 90+ days) x trailing
+24h volume (< $1k, $1k-10k, $10k-100k, $100k+) x P(death 7d) from the split model (< 2%, 2-10%, 10%+): 48 buckets.
+
+**Kelly.** `f* = argmax mean ln(1 + f R)` over the bucket's trades, death outcomes included (no two-point assumption); the
+bucket is shrunk toward the pooled distribution with 100 pseudo-trades (weight n / (n + 100)); half Kelly. `f* = 0`
+exactly when the (shrunk) mean return is <= 0. Unit tests check that a two-point distribution gives the analytic
+`(p b − q) / b`, and that zero or negative edge gives 0.
+
+**What the data shows.** Pooled over the training window the mean 7-day return after costs is +34.4% but the median is
+−7.4%: the mean is carried by a handful of extreme winners (the largest is +220,611%; without the top 10 trades of 24,354
+the mean is +8.7%, without the top 50 +1.3%, without the top 100 −1.3%). By entry year the mean falls from +46.8% (2024)
+and +21.3% (2025) to −3.0% (2026); the median is negative every year. After the split the pooled mean is −3.5% (median
+−5.4%; trades in pools that died during the hold −21.8%). With costs at $1,000 instead of $25 the training-window mean is
+already −11.5%.
+
+Because a positive mean can rest on a few outliers, a bucket's edge must also pass a test: its own mean return > 0 with 90%
+one-sided confidence (pool-cluster bootstrap, 1,000 resamples). This test was added **after** the first run showed the
+outlier problem, so the out-of-time numbers below are not a blind test of it; both versions are reported.
+
+**Out-of-time check** (tables fitted on training-window trades only, applied to the 8,070 test-window trades; mean
+`ln(1 + f R)` per trade, in %, with a pool-cluster bootstrap 95% interval, 979 pools):
+
+| rule | mean log growth per trade | 95% interval | mean fraction | trades sized |
+|---|---|---|---|---|
+| no trade (f = 0) | 0 | | 0 | 0% |
+| empirical bucket Kelly, with edge test | −0.079% | −0.155% to +0.004% | 1.96% | 24% |
+| empirical bucket Kelly, no edge test | −0.088% | −0.170% to +0.001% | 2.65% | 69% |
+| old illustrative rule (p = 0.55, b = 1, d = p7d, half Kelly) | −0.124% | −0.181% to −0.062% | 3.40% | 85% |
+| pooled empirical Kelly (no buckets) | −0.167% | −0.230% to −0.102% | 3.65% | 100% |
+| fixed 1% | −0.039% | −0.059% to −0.018% | 1% | 100% |
+| fixed 2.5% (the card's $25 on $1,000) | −0.108% | −0.153% to −0.061% | 2.5% | 100% |
+| fixed 10% (the backtest's sizing) | −0.553% | −0.701% to −0.402% | 10% | 100% |
+
+The bucket rule loses less than the old illustrative rule (+0.045 pp per trade, interval −0.024 to +0.116, one-sided
+p = 0.10: not significant) and significantly less than pooled Kelly (+0.088 pp, interval +0.018 to +0.156). But **every
+rule that sizes anything loses out of time**; the best rule on this window was not to trade. Of the 19 buckets whose edge
+passed the test in training, the later window confirms none at its Bonferroni level (0.1 / 19); the closest is new pools
+(under 7 days) with $10k-100k volume and P(death 7d) 2-10% (training mean +101%, n = 234; later +33.9%, n = 92, p = 0.041),
+which would pass an uncorrected 10% test, about what chance alone gives among 19 buckets.
+
+**What the card uses** (`src/lib/core/sizing-table.ts`, `--write-table=1`): a bucket gets a fraction only if its edge passes
+the test in the training window (alpha 0.1) **and** again in the later window at alpha / (buckets carried over); the
+fraction is the smaller of the two windows' half-Kelly fractions. On this snapshot 0 of 48 buckets qualify (19 had an edge
+in training that did not hold; 29 had none), so every long-tail pool gets an empirical Kelly of 0. The card then says so:
+"No positive edge found historically for pools like this (<bucket>): mean 7-day return after costs X before 2026-01-09
+(n trades) and Y after (m). Any size is speculation.", `maxSizeUsd` is $0, and any requested size adds the CAUTION
+"no positive edge found historically for pools like this (empirical Kelly 0); any size is speculation". Dead pools stay
+BLOCK (size 0). Pools whose two sides are majors (SOL/USDC/USDT) are not in the data: no Kelly cap, only the 2%
+price-impact cap. The size is always also capped so that price impact <= 2%.
+
+Limits: one snapshot and essentially two market regimes (the 2024-25 memecoin boom and 2026); the replication rule uses the
+test window, so there is no third window to check it on; the bucket's p7d comes from the split model while the live card
+uses the production model (same recipe, trained on all data); training-window p7d scores are in-sample for that model
+(the returns are not); costs use the end-of-data reserve proxy like every backtest here; the 7-day returns of a card user
+who buys at an arbitrary moment may differ from buying at a daily close at a fixed age.
 
 ## Cost model vs Jupiter
 
@@ -836,7 +967,8 @@ same history. Then:
   `poolState.status = "crashed"` and gets CAUTION with the reason "crashed >95% from its all-time peak on <date> and never
   recovered above 10%; still trading, so not blocked". These thresholds are judgement calls, not estimated from data.
 - For a dead or crashed pool the model's probabilities are out of sample (it is trained on pool-days that are not dead
-  by the rule), so they are shown but do not set the verdict; the Kelly cap still uses p7d (1 for a dead pool).
+  by the rule), so they are shown but do not set the verdict. A dead pool is sized 0; a crashed pool is sized from its
+  bucket in the empirical Kelly table like any other pool (see [Sizing](#sizing-risk-card)).
 - A pool with at least 1 full silent day (the last closed day had no >= $100 volume) gets at least CAUTION, and the
   reason quotes the model's P(death 30d) ("silence counts toward the 14-day inactivity rule"). The model now prices
   silence, but the verdict reads P(death 7d), which stays low for a pool silent fewer than 7 days, so the explicit rule

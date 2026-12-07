@@ -11,7 +11,8 @@ per-pool death probability, and then use them three ways:
   runs the same strategy on two ledgers, *naive* (survivors, no costs) and *honest* (every pool including the dead ones,
   AMM fees and price impact, forced exits when a pool dies).
 - **Price risk before you trade.** A Risk Card gives P(death) at 1, 7 and 30 days, slippage, fee and an
-  ok / caution / block verdict, with a death-aware size cap.
+  ok / caution / block verdict, with a size cap from the historical 7-day returns of similar pools (deaths included):
+  $0 where no positive edge held out of time, which on the current data is every long-tail pool.
 - **Look back and hedge.** Wallet Autopsy, LP Lab and a Hedge and RWA monitor apply the same death probabilities to a wallet's
   history and to LP positions, and show what perp funding costs to hedge them.
 
@@ -40,7 +41,7 @@ Paper trading and Solana **devnet** only. Not financial advice.
 |---|---|---|
 | Survival curves | `/` | Kaplan-Meier curve with confidence bounds (precomputed by `scripts/train.ts`), optional strata. |
 | Graveyard Backtester | `/backtest` | Naive vs honest on the same signals. Parameters: entry age, minimum 24h volume at entry (no lookahead), hold, take-profit, stop-loss. Sweeps (up to 36 combinations). Optional survival filter, trained only on the first 70% of the timeline with point-in-time labels and features, with a same-window unfiltered baseline. Death exits happen when the death rule fires on the data known then. The hosted app serves a precomputed grid (see [Data policy](#data-policy)). Method: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). |
-| Risk Card | `/risk`, `/risk/<pool>` | Death probabilities at 1, 7 and 30 days (one logistic regression per horizon), price impact and all-in cost from a live Jupiter quote (server-side; the impact cap by a bounded search over Jupiter quotes), next to a cost model calibrated on Jupiter quotes with a 90% conformal band ("Model vs Jupiter", right under the verdict; the model is the fallback), fee, death-aware Kelly-style size cap, verdict with its reasons. Three more quotes on the pool itself measure its taker fee, catch pools whose reported reserve is not tradable depth, and anchor the model's curve; a CoinGecko-only depth check flags such pools, and a flagged pool with no Jupiter quote gets CAUTION ("depth unverified"). The app's own death rule runs on the pool's full candle history (paged back to creation, about 4 years at most): a pool dead by inactivity is BLOCK; a pool dead by the crash rule is BLOCK unless it still trades actively (then CAUTION, with the crash date); a pool with 1+ full silent day is at least CAUTION. Live Jupiter quote, paper trades kept in localStorage (for the analyzed size only), mainnet swap behind a flag. |
+| Risk Card | `/risk`, `/risk/<pool>` | Death probabilities at 1, 7 and 30 days (one logistic regression per horizon), price impact and all-in cost from a live Jupiter quote (server-side; the impact cap by a bounded search over Jupiter quotes), next to a cost model calibrated on Jupiter quotes with a 90% conformal band ("Model vs Jupiter", right under the verdict; the model is the fallback), fee, empirical death-aware Kelly size cap (half Kelly over past 7-day returns after costs of pools in the same age x volume x P(death 7d) bucket, sized only where the edge held before and after the out-of-time split; $0 otherwise), verdict with its reasons. Three more quotes on the pool itself measure its taker fee, catch pools whose reported reserve is not tradable depth, and anchor the model's curve; a CoinGecko-only depth check flags such pools, and a flagged pool with no Jupiter quote gets CAUTION ("depth unverified"). The app's own death rule runs on the pool's full candle history (paged back to creation, about 4 years at most): a pool dead by inactivity is BLOCK; a pool dead by the crash rule is BLOCK unless it still trades actively (then CAUTION, with the crash date); a pool with 1+ full silent day is at least CAUTION. Live Jupiter quote, paper trades kept in localStorage (for the analyzed size only), mainnet swap behind a flag. |
 | Wallet Autopsy | `/autopsy` | Recent swaps of a wallet priced against the one-minute candle at execution time (cost vs market), and the share of capital that went into pools that later died. |
 | LP Lab | `/lp` | Expected fees minus expected impermanent loss minus expected death loss for an LP position, with a horizon and price-ratio sensitivity table and break-even horizon. |
 | Hedge and RWA | `/hedge` | Perp funding, basis and open interest by venue for a Solana token, funding cost of a hedge, and the premium or discount of tokenized stocks (xStocks) on Solana. |
@@ -77,6 +78,8 @@ the server bundle in `next.config.ts`. What is committed is derived from it:
 | `data/models/survival-latest.json` | Model coefficients and metadata. |
 | `data/models/eval-latest.json` | Kaplan-Meier curves, out-of-sample metrics, data-quality counts. |
 | `data/models/story-latest.json` | Summary metrics of the 192-setting sweep behind the demo story. |
+| `data/models/stats-latest.json` | Bootstrap intervals and multiple-testing p-values for the story's claims (`scripts/stats.ts`). |
+| `data/models/sizing-latest.json` | Empirical Kelly buckets and their out-of-time check (`scripts/sizing.ts`); the card's table is `src/lib/core/sizing-table.ts`. |
 | `data/precomputed/dataset-meta.json` | Data version (hash), snapshot name, pool and filter counts. |
 | `data/precomputed/backtest-grid.json.gz` | Backtester results for every grid point (below): summary metrics, equity curves downsampled to 150 points, the 150 trades per ledger the UI lists (pool, dates, return, exit reason, death flags; no prices). |
 | `data/snapshots/<date>.manifest.json` | Build counts and request statistics. |
@@ -98,6 +101,8 @@ npx tsx scripts/train.ts                                    # survival model + o
 npx tsx scripts/precompute.ts                               # derived files for the hosted app -> data/precomputed/ (about 4 minutes)
 npx tsx scripts/graveyard-story.ts                          # 192-setting backtest sweep with placebo filters -> data/models/story-latest.json
 npx tsx scripts/diagnose-backtest.ts                        # splits the naive vs honest gap into its parts
+npx tsx scripts/stats.ts                                    # bootstrap CIs, Reality Check / SPA / Romano-Wolf -> data/models/stats-latest.json (~90 s)
+npx tsx scripts/sizing.ts --write-table=1                   # empirical Kelly table for the Risk Card -> src/lib/core/sizing-table.ts, data/models/sizing-latest.json
 ```
 
 A new snapshot gets a new data version, so the numbers will differ from the committed ones: pools keep trading
@@ -241,6 +246,10 @@ point-in-time (backtest `bt4`):
 - Naive looked strongly profitable (at least +20%) in 45 of 192 settings. The median share of honest trades in pools that are dead by the end of the data is 74%.
 - Representative setting (median of those 45): buy pools with at least $20k volume in the 24h up to their 3rd day, hold 7 days, no TP/SL.
   Test window: naive **+118.1%** (37 trades) vs honest **-91.3%** (152 trades, 75.7% in dead pools). Full timeline: naive +310% vs honest -98.8%.
+  95% block-bootstrap intervals (pools resampled): naive -11.5% to +409.2%, honest -98.7% to -76.5%, honest minus naive -501.3 to -81.5 points.
+- Significance over the whole sweep (`scripts/stats.ts`, per-signal log growth at 10% sizing, pools resampled jointly): "honest below naive in at
+  least one setting" has White's Reality Check p < 0.001; one by one, 64 of 192 settings stay significant after the Romano-Wolf correction
+  (43 with entry days resampled), because many settings have few naive trades.
 - bt3 → bt4 (removing the lookahead): median honest -76.3% → -78.9%; the bt3 representative (2nd day, $20k, 30 days) honest -90.6% → -88.6%;
   in that setting death exits saved $6.8k at the signal level with hindsight dating and $3.3k point-in-time
   ([before/after table](docs/METHODOLOGY.md#bt3--bt4-before-and-after)).
@@ -259,8 +268,22 @@ the same share of signals:
 Without lookahead the filter beats the placebo median in 141 of 192 settings at the primary cutoff, but its median gain over the unfiltered
 honest result halved (15.0 → 7.2 points), and no filtered setting is profitable at 0.1 (bt3: 28).
 In the representative setting the filtered result at 0.1 is -87.8% against a placebo median of -85.2%, and at 0.05 it is -81.9% against
--82.6%. We do not claim that the model makes this strategy profitable. What the data supports is that the survivorship gap is large and
-robust, and that the filter is a modest risk reducer.
+-82.6%.
+
+Those are counts of point estimates. Corrected for testing 192 settings, the filter's advantage over a random filter is **not robust at the
+primary cutoff**: Reality Check p = 0.031 with pools resampled and 0.072 with entry days resampled, and only 12 of 192 settings (0 by entry
+day) stay significant one by one after Romano-Wolf. It is significant at 0.05 (p < 0.002; 31 / 16 settings) and not at 0.2 (p = 0.081 / 0.041;
+0 / 1). In the representative setting the filter-minus-placebo difference is -11.3 to +9.8 points (95%) at 0.1: not significant.
+We do not claim that the model makes this strategy profitable. What the data supports is that the survivorship gap is large and
+robust; the filter is at best a modest risk reducer at strict cutoffs ([details](docs/METHODOLOGY.md#statistical-tests)).
+
+**Risk Card sizing.** The size cap is a half-Kelly fraction maximised over the 7-day returns after costs of 32,604 past would-be trades,
+bucketed by pool age, 24h volume and P(death 7d), deaths included (`scripts/sizing.ts`). The training-window mean (+34.4%) rests on a few
+extreme winners (median -7.4%; without the top 100 trades of 24,354 it is -1.3%), and after the split the mean is -3.5%. Out of time, every
+rule that sized anything lost: mean log growth per trade -0.079% for the bucket rule, -0.124% for the old illustrative rule (p = 0.55, b = 1),
+-0.108% for a fixed 2.5%, 0 for not trading. A bucket is sized only if its edge held before and after the split; none does on this
+snapshot, so the card shows a $0 Kelly cap and "no positive edge found historically for pools like this; any size is speculation"
+([details](docs/METHODOLOGY.md#sizing-risk-card)).
 
 ## Limitations and caveats
 
@@ -286,9 +309,11 @@ robust, and that the filter is a modest risk reducer.
   execution costs use a reserve proxy anchored at the end of the data and a cost calibration fitted on today's pools; the naive universe and the
   graveyard share are end-of-data states by definition. One snapshot, one market regime and a small parameter grid.
   METHODOLOGY.md documents the bt1 reserve-proxy lookahead and the bt3 death-exit and security lookahead that were found and fixed.
-- **Risk Card assumptions.** The win probability and payoff behind the size cap are illustrative assumptions (stated on the card), not estimates from data.
-  They cap the size at about 5% of bankroll at most, so the default size is $25 on a $1,000 bankroll; a larger size reads "CAUTION: size $X above the
-  illustrative Kelly cap of $Y". Pools whose two sides are both majors (e.g. SOL/USDC) get no death probabilities (n/a) and a cost-only verdict.
+- **Risk Card sizing.** The size cap comes from past 7-day returns of similar pools (one snapshot, essentially two market regimes). No bucket's
+  edge held out of time, so for a long-tail pool any size reads "CAUTION: no positive edge found historically for pools like this (empirical
+  Kelly 0); any size is speculation". When a bucket does qualify after a data refresh, a size above its cap reads "CAUTION: size $X above the
+  empirical Kelly cap of $Y". Pools whose two sides are both majors (e.g. SOL/USDC) get no death probabilities (n/a), no Kelly cap (only the
+  2% impact cap) and a cost-only verdict.
 - **Devnet and paper trading only.** Jupiter has no devnet liquidity, so real swaps are mainnet-only and disabled by default.
 - **Receipts prove integrity, not truth.** A receipt shows that a payload existed and was not edited since the transaction, not that it is correct.
 - **Script round trip.** `scripts/receipt-roundtrip.ts` needs a funded devnet payer; the public devnet RPC faucet answered HTTP 410 when this was written.

@@ -222,7 +222,7 @@ function HotFeatures({ s }: { s: HomeStats }) {
           </div>
           <h3 className="mt-5 text-xl font-bold">Pre-Trade Risk Card</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Know if a pool is dead before you ape in, priced against live Jupiter routes. Jupiter-verified cost vs the calibrated model, an already-dead BLOCK, death odds at 1, 7 and 30 days, and Kelly sizing.
+            Know if a pool is dead before you ape in, priced against live Jupiter routes. Jupiter-verified cost vs the calibrated model, an already-dead BLOCK, death odds at 1, 7 and 30 days, and Kelly sizing from past returns of similar pools.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Verdicts a Risk Card returns">
             <VerdictBadge verdict="ok" /> <VerdictBadge verdict="caution" /> <VerdictBadge verdict="block" />

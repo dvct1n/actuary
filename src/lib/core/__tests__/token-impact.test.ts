@@ -8,6 +8,7 @@ import {
   splitVenues,
   tokenVenues,
   tokenWideCost,
+  tokenWideMaxSize,
   type SplitVenue,
   type TokenImpactCalibration,
   type TokenPoolInput,
@@ -164,6 +165,9 @@ describe("tokenVenues", () => {
     expect(all.impactBandPct[0]).toBeLessThanOrEqual(all.impactPct);
     expect(all.impactBandPct[1]).toBeGreaterThanOrEqual(all.impactPct);
     expect(all.split.reduce((a, x) => a + x.sharePct, 0)).toBeGreaterThan(99);
+    const cap = tokenWideMaxSize(2, venues, cal, tcal);
+    expect(tokenWideCost(cap, venues, cal, tcal)!.impactPct).toBeCloseTo(2, 4);
+    expect(tokenWideMaxSize(2, venues, cal, { ...tcal, depthMultiplier: 2 })).toBeGreaterThan(cap);
     const one = tokenWideCost(10_000, venues.slice(0, 1), cal, tcal)!;
     expect(one.impactPct).toBeGreaterThan(all.impactPct);
     expect(tokenWideCost(10_000, [], cal, tcal)).toBeNull();

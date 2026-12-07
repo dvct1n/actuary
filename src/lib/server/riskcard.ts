@@ -452,7 +452,10 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
       fdvUsd: x.market?.fdvUsd ?? null,
       chg24Pct: x.market?.chg24Pct ?? null,
     };
-    const pools = x.tokenPools.some((p) => p.address === rec.address) ? x.tokenPools : [own, ...x.tokenPools];
+    // The card's pool uses the fee measured on it when the probe has one (CoinGecko reports no fee tier for most pools).
+    const pools = (x.tokenPools.some((p) => p.address === rec.address) ? x.tokenPools : [own, ...x.tokenPools]).map((p) =>
+      p.address === rec.address && probe?.feePct != null ? { ...p, feeTierPct: probe.feePct } : p,
+    );
     const inputMint = targetMint === SOL_MINT ? USDC_MINT_ADDR : SOL_MINT;
     const { venues, dropped } = tokenVenues(pools, targetMint, inputMint, cal, {
       minReserveUsd: tcal.minReserveUsd,

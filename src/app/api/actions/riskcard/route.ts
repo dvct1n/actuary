@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { PublicKey } from "@solana/web3.js";
 import { createPostResponse, type ActionError, type ActionGetResponse, type ActionPostRequest } from "@solana/actions";
 import { CoinGeckoError } from "@/lib/coingecko";
 import { BadInputError, NotFoundError } from "@/lib/server/riskcard";
 import { receiptVerifyUrl } from "@/lib/solana/receipt-draft";
 import { errorResponse } from "@/lib/server/dataset";
-import { blinkHeaders, buildReceiptTransaction, cardSummaryText, getCard, parseCardQuery, siteUrl } from "@/lib/server/blink";
+import { NotDevnetError, blinkHeaders, buildReceiptTransaction, cardSummaryText, getCard, parseAccount, parseCardQuery, siteUrl } from "@/lib/server/blink";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -19,6 +18,7 @@ function fail(message: string, status: number) {
 function mapError(e: unknown) {
   if (e instanceof BadInputError) return fail(e.message, 400);
   if (e instanceof NotFoundError) return fail(e.message, 404);
+  if (e instanceof NotDevnetError) return fail(e.message, 503);
   if (e instanceof CoinGeckoError) return fail(`CoinGecko request failed (HTTP ${e.status || "network"})`, 502);
   const { status, body } = errorResponse(e);
   return fail(body.error, status);
@@ -67,13 +67,15 @@ export async function POST(req: Request) {
   const u = new URL(req.url);
   const q = parseCardQuery(u);
   if ("error" in q) return fail(q.error, 400);
-  let payer: PublicKey;
+  let body: unknown;
   try {
-    const body = (await req.json()) as ActionPostRequest;
-    payer = new PublicKey(body.account);
+    body = (await req.json()) as ActionPostRequest;
   } catch {
     return fail("Invalid request body: expected JSON {\"account\": \"<base58 public key>\"}.", 400);
   }
+  const acc = parseAccount(body);
+  if ("error" in acc) return fail(acc.error, 400);
+  const payer = acc.account;
   try {
     const r = await getCard(q);
     const { tx, memo, hash, canonical } = await buildReceiptTransaction(q, r, payer);
@@ -83,7 +85,7 @@ export async function POST(req: Request) {
         type: "transaction",
         transaction: tx,
         message:
-          `Devnet receipt for the ${r.baseToken.symbol} risk card (verdict ${r.card.verdict}). Memo: ${memo.slice(0, 28)}... = sha256 of the canonical card payload ` +
+          `Devnet receipt for the ${r.baseToken.symbol} risk card (verdict ${r.card.verdict}). Memo: ${memo.slice(0, 30)}... = sha256 of the canonical card payload ` +
           `(data as of ${new Date(r.live.asOf * 1000).toISOString().slice(0, 19)}Z). Verify it with this exact payload: ${verifyUrl}`,
       },
     });

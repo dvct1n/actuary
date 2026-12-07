@@ -7,5 +7,6 @@ export * from "./cost";
 export * from "./risk";
 export * from "./backtest";
 export * from "./receipt";
+export * from "./strict-json";
 /** SYNTHETIC test-only data generator, namespaced so it is never mistaken for real data. */
 export * as synthetic from "./synthetic";

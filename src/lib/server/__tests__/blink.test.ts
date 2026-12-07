@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { receiptHash } from "@/lib/core";
 import { parseMemo } from "@/lib/solana/receipt-client";
 import { canonicalJson } from "@/lib/core";
 import { decodeReceiptFragment, encodeReceiptFragment, receiptVerifyUrl, RECEIPT_FRAGMENT_KEY } from "@/lib/solana/receipt-draft";
 import { validateReceiptPayload } from "@/lib/solana/receipt-client";
-import { parseCardQuery, riskCardReceiptPayload } from "../blink";
+import { DEVNET_GENESIS_HASH } from "@/lib/solana/config";
+import { NotDevnetError, cardSummaryText, devnetBlockhash, parseAccount, parseCardQuery, riskCardReceiptPayload } from "../blink";
 import type { RiskCardResponse } from "../riskcard";
 
 const POOL = "3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp";
@@ -75,5 +76,46 @@ describe("blink receipts are verifiable", () => {
     expect(encodeReceiptFragment(j)).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(decodeReceiptFragment("%%%")).toBeNull();
     expect(decodeReceiptFragment(encodeReceiptFragment("not json"))).toBeNull();
+  });
+});
+
+describe("blink POST guards", () => {
+  it("parseAccount accepts only a base58 public key string (#10)", () => {
+    const k = "F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe";
+    const ok = parseAccount({ account: k });
+    expect("account" in ok && ok.account.toBase58()).toBe(k);
+    for (const b of [{ account: 123 }, { account: null }, {}, null, [], "x", { account: "0OIl".repeat(10) }, { account: "1".repeat(45) }, { account: { toString: () => k } }]) {
+      expect("error" in parseAccount(b), JSON.stringify(b)).toBe(true);
+    }
+  });
+  it("refuses an RPC whose genesis hash is not devnet before fetching a blockhash (#9)", async () => {
+    const calls: string[] = [];
+    const fake = (genesis: string) =>
+      vi.fn(async (_url: string, init: { body: string }) => {
+        const m = JSON.parse(init.body).method as string;
+        calls.push(m);
+        const result = m === "getGenesisHash" ? genesis : { value: { blockhash: "11111111111111111111111111111111", lastValidBlockHeight: 1 } };
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), { status: 200 });
+      });
+    vi.stubGlobal("fetch", fake("5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"));
+    await expect(devnetBlockhash("http://mainnet.invalid")).rejects.toBeInstanceOf(NotDevnetError);
+    expect(calls).toEqual(["getGenesisHash"]);
+    calls.length = 0;
+    vi.stubGlobal("fetch", fake(DEVNET_GENESIS_HASH));
+    await expect(devnetBlockhash("http://devnet.invalid")).resolves.toMatchObject({ blockhash: "11111111111111111111111111111111" });
+    expect(calls).toEqual(["getGenesisHash", "getLatestBlockhash"]);
+    vi.unstubAllGlobals();
+  });
+  it("Blink text names the verdict reasons and n/a death for both-major pools (#7, #8)", () => {
+    const r = { ...resp, card: { ...resp.card, death: null, verdict: "caution", verdictReasons: ["CAUTION: size $100 above the illustrative Kelly cap of $38"], poolState: { status: "active" } } } as unknown as RiskCardResponse;
+    const t = cardSummaryText(r, 100);
+    expect(t).toMatch(/^Verdict CAUTION\. CAUTION: size \$100 above the illustrative Kelly cap of \$38\./);
+    expect(t).toMatch(/P\(pool death\) n\/a/);
+  });
+  it("receipt payload is JSON-safe (NaN -> null) so the v2 hash never throws", () => {
+    const r = { ...resp, card: { ...resp.card, features: { x: NaN } } } as unknown as RiskCardResponse;
+    const p = riskCardReceiptPayload({ pool: POOL, sizeUsd: 100, bankrollUsd: 1000 }, r, 1);
+    expect((p.result as { card: { features: { x: unknown } } }).card.features.x).toBeNull();
+    expect(() => receiptHash(p)).not.toThrow();
   });
 });

@@ -17,7 +17,8 @@ describe("receipt memo transaction", () => {
     expect(ix.keys[0].isSigner).toBe(true);
     const memo = new TextDecoder().decode(ix.data);
     expect(memo).toBe(memoText("riskcard", hash));
-    expect(parseMemo(memo)).toEqual({ kind: "riskcard", hash });
+    expect(memo.startsWith("actuary:v2:riskcard:")).toBe(true);
+    expect(parseMemo(memo)).toEqual({ version: 2, kind: "riskcard", hash });
   });
 
   it("hash is key-order independent and changes when the payload is tampered", async () => {

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { canonicalJson, dataVersion, hashCanonical, receiptHash, receiptHashAsync, sha256Hex, sha256HexAsync } from "../receipt";
+import { canonicalJson, canonicalJsonV2, dataVersion, hashCanonical, receiptHash, receiptHashAsync, sha256Hex, sha256HexAsync } from "../receipt";
 import type { ReceiptPayload } from "../../types";
 
 const nodeSha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
@@ -59,10 +59,17 @@ describe("canonical JSON & receipts", () => {
       params: { nested: { y: [3, 2, 1], x: 0.3 }, entryAgeDays: 1, holdDays: 7 },
       kind: "backtest",
     } as ReceiptPayload;
-    expect(receiptHash(a)).toBe(receiptHash(b));
-    expect(receiptHash(a)).toBe(nodeSha(canonicalJson(a)));
-    expect(await receiptHashAsync(b)).toBe(receiptHash(a));
-    expect(hashCanonical({ ...a, createdAt: 1 })).not.toBe(receiptHash(a));
+    // v1 (old memos): numbers rounded to 1e-10, so 0.1 + 0.2 and 0.3 hash the same.
+    expect(receiptHash(a, 1)).toBe(receiptHash(b, 1));
+    expect(receiptHash(a, 1)).toBe(nodeSha(canonicalJson(a)));
+    expect(await receiptHashAsync(b, 1)).toBe(receiptHash(a, 1));
+    expect(hashCanonical({ ...a, createdAt: 1 })).not.toBe(receiptHash(a, 1));
+    // v2 (default for new memos): exact numbers, so 0.30000000000000004 != 0.3; key order still does not matter.
+    expect(receiptHash(a)).not.toBe(receiptHash(b));
+    const b2 = { ...b, params: { nested: { y: [3, 2, 1], x: 0.1 + 0.2 }, entryAgeDays: 1, holdDays: 7 } } as ReceiptPayload;
+    expect(receiptHash(a)).toBe(receiptHash(b2));
+    expect(await receiptHashAsync(b2)).toBe(receiptHash(a));
+    expect(receiptHash(a)).toBe(nodeSha(canonicalJsonV2(a)));
   });
   it("dataVersion depends on addresses and last candle only, not order", () => {
     const c = (t: number) => ({ t, o: 1, h: 1, l: 1, c: 1, v: 1 });

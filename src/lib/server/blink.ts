@@ -1,8 +1,9 @@
 // Solana Actions / Blink support for the Risk Card (server only). Devnet only.
 import { PublicKey, Transaction } from "@solana/web3.js";
 import { createActionHeaders } from "@solana/actions";
-import { canonicalJson, receiptHash } from "@/lib/core";
+import { RECEIPT_VERSION, canonicalReceipt, receiptHash } from "@/lib/core";
 import type { ReceiptPayload } from "@/lib/types";
+import { DEVNET_GENESIS_HASH } from "@/lib/solana/config";
 import { buildReceiptTx, memoText } from "@/lib/solana/receipt-client";
 import { getDataMeta, getModel } from "./dataset";
 import { DEFAULT_BANKROLL_USD, DEFAULT_SIZE_USD, buildLiveRiskCard, usdParamError, type RiskCardResponse } from "./riskcard";
@@ -62,6 +63,12 @@ export function getCard(q: CardQuery): Promise<RiskCardResponse> {
  * function of the card and the POST response can hand back exactly what was hashed.
  */
 export function riskCardReceiptPayload(q: CardQuery, r: RiskCardResponse, createdAt: number): ReceiptPayload {
+  // JSON round trip: exactly what /api/riskcard would send (NaN/Infinity -> null, undefined dropped), so the hashed
+  // payload has only finite numbers and equals what the POST response hands back.
+  return JSON.parse(JSON.stringify(riskCardReceiptPayloadRaw(q, r, createdAt))) as ReceiptPayload;
+}
+
+function riskCardReceiptPayloadRaw(q: CardQuery, r: RiskCardResponse, createdAt: number): ReceiptPayload {
   return {
     kind: "riskcard",
     params: {
@@ -80,19 +87,58 @@ export function riskCardReceiptPayload(q: CardQuery, r: RiskCardResponse, create
   };
 }
 
-/** Latest devnet blockhash via plain JSON-RPC over global fetch (honors the proxy env; no web3.js socket stack). */
-export async function devnetBlockhash(): Promise<{ blockhash: string; lastValidBlockHeight: number }> {
-  const res = await fetch(DEVNET_RPC, {
+async function rpc<T>(url: string, method: string, params: unknown[] = []): Promise<T> {
+  const res = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestBlockhash", params: [{ commitment: "finalized" }] }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`devnet RPC HTTP ${res.status}`);
-  const j = (await res.json()) as { result?: { value?: { blockhash: string; lastValidBlockHeight: number } }; error?: { message: string } };
-  const v = j.result?.value;
-  if (!v) throw new Error(`devnet RPC error: ${j.error?.message ?? "no blockhash"}`);
-  return v;
+  const j = (await res.json()) as { result?: T; error?: { message: string } };
+  if (j.result === undefined || j.result === null) throw new Error(`devnet RPC error: ${j.error?.message ?? `no result for ${method}`}`);
+  return j.result;
+}
+
+/** The configured RPC is not Solana devnet (e.g. ACTIONS_DEVNET_RPC_URL points at mainnet): never build a tx for it. */
+export class NotDevnetError extends Error {}
+
+/** RPC URLs whose genesis hash was checked (the genesis of a cluster never changes). */
+const verifiedDevnet = new Set<string>();
+
+/** Throws NotDevnetError unless getGenesisHash of `url` is the devnet genesis hash. */
+export async function assertDevnet(url: string = DEVNET_RPC): Promise<void> {
+  if (verifiedDevnet.has(url)) return;
+  const genesis = await rpc<string>(url, "getGenesisHash");
+  if (genesis !== DEVNET_GENESIS_HASH) {
+    throw new NotDevnetError(`The configured RPC is not Solana devnet (genesis ${genesis}); refusing to build a receipt transaction.`);
+  }
+  verifiedDevnet.add(url);
+}
+
+/**
+ * Latest devnet blockhash via plain JSON-RPC over global fetch (honors the proxy env; no web3.js socket stack).
+ * Checks the RPC's genesis hash first, so a misconfigured (e.g. mainnet) RPC is refused.
+ */
+export async function devnetBlockhash(url: string = DEVNET_RPC): Promise<{ blockhash: string; lastValidBlockHeight: number }> {
+  await assertDevnet(url);
+  const r = await rpc<{ value?: { blockhash: string; lastValidBlockHeight: number } }>(url, "getLatestBlockhash", [{ commitment: "finalized" }]);
+  if (!r.value) throw new Error("devnet RPC error: no blockhash");
+  return r.value;
+}
+
+/** Blink POST body: {"account": "<base58 public key>"}. Returns the key or a user-facing error. */
+export function parseAccount(body: unknown): { account: PublicKey } | { error: string } {
+  const err = { error: 'Invalid request body: expected JSON {"account": "<base58 public key>"}.' };
+  if (body === null || typeof body !== "object" || Array.isArray(body)) return err;
+  const a = (body as { account?: unknown }).account;
+  if (typeof a !== "string" || !BASE58_RE.test(a)) return err;
+  try {
+    const k = new PublicKey(a);
+    return k.toBase58() === a ? { account: k } : err;
+  } catch {
+    return err;
+  }
 }
 
 export interface ReceiptTx {
@@ -100,20 +146,20 @@ export interface ReceiptTx {
   memo: string;
   hash: string;
   payload: ReceiptPayload;
-  /** canonicalJson(payload): the exact string whose sha256 is in the memo. */
+  /** canonicalReceipt(payload) (v2): the exact string whose sha256 is in the memo. */
   canonical: string;
 }
 
 export async function buildReceiptTransaction(q: CardQuery, r: RiskCardResponse, payer: PublicKey): Promise<ReceiptTx> {
   const payload = riskCardReceiptPayload(q, r, r.live.asOf);
-  const canonical = canonicalJson(payload);
-  const hash = receiptHash(payload);
-  const tx = buildReceiptTx(payer, "riskcard", hash);
+  const canonical = canonicalReceipt(payload, RECEIPT_VERSION);
+  const hash = receiptHash(payload, RECEIPT_VERSION);
+  const tx = buildReceiptTx(payer, "riskcard", hash, RECEIPT_VERSION);
   const bh = await devnetBlockhash();
   tx.feePayer = payer;
   tx.recentBlockhash = bh.blockhash;
   tx.lastValidBlockHeight = bh.lastValidBlockHeight;
-  return { tx, memo: memoText("riskcard", hash), hash, payload, canonical };
+  return { tx, memo: memoText("riskcard", hash, RECEIPT_VERSION), hash, payload, canonical };
 }
 
 export const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;

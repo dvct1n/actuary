@@ -80,13 +80,15 @@ async function main() {
   // Verify: fetch the tx (retry briefly for indexing lag), parse memo, recompute hash from the payload.
   let memo: string | null = null;
   for (let i = 0; i < 6 && !memo; i++) {
-    memo = await fetchMemo(c, sig);
+    const r = await fetchMemo(c, sig);
+    if (r.status === "failed") throw new Error(`Transaction failed on-chain: ${JSON.stringify(r.err)}`);
+    memo = r.status === "ok" ? r.memo : null;
     if (!memo) await sleep(2000);
   }
   if (!memo) throw new Error("Could not read the memo back from the transaction");
   const parsed = parseMemo(memo);
-  if (!parsed) throw new Error(`Memo is not an actuary:v1 receipt: ${memo}`);
-  const recomputed = await hashPayload(JSON.parse(JSON.stringify(payload)));
+  if (!parsed) throw new Error(`Memo is not an actuary receipt: ${memo}`);
+  const recomputed = await hashPayload(JSON.parse(JSON.stringify(payload)), parsed.version);
   const ok = parsed.hash === recomputed && parsed.kind === payload.kind;
   console.log(`on-chain hash  ${parsed.hash}\nrecomputed     ${recomputed}\nVERIFY: ${ok ? "MATCH" : "MISMATCH"}`);
 

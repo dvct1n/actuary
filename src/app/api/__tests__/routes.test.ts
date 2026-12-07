@@ -5,6 +5,7 @@ import { GET as riskcardGet } from "../riskcard/route";
 import { GET as lpGet } from "../lp/route";
 import { GET as autopsyGet } from "../autopsy/route";
 import { GET as hedgeGet } from "../hedge/route";
+import { POST as actionsPost } from "../actions/riskcard/route";
 
 const POOL = "3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp";
 const get = (fn: (r: Request) => Promise<Response>, qs: string) => fn(new Request(`http://x/api?${qs}`));
@@ -48,4 +49,14 @@ describe("other query validation", () => {
     expect((await get(hedgeGet, "notionalUsd=0")).status).toBe(400);
     expect((await get(hedgeGet, "days=0.5")).status).toBe(400);
   });
+});
+
+describe("POST /api/actions/riskcard account (#10)", () => {
+  for (const account of [123, null, "", "not-base58-0OIl", "1".repeat(31), "1".repeat(45), ["F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe"]]) {
+    it(`account ${JSON.stringify(account)} -> 400`, async () => {
+      const r = await actionsPost(new Request(`http://x/api/actions/riskcard?pool=${POOL}`, { method: "POST", body: JSON.stringify({ account }) }));
+      expect(r.status).toBe(400);
+      expect((await r.json()).message).toMatch(/account/);
+    });
+  }
 });

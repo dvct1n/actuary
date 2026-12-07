@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { CLUSTER, DEVNET_GENESIS_HASH, explorerTx } from "@/lib/solana/config";
 import { RECEIPT_FRAGMENT_KEY, decodeReceiptFragment, takeReceiptDraft } from "@/lib/solana/receipt-draft";
-import { buildReceiptTx, fetchMemo, hashPayload, isTxSignature, memoText, parseMemo, validateReceiptPayload } from "@/lib/solana/receipt-client";
+import { buildReceiptTx, fetchMemo, hashPayload, isTxSignature, memoText, parseReceiptJson, verifyReceipt } from "@/lib/solana/receipt-client";
 
 const SAMPLE = JSON.stringify({ kind: "riskcard", params: { pool: "example", sizeUsd: 100 }, dataVersion: "example", modelVersion: "example", result: {}, createdAt: 1700000000 }, null, 2);
 
@@ -40,10 +40,8 @@ export default function ReceiptsPage() {
   const [busy, setBusy] = useState(false);
 
   const jsonErr = useMemo(() => {
-    let p: unknown;
-    try { p = JSON.parse(json); } catch (e) { return `Invalid JSON: ${e instanceof Error ? e.message : e}`; }
-    const bad = validateReceiptPayload(p);
-    return bad ? `Not a ReceiptPayload: ${bad}` : null;
+    const r = parseReceiptJson(json);
+    return "error" in r ? r.error : null;
   }, [json]);
   const kind = useMemo(() => { try { const k = JSON.parse(json).kind; return typeof k === "string" ? k : null; } catch { return null; } }, [json]);
 
@@ -52,9 +50,9 @@ export default function ReceiptsPage() {
     try {
       if (!publicKey) throw new Error("Connect a wallet first");
       if (CLUSTER !== "devnet") throw new Error("Receipts are devnet-only in this build");
-      const p = JSON.parse(json);
-      const bad = validateReceiptPayload(p);
-      if (bad) throw new Error(`Not a ReceiptPayload: ${bad}`);
+      const r = parseReceiptJson(json);
+      if ("error" in r) throw new Error(r.error);
+      const p = r.payload;
       // Prove the RPC really is devnet (a misconfigured RPC URL could point at mainnet) before asking the wallet to sign.
       let genesis: string;
       try { genesis = await connection.getGenesisHash(); } catch { throw new Error("Could not reach the Solana RPC to confirm it is devnet. Try again."); }
@@ -83,15 +81,12 @@ export default function ReceiptsPage() {
     setBusy(true); setVerify(null);
     try {
       if (!isTxSignature(sig)) throw new Error("That does not look like a transaction signature (a base58 string of about 88 characters).");
-      let memo: string | null;
-      try { memo = await fetchMemo(connection, sig.trim()); } catch { throw new Error(`Could not look up that signature on ${CLUSTER}. Check it and try again.`); }
-      if (!memo) throw new Error("No memo found in that transaction (or tx not found on this cluster)");
-      const parsed = parseMemo(memo);
-      if (!parsed) throw new Error(`Memo is not an actuary:v1 receipt: ${memo}`);
-      const hash = await hashPayload(JSON.parse(json));
-      setVerify(hash === parsed.hash
-        ? { ok: true, text: `MATCH. on-chain ${parsed.hash}\nrecomputed ${hash}` }
-        : { ok: false, text: `MISMATCH.\non-chain  ${parsed.hash}\nrecomputed ${hash}` });
+      let found;
+      try { found = await fetchMemo(connection, sig.trim()); } catch { throw new Error(`Could not look up that signature on ${CLUSTER}. Check it and try again.`); }
+      if (found.status === "not_found") throw new Error(`Transaction not found on ${CLUSTER}.`);
+      if (found.status === "failed") throw new Error(`That transaction FAILED on-chain (${JSON.stringify(found.err)}), so its memo was never written: it is not a receipt.`);
+      if (!found.memo) throw new Error("No memo found in that transaction.");
+      setVerify(await verifyReceipt(json, found.memo));
     } catch (e) { setVerify({ ok: false, text: e instanceof Error ? e.message : String(e) }); }
     setBusy(false);
   }
@@ -167,7 +162,7 @@ export default function ReceiptsPage() {
           <TabsContent value="verify" className="mt-0">
             <Panel title="Verify receipt" attribution={false} description="Recomputes the hash of the JSON and compares it with the memo onchain.">
               <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (sig && !busy) doVerify(); }}>
-                <FormField id="sig" label="Transaction signature" hint={`A ${CLUSTER} transaction that carries an actuary:v1 memo.`}>
+                <FormField id="sig" label="Transaction signature" hint={`A successful ${CLUSTER} transaction that carries an actuary:v2 (or older v1) memo. v1 receipts compare numbers at 1e-10 resolution.`}>
                   <Input id="sig" className="num" value={sig} onChange={(e) => setSig(e.target.value)} autoComplete="off" spellCheck={false} />
                 </FormField>
                 <ActionButton type="submit" size="lg" className="w-full" busy={busy} busyLabel="Verifying…" disabled={!sig || !!jsonErr} icon={FileCheck2}>Verify</ActionButton>

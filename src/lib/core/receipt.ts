@@ -51,6 +51,64 @@ function ser(v: unknown, inArray: boolean): string | undefined {
   return undefined;
 }
 
+// ---------------------------------------------------------------- canonical JSON v2 (receipts)
+// v1 (canonicalJson above) rounds numbers to 1e-10 and maps NaN/Infinity to null, so two payloads that differ below
+// 1e-10 (or Infinity vs null) hash the same. That is fine for model/data version ids, but not for tamper-evident
+// receipts. v2 writes every number exactly (JS shortest round-trip, String(n)) and refuses non-finite numbers.
+// New memos are actuary:v2:...; actuary:v1:... memos still verify with the v1 rules (1e-10 resolution).
+
+export type ReceiptVersion = 1 | 2;
+/** Version used for new receipts. */
+export const RECEIPT_VERSION: ReceiptVersion = 2;
+
+export class NonFiniteNumberError extends Error {}
+
+/**
+ * Canonical JSON v2: object keys sorted (UTF-16 code units), no whitespace, numbers as the shortest string that
+ * round-trips (JSON.stringify(n), = String(n) for finite n), -0 -> 0. NaN / Infinity throw NonFiniteNumberError.
+ * undefined / functions are dropped from objects (null in arrays); toJSON is honoured, like canonicalJson.
+ */
+export function canonicalJsonV2(value: unknown): string {
+  return ser2(value, true, "$") ?? "null";
+}
+
+function ser2(v: unknown, inArray: boolean, path: string): string | undefined {
+  if (v === null) return "null";
+  if (typeof v === "object" && typeof (v as { toJSON?: unknown }).toJSON === "function") {
+    return ser2((v as { toJSON: () => unknown }).toJSON(), inArray, path);
+  }
+  switch (typeof v) {
+    case "number":
+      if (!Number.isFinite(v)) throw new NonFiniteNumberError(`${path} is ${String(v)}: receipts only hash finite numbers`);
+      return Object.is(v, -0) ? "0" : JSON.stringify(v);
+    case "bigint":
+      return JSON.stringify(v.toString());
+    case "string":
+    case "boolean":
+      return JSON.stringify(v);
+    case "undefined":
+    case "function":
+    case "symbol":
+      return inArray ? "null" : undefined;
+    case "object": {
+      if (Array.isArray(v)) return "[" + Array.from(v, (x, i) => ser2(x, true, `${path}[${i}]`) ?? "null").join(",") + "]";
+      const obj = v as Record<string, unknown>;
+      const parts: string[] = [];
+      for (const k of Object.keys(obj).sort()) {
+        const s = ser2(obj[k], false, `${path}.${k}`);
+        if (s !== undefined) parts.push(JSON.stringify(k) + ":" + s);
+      }
+      return "{" + parts.join(",") + "}";
+    }
+  }
+  return undefined;
+}
+
+/** Canonical receipt string for a memo version (v1: canonicalJson with 1e-10 rounding; v2: exact). */
+export function canonicalReceipt(value: unknown, version: ReceiptVersion = RECEIPT_VERSION): string {
+  return version === 1 ? canonicalJson(value) : canonicalJsonV2(value);
+}
+
 // ---------------------------------------------------------------- SHA-256
 // Pure-TS FIPS 180-4 implementation: synchronous and isomorphic (server, edge, browser).
 // Tests cross-check it against node:crypto.
@@ -156,13 +214,13 @@ export function hashCanonicalAsync(value: unknown): Promise<string> {
   return sha256HexAsync(canonicalJson(value));
 }
 
-/** Receipt hash for the Memo program: sha256 hex of the canonical payload. */
-export function receiptHash(payload: ReceiptPayload): string {
-  return hashCanonical(payload);
+/** Receipt hash for the Memo program: sha256 hex of the canonical payload (v2 by default; v1 for old memos). */
+export function receiptHash(payload: ReceiptPayload, version: ReceiptVersion = RECEIPT_VERSION): string {
+  return sha256Hex(canonicalReceipt(payload, version));
 }
 
-export function receiptHashAsync(payload: ReceiptPayload): Promise<string> {
-  return hashCanonicalAsync(payload);
+export function receiptHashAsync(payload: ReceiptPayload | unknown, version: ReceiptVersion = RECEIPT_VERSION): Promise<string> {
+  return sha256HexAsync(canonicalReceipt(payload, version));
 }
 
 /**

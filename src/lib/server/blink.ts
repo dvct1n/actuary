@@ -171,9 +171,11 @@ export function cardSummaryText(r: RiskCardResponse, sizeUsd: number): string {
   const death = c.death
     ? `P(pool death) 1d ${pct(c.death.p1d)} / 7d ${pct(c.death.p7d)} / 30d ${pct(c.death.p30d)}.`
     : "P(pool death) n/a: both sides are majors/stablecoins, so the verdict uses cost and size only.";
-  const silent = c.poolState.status === "silent" || c.poolState.status === "migrated"
-    ? " The model under-predicts death for silent pools."
-    : c.poolState.status === "dead" ? " Pool already dead: the model's probabilities do not apply." : "";
+  const st = c.poolState.status;
+  const silent = st === "silent" || st === "migrated"
+    ? c.death ? " The model under-predicts death for silent pools." : " The pool has gone quiet."
+    : st === "dead" ? " Pool already dead: the model's probabilities do not apply."
+    : st === "crashed" ? " Dead by the crash rule but still trading: the model's probabilities are out of sample." : "";
   return (
     `Verdict ${c.verdict.toUpperCase()}.${reasons} ${death}${silent} ` +
     `Slippage for $${sizeUsd.toLocaleString("en-US")}: ${c.slippagePct.toFixed(2)}% on ${c.pool.name} (${c.pool.dex}).`

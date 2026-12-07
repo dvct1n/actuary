@@ -80,8 +80,11 @@ inconsistent with a −93% result: 94.6% of those trades were in graveyard pools
   inactivity rule dates death at the last active day + 1 even though it needs 14 silent days to be observed. A live
   trader could not exit on that day. Two pools identical up to day 11 can get different exits (one is force-sold on day
   11 because only the other recovers on day 12), and an inactivity exit can land 13 days before the rule is observable.
-  So honest mode is not lookahead-free at the exit, and every "death exits save $X" figure below depends on this. The
-  entries, entry filters and costs use only data known at the time.
+  So honest mode is not lookahead-free at the exit, and every "death exits save $X" figure below depends on this.
+  Entry signals and the trailing-volume entry filter use only candles known at the time. Two inputs are snapshot-time
+  values, not point-in-time: the execution-cost liquidity is the TVL proxy anchored at the end of the data (see
+  [Liquidity and costs](#liquidity-and-costs-judgement-calls)), and the survival filter's token security flags were read
+  at snapshot time (see [Lookahead in the survival filter](#lookahead-in-the-survival-filter)).
 
 ## Liquidity and costs (judgement calls)
 
@@ -249,6 +252,18 @@ day, only candles known at t, pools not already dead at t; outcome = death withi
 | 8-13 | 5,247 | 25.5% | 2.6% | 1.9% |
 
 The model was not retrained. Instead the live Risk Card runs the app's own death rule (`poolDeath` with
-`COINGECKO_DEATH_CONFIG`, the same check as Wallet Autopsy) on up to 1,000 days of the pool's daily candles: a pool that
-is already dead (a >95% crash with no recovery, or no day with >= $100 volume for more than 14 days) gets BLOCK with the
-cause and date, and a pool silent for 3 or more days gets at least CAUTION with the caveat above.
+`COINGECKO_DEATH_CONFIG`, the same check as Wallet Autopsy) on the pool's full daily candle history. The history is paged
+back to pool creation (180-day page stride, at most 8 pages, so about 4 years; older pages are cached in memory for 6 hours).
+The response's `poolState.windowDays` is the number of days actually checked, `historyFromT` its start, and
+`historyComplete` says whether it reaches pool creation. Then:
+
+- A pool dead by inactivity (no day with >= $100 volume for more than 14 days) gets BLOCK with the cause and date.
+- A pool dead by the crash rule (a close more than 95% below the all-time peak, never back above 10% of that peak) gets
+  BLOCK unless it is still actively trading. "Actively trading" means >= $100 volume on at least 5 of the last 7 closed
+  daily bars **and** a current 24h volume (CoinGecko's pool attribute) of at least $10,000. Such a pool has
+  `poolState.status = "crashed"` and gets CAUTION with the reason "crashed >95% from its all-time peak on <date> and never
+  recovered above 10%; still trading, so not blocked". These thresholds are judgement calls, not estimated from data.
+- A pool with at least 1 full silent day (the last closed day had no >= $100 volume day) gets at least CAUTION with the
+  caveat above and the observed death rate of its bucket (12.1% for 1-3 days). Pools that traded >= $100 yesterday are
+  not affected. For both-major pools (SOL/USDC/USDT), which have no death model, the reason and caveat state the
+  inactivity only.

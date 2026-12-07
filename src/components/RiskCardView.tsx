@@ -97,6 +97,12 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
         {card.poolState.status === "dead" && (
           <p className="mb-3 text-xs text-danger">The pool is already dead by the app&apos;s own rule; the model&apos;s numbers below describe live pools and do not apply.</p>
         )}
+        {card.poolState.status === "crashed" && (
+          <p className="mb-3 text-xs text-warning">
+            The pool crashed more than 95% from its all-time peak and never recovered, so the app&apos;s rule counts it as dead; it still trades, so it is not
+            blocked. The model was trained on pools before death, so treat the numbers below as out of sample.
+          </p>
+        )}
         {!card.death && (
           <p className="mb-3 text-xs text-muted-foreground">Not applicable: both sides of this pool are majors/stablecoins, and the model was trained on risky tokens only.</p>
         )}

@@ -70,9 +70,11 @@ export interface SurvivalPoint {
  * "dead": dead now (crash, or no day with >= minActiveVolumeUsd for more than 14 days).
  * "migrated": a launchpad bonding curve that went silent after apparently filling (trading moved to another pool).
  * "silent": not dead yet, but the last day with >= minActiveVolumeUsd was daysSilent days ago (>= 1).
+ * "crashed": dead by the crash rule (> 95% below the all-time peak, never back above 10% of it) but still actively
+ *   trading (see activity); shown as CAUTION, not BLOCK.
  */
 export interface PoolLiveState {
-  status: "active" | "silent" | "migrated" | "dead";
+  status: "active" | "silent" | "migrated" | "crashed" | "dead";
   cause: "crash" | "liquidity" | "inactive" | null;
   /** Death date (unix s), when dead and known. */
   sinceT: number | null;
@@ -83,8 +85,14 @@ export interface PoolLiveState {
   /** Whole days since lastActiveT (a lower bound when lastActiveT is null). */
   daysSilent: number;
   minActiveVolumeUsd: number;
-  /** Days of daily candles the check looked at. */
+  /** Days of daily candles the check looked at (from historyFromT to now). */
   windowDays: number;
+  /** Start of the candle history checked (unix s). */
+  historyFromT?: number;
+  /** true when the history checked reaches back to pool creation. */
+  historyComplete?: boolean;
+  /** Recent activity, used to tell a crashed pool that still trades from a dead one. */
+  activity?: { activeDaysLast7: number; volume24hUsd: number };
 }
 
 export interface RiskCard {

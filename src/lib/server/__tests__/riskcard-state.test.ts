@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DAY } from "@/lib/core";
 import type { Candle, PoolRecord } from "@/lib/types";
 import { getModel } from "../dataset";
-import { BOTH_MAJOR_CAVEAT, SILENT_CAUTION_DAYS, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, livePoolState } from "../riskcard";
+import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, livePoolState } from "../riskcard";
 
 const NOW = 1_765_000_000 - (1_765_000_000 % DAY); // midnight UTC
 const SOL = "So11111111111111111111111111111111111111112";
@@ -74,11 +74,21 @@ describe("assessVerdict reasons", () => {
     expect(v.verdict).toBe("block");
     expect(v.reasons[0]).toMatch(/^BLOCK: pool already dead\/inactive by the app's own rule \(inactive: no day with >= \$100 volume for 20 days \(dead since \d{4}-\d{2}-\d{2}\)\)/);
   });
-  it(`silent >= ${SILENT_CAUTION_DAYS} days -> at least CAUTION; 1-2 days silent alone stays OK`, () => {
-    const s3 = livePoolState(pool(bars(60, (i) => (i < SILENT_CAUTION_DAYS ? 0 : 50_000))), NOW, 100);
-    expect(assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, poolState: s3 }).verdict).toBe("caution");
-    const s1 = livePoolState(pool(bars(60, (i) => (i < 1 ? 0 : 50_000))), NOW, 100);
-    expect(assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, poolState: s1 }).verdict).toBe("ok");
+  it("one full silent day is already CAUTION with the 1-3 day bucket rate; a pool that traded yesterday stays OK (interrogate-2 #2)", () => {
+    expect(SILENT_CAUTION_DAYS).toBe(1);
+    for (const days of [1, 2]) {
+      const s = livePoolState(pool(bars(60, (i) => (i < days ? 0 : 50_000))), NOW, 100);
+      expect(s).toMatchObject({ status: "silent", daysSilent: days });
+      const v = assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, poolState: s });
+      expect(v.verdict).toBe("caution");
+      expect(v.reasons[0]).toMatch(/^CAUTION: pool silent, no day with >= \$100 volume for \d days? .*12\.1%/);
+    }
+    const active = livePoolState(pool(bars(60, () => 50_000)), NOW, 100);
+    expect(active).toMatchObject({ status: "active", daysSilent: 0 });
+    expect(assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, poolState: active })).toEqual({ verdict: "ok", reasons: [] });
+    // Dust on the last closed day only: silent 1 day.
+    const dust = livePoolState(pool(bars(60, (i) => (i === 0 ? 50 : 50_000))), NOW, 100);
+    expect(dust.daysSilent).toBe(1);
   });
   it("null p7d (not applicable) skips the death rules only", () => {
     expect(assessVerdict({ p7d: null, priceImpactPct: 0.01 }).verdict).toBe("ok");
@@ -107,6 +117,41 @@ describe("assembleRiskCard", async () => {
     const hist = bars(400, (i) => (i < 200 ? 1 : 50_000));
     const r = assembleRiskCard({ ...base, rec: pool(hist.slice(-99)), historyCandles: hist, sizeUsd: 25 });
     expect(r.card.poolState).toMatchObject({ status: "dead", cause: "inactive" });
+  });
+  it("both-major silent pool: neutral inactivity reason and caveat, no mention of the model (interrogate-2 #5)", () => {
+    const r = assembleRiskCard({ ...base, target: { address: SOL, symbol: "SOL" }, rec: pool(bars(60, (i) => (i < 2 ? 0 : 5e6)), SOL, USDC, 1e8), sizeUsd: 25 });
+    expect(r.card.death).toBeNull();
+    expect(r.card.verdict).toBe("caution");
+    expect(r.caveats).toContain(SILENT_NO_MODEL_CAVEAT);
+    expect(r.caveats).not.toContain(SILENT_POOL_CAVEAT);
+    for (const t of [...r.caveats.filter((c) => c !== BOTH_MAJOR_CAVEAT), ...r.card.verdictReasons]) expect(t).not.toMatch(/model/i);
+  });
+  it("crash-dead but actively trading -> CAUTION with the crash date; same pool not trading -> BLOCK (interrogate-2 #1)", () => {
+    // Peak 1.0 until 300 days ago, then 0.01 (a 99% crash, never back above 10%), still trading $50k a day.
+    const hist = bars(700, () => 50_000, (i) => (i < 300 ? 0.01 : 1));
+    const trading = { ...pool(hist.slice(-99)), volume24hUsd: 228_000 };
+    const r = assembleRiskCard({ ...base, rec: trading, historyCandles: hist, coverage: { fromT: hist[0].t - DAY, complete: true }, sizeUsd: 25 });
+    expect(r.card.poolState).toMatchObject({ status: "crashed", cause: "crash", historyComplete: true, windowDays: 700 });
+    expect(r.card.verdict).toBe("caution");
+    expect(r.card.verdictReasons[0]).toMatch(
+      /^CAUTION: crashed >95% from its all-time peak on \d{4}-\d{2}-\d{2} and never recovered above 10%; still trading, so not blocked/,
+    );
+    expect(r.card.maxSizeUsd).toBeGreaterThan(0);
+    // Low 24h volume: not "actively trading" -> BLOCK.
+    const quiet = assembleRiskCard({ ...base, rec: { ...trading, volume24hUsd: 5_000 }, historyCandles: hist, sizeUsd: 25 });
+    expect(quiet.card.poolState).toMatchObject({ status: "dead", cause: "crash" });
+    expect(quiet.card.verdict).toBe("block");
+    // Only 4 of the last 7 days with >= $100: -> BLOCK.
+    const sparse = bars(700, (i) => (i < 7 && i % 2 === 1 ? 0 : 50_000), (i) => (i < 300 ? 0.01 : 1));
+    const s = assembleRiskCard({ ...base, rec: { ...trading }, historyCandles: sparse, sizeUsd: 25 });
+    expect(s.card.poolState.activity?.activeDaysLast7).toBe(ACTIVE_TRADING.minActiveDays - 1);
+    expect(s.card.verdict).toBe("block");
+  });
+  it("only the last ~182 days (old behaviour) would miss the crash; the full history catches it", () => {
+    const hist = bars(700, () => 50_000, (i) => (i < 300 ? 0.01 : i < 400 ? 1 : 30));
+    const recent = hist.slice(-182);
+    expect(livePoolState({ ...pool(recent), volume24hUsd: 0 }, NOW, 182).status).not.toBe("dead");
+    expect(livePoolState({ ...pool(hist), volume24hUsd: 0 }, NOW, 700)).toMatchObject({ status: "dead", cause: "crash" });
   });
   it("both-major pool (#7): death n/a (null), verdict from cost and size only, caveat", () => {
     const r = assembleRiskCard({ ...base, target: { address: SOL, symbol: "SOL" }, rec: pool(bars(60, () => 5e6), SOL, USDC, 1e8), sizeUsd: 25 });

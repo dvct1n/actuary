@@ -112,6 +112,12 @@ describe("blink POST guards", () => {
     expect(t).toMatch(/^Verdict CAUTION\. CAUTION: size \$100 above the illustrative Kelly cap of \$38\./);
     expect(t).toMatch(/P\(pool death\) n\/a/);
   });
+  it("Blink text for a silent both-major pool does not cite the model (interrogate-2 #5)", () => {
+    const r = { ...resp, card: { ...resp.card, death: null, verdict: "caution", verdictReasons: ["CAUTION: pool silent, no day with >= $100 volume for 2 days"], poolState: { status: "silent" } } } as unknown as RiskCardResponse;
+    const t = cardSummaryText(r, 25);
+    expect(t).not.toMatch(/model under-predicts/);
+    expect(t).toMatch(/The pool has gone quiet\./);
+  });
   it("receipt payload is JSON-safe (NaN -> null) so the v2 hash never throws", () => {
     const r = { ...resp, card: { ...resp.card, features: { x: NaN } } } as unknown as RiskCardResponse;
     const p = riskCardReceiptPayload({ pool: POOL, sizeUsd: 100, bankrollUsd: 1000 }, r, 1);

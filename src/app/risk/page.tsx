@@ -209,7 +209,7 @@ export default function RiskPage() {
               <RiskCardView card={card.card}>
                 <div className="space-y-1.5 text-muted-foreground">
                   <p>
-                    Verdict rules: block if the pool is already dead by the app&apos;s rule (a &gt;95% crash with no recovery, or no day with &ge; $100 volume for more than 14 days), P(death 7d) &ge; {card.thresholds.block.p7d * 100}% or price impact &gt; {card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}%, impact &gt; {card.thresholds.caution.priceImpactPct}%, the pool has been silent for 3 or more days, or the trade size exceeds the max size.
+                    Verdict rules: block if the pool is already dead by the app&apos;s rule (no day with &ge; $100 volume for more than 14 days, or a &gt;95% crash with no recovery unless the pool still trades actively), P(death 7d) &ge; {card.thresholds.block.p7d * 100}% or price impact &gt; {card.thresholds.block.priceImpactPct}%; caution if P(death 7d) &ge; {card.thresholds.caution.p7d * 100}%, impact &gt; {card.thresholds.caution.priceImpactPct}%, the pool crashed &gt;95% but still trades actively, the pool has been silent for 1 or more full days, or the trade size exceeds the max size.
                   </p>
                 </div>
               </RiskCardView>

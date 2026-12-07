@@ -46,9 +46,12 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
   }
   const capJ = card.costSource === "jupiter" && j.impactCapUsd != null;
   return (
-    <section aria-labelledby="mvj-title" className="rounded-2xl border bg-surface p-4" data-testid="model-vs-jupiter">
+    <section aria-labelledby="mvj-title" className="ring-glow relative overflow-hidden rounded-2xl border border-brand/40 bg-[color-mix(in_oklab,var(--brand)_6%,var(--surface))] p-4 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary-gradient" data-testid="model-vs-jupiter">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="mvj-title" className="text-sm font-medium text-foreground">Model vs Jupiter</h3>
+        <h3 id="mvj-title" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          Model vs Jupiter
+          <span className="rounded-full bg-primary-gradient px-2 py-px text-[10px] leading-4 font-bold tracking-wide text-primary-foreground uppercase">Verified</span>
+        </h3>
         {j.withinModelBand ? (
           <span className="text-xs text-success">Jupiter is inside the model&apos;s {lvl} band</span>
         ) : (
@@ -58,7 +61,7 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <div className="text-xs text-muted-foreground">Jupiter impact (live quote, used for the verdict)</div>
-          <div className="num text-lg font-semibold text-foreground">{j.priceImpactPct.toFixed(3)}%</div>
+          <div className="num text-2xl font-bold text-brand">{j.priceImpactPct.toFixed(3)}%</div>
           <div className="text-xs text-muted-foreground">
             {j.routeLabels.join(" > ") || "route n/a"}
             {j.impactMethod === "jupiter-field" ? "; Jupiter's field, incl. fees" : ""}

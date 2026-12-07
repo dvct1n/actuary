@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
-import { ArrowRightLeft, CircleCheck, Copy, Info, Link2, NotebookPen, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowRightLeft, BadgeCheck, CircleCheck, Copy, Info, Link2, NotebookPen, ShieldAlert, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import type { RiskCard } from "@/lib/types";
 import { Panel } from "@/components/Attribution";
@@ -162,7 +162,15 @@ export default function RiskPage() {
         icon={ShieldAlert}
         title="Risk Card"
         description="Death probabilities, slippage, fee and a verdict for a Solana token or pool before you swap, with a death-aware size cap."
+        actions={
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-xs font-semibold text-brand" data-testid="jupiter-verified-pill">
+            <BadgeCheck className="size-3.5" aria-hidden /> Jupiter-verified
+          </span>
+        }
       />
+      <p className="-mt-2 max-w-3xl text-sm text-foreground/80">
+        <strong className="font-semibold text-foreground">Know if a pool is dead before you ape in</strong>, priced against live Jupiter routes: every card checks a real Jupiter quote against the calibrated cost model.
+      </p>
 
       <Panel title="Input" attribution={false} description="Pool data, OHLCV and token security are fetched live from CoinGecko on the server.">
         <form

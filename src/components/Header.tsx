@@ -7,7 +7,7 @@ import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { CLUSTER } from "@/lib/solana/config";
-import { NAV, isActive } from "@/components/nav";
+import { NAV, NAV_BADGE, isActive } from "@/components/nav";
 import { LogoMark } from "@/components/LogoMark";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -73,7 +73,7 @@ export default function Header() {
               <SheetDescription className="text-xs">Life tables for Solana pools</SheetDescription>
             </SheetHeader>
             <nav aria-label="Main" className="flex flex-col gap-0.5 p-2">
-              {NAV.map(({ href, title, description, icon: Icon }) => {
+              {NAV.map(({ href, title, description, icon: Icon, badge }) => {
                 const active = isActive(path, href);
                 return (
                   <Link
@@ -85,7 +85,10 @@ export default function Header() {
                   >
                     <Icon className={cn("mt-0.5 size-4 shrink-0", active ? "text-brand" : "text-muted-foreground")} aria-hidden />
                     <span>
-                      <span className="block text-sm font-medium">{title}</span>
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        {title}
+                        {badge && <span className={cn("rounded-full px-1.5 py-px text-[10px] leading-4 font-bold tracking-wide uppercase", NAV_BADGE[badge])}>{badge}</span>}
+                      </span>
                       <span className="block text-xs text-muted-foreground">{description}</span>
                     </span>
                   </Link>
@@ -98,7 +101,7 @@ export default function Header() {
         <Brand />
 
         <nav aria-label="Main" className="ml-8 hidden items-center gap-0.5 lg:flex">
-          {NAV.map(({ href, label }) => {
+          {NAV.map(({ href, label, badge }) => {
             const active = isActive(path, href);
             return (
               <Link
@@ -113,6 +116,7 @@ export default function Header() {
                 )}
               >
                 {label}
+                {badge && <span className={cn("ml-1.5 rounded-full px-1.5 py-px text-[10px] leading-4 font-bold tracking-wide uppercase", NAV_BADGE[badge])}>{badge}</span>}
               </Link>
             );
           })}

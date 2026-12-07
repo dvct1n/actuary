@@ -1,7 +1,8 @@
 import Link from "next/link";
 import {
-  ArrowRight, ArrowUpRight, BadgeCheck, Database, FileCheck2, Ghost, HeartPulse, ShieldCheck, Skull, type LucideIcon,
+  ArrowRight, ArrowUpRight, BadgeCheck, Database, FileCheck2, FlaskConical, Ghost, ReceiptText, ShieldAlert, HeartPulse, ShieldCheck, Skull, type LucideIcon,
 } from "lucide-react";
+import { VerdictBadge } from "@/components/RiskCardView";
 import SurvivalPanel from "@/components/SurvivalPanel";
 import RevealObserver from "@/components/home/RevealObserver";
 import { FujiScene, SakuraDivider } from "@/components/scene/FujiScene";
@@ -11,6 +12,7 @@ import { getHomeStats, type HomeStats, type Ledger } from "@/lib/server/home-sta
 import { cn } from "@/lib/utils";
 
 const MODULES = NAV.filter((n) => n.href !== "/");
+const SECONDARY = NAV.filter((n) => ["/autopsy", "/lp", "/hedge"].includes(n.href));
 const fmtInt = (n: number) => n.toLocaleString("en-US");
 const pct0 = (x: number) => `${Math.round(x * 100)}%`;
 const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}%`;
@@ -179,12 +181,12 @@ function Hero({ s }: { s: HomeStats }) {
       <div className="animate-rise mt-9 flex flex-wrap items-center justify-center gap-3 [--rise-delay:180ms]">
         <Button asChild size="lg" className="h-11 px-6">
           <Link href="/risk">
-            <ShieldCheck aria-hidden /> Run the Risk Card
+            <ShieldCheck aria-hidden /> Check a pool
           </Link>
         </Button>
         <Button asChild size="lg" variant="outline" className="h-11 px-6">
           <Link href="/backtest">
-            <Skull aria-hidden /> See the Graveyard
+            <Skull aria-hidden /> Expose survivorship bias
           </Link>
         </Button>
       </div>
@@ -193,6 +195,102 @@ function Hero({ s }: { s: HomeStats }) {
         Devnet &amp; paper trading only. Not financial advice.
       </p>
       {s.km && <HeroWindow km={s.km} snapshot={s.snapshot} />}
+    </section>
+  );
+}
+
+const HOT_TAG = "rounded-full bg-primary-gradient px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-primary-foreground uppercase";
+
+/** The flagship features, right under the hero: big cards with a proof element and a CTA each. Numbers come from home-stats only. */
+function HotFeatures({ s }: { s: HomeStats }) {
+  const naive = s.story?.naive.totalReturnPct;
+  const honest = s.story?.honest.totalReturnPct;
+  const card = "ring-glow group relative flex flex-col rounded-2xl border border-brand/30 bg-card p-6 shadow-card-lg transition-[border-color,transform] duration-300 ease-(--ease-out) hover:-translate-y-0.5 hover:border-brand/60";
+  return (
+    <section className="pb-16 md:pb-24" aria-labelledby="hot-h">
+      <div className="mx-auto max-w-2xl text-center" data-reveal>
+        <span className={HOT_TAG}>Hot features</span>
+        <h2 id="hot-h" className="mt-3 text-3xl font-extrabold tracking-[-0.03em] text-balance sm:text-[2.5rem] sm:leading-[1.1]">
+          Three things you can try in <span className="text-gradient">ten seconds</span>
+        </h2>
+      </div>
+      <div className="mt-10 grid gap-4 lg:grid-cols-3">
+        <article className={cn(card, "lg:-mt-2")} data-reveal data-testid="hot-risk">
+          <div className="flex items-center justify-between">
+            <span className={cn("flex size-11 items-center justify-center rounded-xl border", TINT_TILE.indigo)}><ShieldAlert className="size-5" aria-hidden /></span>
+            <span className={HOT_TAG}>Hot</span>
+          </div>
+          <h3 className="mt-5 text-xl font-bold">Pre-Trade Risk Card</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Know if a pool is dead before you ape in, priced against live Jupiter routes. Jupiter-verified cost vs the calibrated model, an already-dead BLOCK, death odds at 1, 7 and 30 days, and Kelly sizing.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Verdicts a Risk Card returns">
+            <VerdictBadge verdict="ok" /> <VerdictBadge verdict="caution" /> <VerdictBadge verdict="block" />
+            <span className="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand"><BadgeCheck className="size-3.5" aria-hidden />Jupiter-verified</span>
+          </div>
+          <div className="mt-auto pt-6">
+          <Button asChild size="lg" className="h-11 w-full">
+            <Link href="/risk">Check a pool <ArrowRight aria-hidden /></Link>
+          </Button>
+          </div>
+        </article>
+
+        <article className={card} data-reveal data-reveal-delay={90} data-testid="hot-backtest">
+          <div className="flex items-center justify-between">
+            <span className={cn("flex size-11 items-center justify-center rounded-xl border", TINT_TILE.pink)}><FlaskConical className="size-5" aria-hidden /></span>
+            <span className={HOT_TAG}>Hot</span>
+          </div>
+          <h3 className="mt-5 text-xl font-bold">Graveyard Backtester</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Survivorship bias, exposed. Run the same strategy on survivors only and on the full graveyard with costs, and see how much the naive backtest lies.
+          </p>
+          {naive != null && honest != null && (
+            <dl className="mt-5 grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-xl border bg-muted/50 px-3 py-2.5">
+                <dt className="text-[11px] text-muted-foreground">Naive return</dt>
+                <dd className="num text-xl font-semibold">{signed(naive)}</dd>
+              </div>
+              <div className="rounded-xl border border-brand/30 bg-brand/[0.07] px-3 py-2.5">
+                <dt className="text-[11px] text-muted-foreground">Honest return</dt>
+                <dd className={cn("num text-xl font-semibold", honest >= 0 ? "text-success" : "text-danger")}>{signed(honest)}</dd>
+              </div>
+            </dl>
+          )}
+          <div className="mt-auto pt-6">
+          <Button asChild size="lg" className="h-11 w-full">
+            <Link href="/backtest">Run the backtest <ArrowRight aria-hidden /></Link>
+          </Button>
+          </div>
+        </article>
+
+        <article className={card} data-reveal data-reveal-delay={180} data-testid="hot-receipts">
+          <div className="flex items-center justify-between">
+            <span className={cn("flex size-11 items-center justify-center rounded-xl border", TINT_TILE.violet)}><ReceiptText className="size-5" aria-hidden /></span>
+            <span className={HOT_TAG}>New</span>
+          </div>
+          <h3 className="mt-5 text-xl font-bold">Verifiable receipts + Blink</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Hash a result and anchor it on Solana devnet with the Memo program. Anyone can verify it, and every Risk Card shares as a Blink.
+          </p>
+          <p className="mt-5 flex items-center gap-2 rounded-xl border bg-muted/50 px-3 py-2.5 font-mono text-[11px] text-muted-foreground">
+            <FileCheck2 className="size-4 shrink-0 text-brand" aria-hidden />
+            <span className="truncate">memo · devnet · verifiable by anyone</span>
+          </p>
+          <div className="mt-auto pt-6">
+          <Button asChild size="lg" variant="outline" className="h-11 w-full">
+            <Link href="/receipts">Verify a receipt <ArrowRight aria-hidden /></Link>
+          </Button>
+          </div>
+        </article>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-sm text-muted-foreground" data-reveal>
+        <span className="font-medium text-foreground">Also:</span>
+        {SECONDARY.map(({ href, title, icon: Icon }) => (
+          <Link key={href} href={href} className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 transition-colors hover:border-brand/40 hover:text-foreground">
+            <Icon className="size-3.5 text-brand" aria-hidden /> {title}
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }
@@ -480,6 +578,7 @@ export default async function Home() {
     <div>
       <RevealObserver />
       <Hero s={s} />
+      <HotFeatures s={s} />
       <StatRow s={s} />
       <Endings s={s} />
       <section className="scroll-mt-24" id="survival" aria-labelledby="survival-h">

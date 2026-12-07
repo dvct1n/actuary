@@ -109,23 +109,31 @@ export interface SnappedParams {
   survivalThreshold: number | null;
 }
 
-/** Snap UI params to the grid. `adjusted` lists every change (snapped, defaulted or ignored), in words. */
-export function snap(ui: UiParams): { used: SnappedParams; adjusted: string[] } {
+/**
+ * Snap UI params to the grid. `adjusted` lists every change (snapped, defaulted or ignored), in words.
+ * With a sweep, fields the sweep defines (hold days, exit rules) are not reported here: ignoredTopLevel reports them.
+ */
+export function snap(ui: UiParams, sw?: SweepSpec | null): { used: SnappedParams; adjusted: string[] } {
   const adjusted: string[] = [];
-  const pick = (label: keyof UiParams, values: readonly number[], given: number | undefined, def: number) => {
+  const sweepHold = !!sw?.holdDays.length;
+  const sweepExit = !!(sw && (sw.exits.length || sw.tpPct.length || sw.slPct.length));
+  const pick = (label: keyof UiParams, values: readonly number[], given: number | undefined, def: number, quiet = false) => {
     const x = given ?? def;
     const v = nearest(values, x);
+    if (quiet) return v;
     if (given === undefined) adjusted.push(`${label} not given -> ${v} (default)`);
     else if (v !== x) adjusted.push(`${label} ${x} -> ${v}`);
     return v;
   };
   const entryAgeDays = pick("entryAgeDays", BACKTEST_GRID.entryAgeDays, ui.entryAgeDays, 2);
   const minVolume24hUsd = pick("minVolume24hUsd", BACKTEST_GRID.minVolume24hUsd, ui.minVolume24hUsd, 50_000);
-  const holdDays = pick("holdDays", BACKTEST_GRID.holdDays, ui.holdDays, 30);
+  const holdDays = pick("holdDays", BACKTEST_GRID.holdDays, ui.holdDays, 30, sweepHold);
   const tp = ui.tpPct ?? 0;
   const sl = ui.slPct ?? 0;
   const exit = nearestExit(tp, sl);
-  if (exit.tpPct !== (tp > 0 ? tp : 0) || exit.slPct !== (sl > 0 ? sl : 0)) adjusted.push(`tpPct/slPct ${tp}/${sl} -> ${exit.tpPct}/${exit.slPct} (${exit.id})`);
+  if (!sweepExit && (exit.tpPct !== (tp > 0 ? tp : 0) || exit.slPct !== (sl > 0 ? sl : 0))) {
+    adjusted.push(`tpPct/slPct ${tp}/${sl} -> ${exit.tpPct}/${exit.slPct} (${exit.id})`);
+  }
   const survivalFilter = ui.survivalFilter === true;
   const survivalThreshold = survivalFilter ? pick("survivalThreshold", BACKTEST_GRID.survivalThreshold, ui.survivalThreshold, 0.8) : null;
   if (ui.minReserveUsd !== undefined && ui.minReserveUsd > 0) adjusted.push("minReserveUsd ignored (not in the grid)");
@@ -235,7 +243,7 @@ export async function precomputedSingle(ui: UiParams, extraAdjusted: string[] = 
 /** Sweep = subset of the grid: exit rules x hold days, other parameters snapped from the base request. */
 export async function precomputedSweep(ui: UiParams, sw: SweepSpec, extraAdjusted: string[] = []) {
   const g = await getGrid();
-  const { used, adjusted } = snap(ui);
+  const { used, adjusted } = snap(ui, sw);
   const s = snapSweep(used, sw);
   const on = used.survivalFilter;
   const results: BacktestResult[] = [];

@@ -1,6 +1,6 @@
 // #6: wrong types are 400s, and every snapped / defaulted / ignored sweep parameter is reported.
 import { describe, expect, it } from "vitest";
-import { parseBacktestBody } from "../backtest-live";
+import { ignoredTopLevel, parseBacktestBody, type SweepSpec } from "../backtest-live";
 import { precomputedSweep, snap, snapSweep } from "../precomputed";
 
 describe("parseBacktestBody", () => {
@@ -57,5 +57,32 @@ describe("precomputed sweep adjustments", () => {
     const r = await precomputedSweep({ entryAgeDays: 2, minVolume24hUsd: 50_000, holdDays: 30, tpPct: 0, slPct: 0 }, { tpPct: [], slPct: [], holdDays: [7, 14], exits: ["none", "tp50_sl20"] });
     expect(r.results).toHaveLength(4);
     expect(r.snapped.adjusted).toEqual([]);
+  });
+});
+
+describe("ignored top-level fields (interrogate-2 #3)", () => {
+  const sw = (o: Partial<SweepSpec>): SweepSpec => ({ tpPct: [], slPct: [], holdDays: [], exits: [], ...o });
+  it("holdDays overridden by sweep.holdDays is reported, and no 'holdDays not given -> 30 (default)' claim", () => {
+    expect(ignoredTopLevel({ holdDays: 7 }, sw({ holdDays: [14] }), "precomputed")).toEqual(["holdDays 7 ignored (sweep.holdDays given)"]);
+    expect(snap({}, sw({ holdDays: [14] })).adjusted.join("|")).not.toMatch(/holdDays not given/);
+    expect(snap({}).adjusted.join("|")).toMatch(/holdDays not given -> 30 \(default\)/);
+  });
+  it("tpPct / slPct overridden by sweep exits are reported, without a misleading snap message", () => {
+    expect(ignoredTopLevel({ tpPct: 50, slPct: 20 }, sw({ exits: ["none"] }), "precomputed")).toEqual([
+      "tpPct 50 ignored (sweep.exits defines the exit rules)",
+      "slPct 20 ignored (sweep.exits defines the exit rules)",
+    ]);
+    expect(ignoredTopLevel({ slPct: 20 }, sw({ tpPct: [50] }), "precomputed")).toEqual(["slPct 20 ignored (sweep.tpPct/slPct defines the exit rules)"]);
+    expect(snap({ tpPct: 33, slPct: 12 }, sw({ exits: ["none"] })).adjusted.join("|")).not.toMatch(/tpPct\/slPct 33\/12/);
+    // Live mode: each sweep list replaces only its own field.
+    expect(ignoredTopLevel({ tpPct: 50, slPct: 20 }, sw({ tpPct: [30] }), "live")).toEqual(["tpPct 50 ignored (sweep.tpPct given)"]);
+  });
+  it("survivalThreshold without the survival filter is reported", () => {
+    expect(ignoredTopLevel({ survivalFilter: false, survivalThreshold: 0.95 }, null, "precomputed")).toEqual(["survivalThreshold 0.95 ignored (survivalFilter is off)"]);
+    expect(ignoredTopLevel({ survivalFilter: true, survivalThreshold: 0.95 }, null, "live")).toEqual([]);
+  });
+  it("nothing is reported when nothing is overridden", () => {
+    expect(ignoredTopLevel({ holdDays: 7, tpPct: 50 }, sw({ slPct: [] }), "live")).toEqual([]);
+    expect(ignoredTopLevel({ holdDays: 7, tpPct: 50, slPct: 20 }, null, "precomputed")).toEqual([]);
   });
 });

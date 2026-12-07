@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { BACKTEST_GRID } from "@/lib/backtest-grid";
-import { MAX_SWEEP, SweepTooLargeError, liveSingle, liveSweep, parseBacktestBody } from "@/lib/server/backtest-live";
+import { MAX_SWEEP, SweepTooLargeError, ignoredTopLevel, liveSingle, liveSweep, parseBacktestBody } from "@/lib/server/backtest-live";
 import { errorResponse, hasRawSnapshot } from "@/lib/server/dataset";
 import { precomputedDescription, precomputedSingle, precomputedSweep } from "@/lib/server/precomputed";
 
@@ -40,7 +40,9 @@ export async function POST(req: Request) {
   try {
     const t0 = Date.now();
     let out: Record<string, unknown>;
-    if (await hasRawSnapshot()) {
+    const live = await hasRawSnapshot();
+    ignored.push(...ignoredTopLevel(ui, sw, live ? "live" : "precomputed"));
+    if (live) {
       if (sw?.exits.length) ignored.push("sweep.exits ignored in live mode (sweep tpPct / slPct instead)");
       out = { mode: "live", ...(sw ? await liveSweep(ui, sw) : await liveSingle(ui)), ...(ignored.length ? { ignored } : {}) };
     }

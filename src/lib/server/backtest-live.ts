@@ -140,6 +140,29 @@ export function parseBacktestBody(body: Record<string, unknown>): ParsedBody | B
   return { ui, sweep, unknownKeys: Object.keys(body).filter((k) => !KNOWN_KEYS.has(k)) };
 }
 
+/**
+ * Top-level fields that the request gives but the run does not use: sweep dimensions override them, and
+ * survivalThreshold does nothing while survivalFilter is off. In precomputed mode any sweep exit dimension
+ * (exits, tpPct or slPct) replaces both top-level tpPct and slPct; in live mode each sweep list replaces its own field.
+ */
+export function ignoredTopLevel(ui: UiParams, sw: SweepSpec | null, mode: "live" | "precomputed"): string[] {
+  const out: string[] = [];
+  if (ui.survivalThreshold !== undefined && !ui.survivalFilter) out.push(`survivalThreshold ${ui.survivalThreshold} ignored (survivalFilter is off)`);
+  if (!sw) return out;
+  if (sw.holdDays.length && ui.holdDays !== undefined) out.push(`holdDays ${ui.holdDays} ignored (sweep.holdDays given)`);
+  if (mode === "precomputed") {
+    if (sw.exits.length || sw.tpPct.length || sw.slPct.length) {
+      const by = sw.exits.length ? "sweep.exits" : "sweep.tpPct/slPct";
+      if (ui.tpPct !== undefined) out.push(`tpPct ${ui.tpPct} ignored (${by} defines the exit rules)`);
+      if (ui.slPct !== undefined) out.push(`slPct ${ui.slPct} ignored (${by} defines the exit rules)`);
+    }
+  } else {
+    if (sw.tpPct.length && ui.tpPct !== undefined) out.push(`tpPct ${ui.tpPct} ignored (sweep.tpPct given)`);
+    if (sw.slPct.length && ui.slPct !== undefined) out.push(`slPct ${ui.slPct} ignored (sweep.slPct given)`);
+  }
+  return out;
+}
+
 /** UI params -> core StrategyParams. tp/sl <= 0 disable that exit. */
 export function toStrategy(u: UiParams): StrategyParams {
   const s: StrategyParams = {

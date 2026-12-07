@@ -40,7 +40,7 @@ Paper trading and Solana **devnet** only. Not financial advice.
 |---|---|---|
 | Survival curves | `/` | Kaplan-Meier curve with confidence bounds (precomputed by `scripts/train.ts`), optional strata. |
 | Graveyard Backtester | `/backtest` | Naive vs honest on the same signals. Parameters: entry age, minimum 24h volume at entry (no lookahead), hold, take-profit, stop-loss. Sweeps (up to 36 combinations). Optional survival filter, trained only on the first 70% of the timeline, with a same-window unfiltered baseline (its token security inputs are snapshot values, so it has lookahead: see [Honest numbers](#honest-numbers)). The hosted app serves a precomputed grid (see [Data policy](#data-policy)). Method: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). |
-| Risk Card | `/risk`, `/risk/<pool>` | Death probabilities at 1, 7 and 30 days (one logistic regression per horizon), constant-product price impact, fee, death-aware Kelly-style size cap, verdict with its reasons. The app's own death rule runs on the pool's full candle history (paged back to creation, about 4 years at most): a pool dead by inactivity is BLOCK; a pool dead by the crash rule is BLOCK unless it still trades actively (then CAUTION, with the crash date); a pool with 1+ full silent day is at least CAUTION. Live Jupiter quote, paper trades kept in localStorage (for the analyzed size only), mainnet swap behind a flag. |
+| Risk Card | `/risk`, `/risk/<pool>` | Death probabilities at 1, 7 and 30 days (one logistic regression per horizon), price impact and all-in cost from a live Jupiter quote (server-side; the impact cap by a bounded search over Jupiter quotes), next to a cost model calibrated on Jupiter quotes with a 90% band ("Model vs Jupiter"; the model is the fallback), fee, death-aware Kelly-style size cap, verdict with its reasons. The app's own death rule runs on the pool's full candle history (paged back to creation, about 4 years at most): a pool dead by inactivity is BLOCK; a pool dead by the crash rule is BLOCK unless it still trades actively (then CAUTION, with the crash date); a pool with 1+ full silent day is at least CAUTION. Live Jupiter quote, paper trades kept in localStorage (for the analyzed size only), mainnet swap behind a flag. |
 | Wallet Autopsy | `/autopsy` | Recent swaps of a wallet priced against the one-minute candle at execution time (cost vs market), and the share of capital that went into pools that later died. |
 | LP Lab | `/lp` | Expected fees minus expected impermanent loss minus expected death loss for an LP position, with a horizon and price-ratio sensitivity table and break-even horizon. |
 | Hedge and RWA | `/hedge` | Perp funding, basis and open interest by venue for a Solana token, funding cost of a hedge, and the premium or discount of tokenized stocks (xStocks) on Solana. |
@@ -130,6 +130,7 @@ Every `process.env` read in the code. Only `COINGECKO_API_KEY` is needed for the
 |---|---|---|---|
 | `COINGECKO_API_KEY` | server, scripts | none | CoinGecko API key, sent as the `x-cg-pro-api-key` header (never in a URL or cache file). Also read from `.env.local`. |
 | `COINGECKO_MAX_RPM` | server, scripts | 30 | Client-side requests-per-minute cap. |
+| `ACTUARY_DISABLE_JUPITER` | server | off | `1` turns off the server-side Jupiter quotes (Risk Card falls back to the calibrated model; LP Lab to the DEX default fee). |
 | `NEXT_PUBLIC_SOLANA_CLUSTER` | browser | `devnet` | `devnet`, `testnet` or `mainnet-beta`. Receipts refuse to write on mainnet. |
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | browser | public RPC of the cluster | RPC endpoint for the wallet adapter. |
 | `NEXT_PUBLIC_ENABLE_MAINNET_SWAP` | browser | off | Must be `true` (and the cluster `mainnet-beta`) before the real Jupiter swap button is enabled. |
@@ -165,9 +166,12 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
 ## How we use Solana
 
 - **Wallet adapter** (`@solana/wallet-adapter-*`) in the header: connect a wallet, "Use connected wallet" in Autopsy, sign receipts.
-- **Jupiter quote and paper trade.** The Risk Card fetches a live quote from Jupiter's lite API (in the browser) for the
-  resolved token against SOL. The default action is a paper trade recorded in localStorage. A BLOCK verdict disables
-  trading unless explicitly overridden.
+- **Jupiter quote and paper trade.** The Risk Card API fetches live quotes from Jupiter's lite API (server-side) for the
+  resolved token against SOL; they drive the verdict and the size cap, and the page reuses that quote for the paper trade
+  (recorded in localStorage) and the gated swap. A BLOCK verdict disables trading unless explicitly overridden.
+- **Cost model vs Jupiter.** `scripts/jupiter-benchmark.ts` quotes 137 live pools on Jupiter; on 30 held-out pools the
+  calibrated cost model cuts the median all-in cost error from 0.28 to 0.08 percentage points (concentrated pools:
+  0.36 to 0.07; DLMM stays weak). Tables and caveats: [METHODOLOGY](docs/METHODOLOGY.md#cost-model-vs-jupiter).
 - **Mainnet swap is gated.** The "Swap via Jupiter (mainnet)" button stays disabled unless `NEXT_PUBLIC_ENABLE_MAINNET_SWAP=true`
   **and** `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`. The shipped configuration is devnet and paper trading.
 - **Receipts on devnet.** A result is serialized as canonical JSON (sorted keys, numbers written exactly as JS's shortest

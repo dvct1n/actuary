@@ -152,6 +152,8 @@ export interface RiskCard {
   modelCost?: CostEstimate;
   /** Live Jupiter quote summary; null when Jupiter failed or timed out (the model is used instead). */
   jupiter?: JupiterCostSummary | null;
+  /** Why there is no Jupiter quote (shown on the card), when `jupiter` is null. */
+  jupiterUnavailableReason?: string;
   verdict: "ok" | "caution" | "block";
   dataVersion: string; // snapshot hash
   modelVersion: string;

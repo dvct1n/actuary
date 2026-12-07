@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SEARCH_QUOTES, SOL_MINT, fetchJupiterCost, searchMaxSize } from "../jupiter-cost";
+import { MAX_SEARCH_QUOTES, SOL_MINT, failReason, fetchJupiterCost, searchMaxSize } from "../jupiter-cost";
 
 const TOK = "3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp";
 
@@ -95,6 +95,13 @@ describe("fetchJupiterCost", () => {
   });
   it("returns null when Jupiter has no route (the card falls back to the model)", async () => {
     const { f } = fakeFetch({ failQuotes: true });
-    expect(await fetchJupiterCost({ tokenMint: TOK, sizeUsd: 100, maxImpactPct: 2, modelB: 1, modelCapUsd: 1000, fetchImpl: f })).toBeNull();
+    const diag: { reason?: string } = {};
+    expect(await fetchJupiterCost({ tokenMint: TOK, sizeUsd: 100, maxImpactPct: 2, modelB: 1, modelCapUsd: 1000, fetchImpl: f, diag })).toBeNull();
+    expect(diag.reason).toMatch(/no route/);
+  });
+  it("names why Jupiter failed", () => {
+    expect(failReason(new Error("Jupiter HTTP 429"))).toMatch(/rate-limited/);
+    expect(failReason(new Error("Jupiter HTTP 502"))).toBe("Jupiter answered HTTP 502");
+    expect(failReason(new DOMException("The operation was aborted due to timeout", "TimeoutError"))).toMatch(/in time/);
   });
 });

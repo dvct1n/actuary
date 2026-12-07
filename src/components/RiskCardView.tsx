@@ -17,43 +17,60 @@ export const VERDICT: Record<Verdict, { label: string; icon: LucideIcon; variant
   block: { label: "BLOCK", icon: OctagonX, variant: "danger", text: "text-danger", box: "border-danger/30 bg-danger/[0.06]", summary: "The pool is already dead, or death risk, price impact or all-in cost is above the block threshold." },
 };
 
-/** "Model vs Jupiter" row: the executable Jupiter impact next to the calibrated model estimate and its band. */
+/**
+ * "Model vs Jupiter": the executable Jupiter impact next to the calibrated model estimate and its band. Shown right under the
+ * verdict; when Jupiter is unavailable a compact line says why and that the verdict uses the model.
+ */
 export function ModelVsJupiter({ card }: { card: RiskCard }) {
   const m = card.modelCost!;
   const j = card.jupiter;
   const band = `${m.impactBandPct[0].toFixed(2)}-${m.impactBandPct[1].toFixed(2)}%`;
+  const lvl = `${Math.round(m.bandLevel * 100)}%`;
+  if (!j) {
+    return (
+      <section aria-labelledby="mvj-title" className="rounded-2xl border border-dashed bg-surface px-4 py-3 text-xs" data-testid="model-vs-jupiter">
+        <h3 id="mvj-title" className="inline font-medium text-foreground">Model vs Jupiter: </h3>
+        <span className="text-muted-foreground" data-testid="jupiter-unavailable">
+          Jupiter unavailable ({card.jupiterUnavailableReason ?? "no live quote"}). The verdict uses the model estimate{" "}
+          <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span> impact ({lvl} band {band}; {m.family}).
+        </span>
+      </section>
+    );
+  }
+  const capJ = card.costSource === "jupiter" && j.impactCapUsd != null;
   return (
-    <div className="col-span-2 rounded-2xl border bg-surface p-3 text-xs sm:col-span-3" data-testid="model-vs-jupiter">
-      <div className="mb-1.5 font-medium text-muted-foreground">Model vs Jupiter</div>
-      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-3">
+    <section aria-labelledby="mvj-title" className="rounded-2xl border bg-surface p-4" data-testid="model-vs-jupiter">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="mvj-title" className="text-sm font-medium text-foreground">Model vs Jupiter</h3>
+        {j.withinModelBand ? (
+          <span className="text-xs text-success">Jupiter is inside the model&apos;s {lvl} band</span>
+        ) : (
+          <span className="text-xs text-warning">Diverges: on-chain depth differs from the TVL-based estimate</span>
+        )}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <span className="text-muted-foreground">Jupiter impact: </span>
-          <span className="num text-foreground">{j ? `${j.priceImpactPct.toFixed(3)}%` : "unavailable"}</span>
-          {j && <span className="text-muted-foreground"> ({j.routeLabels.join(" > ") || "route n/a"}{j.impactMethod === "jupiter-field" ? "; Jupiter's field, incl. fees" : ""})</span>}
+          <div className="text-xs text-muted-foreground">Jupiter impact (live quote, used for the verdict)</div>
+          <div className="num text-lg font-semibold text-foreground">{j.priceImpactPct.toFixed(3)}%</div>
+          <div className="text-xs text-muted-foreground">
+            {j.routeLabels.join(" > ") || "route n/a"}
+            {j.impactMethod === "jupiter-field" ? "; Jupiter's field, incl. fees" : ""}
+          </div>
         </div>
         <div>
-          <span className="text-muted-foreground">Model: </span>
-          <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span>
-          <span className="text-muted-foreground"> ({Math.round(m.bandLevel * 100)}% band {band})</span>
-        </div>
-        <div>
-          {j ? (
-            j.withinModelBand ? (
-              <span className="text-success">Jupiter inside the model band</span>
-            ) : (
-              <span className="text-warning">Diverges: on-chain depth differs from the TVL-based estimate</span>
-            )
-          ) : (
-            <span className="text-muted-foreground">Verdict uses the model estimate</span>
-          )}
-        </div>
-        <div className="sm:col-span-3 text-muted-foreground">
-          Impact cap ({card.costSource === "jupiter" && j?.impactCapUsd != null ? `Jupiter ${j.impactCapMethod === "jupiter-search" ? "search" : "interpolated"}` : "model"}):{" "}
-          <span className="num text-foreground">{usd(card.costSource === "jupiter" && j?.impactCapUsd != null ? j.impactCapUsd : m.impactCapUsd)}</span>
-          {j && <> · model cap {usd(m.impactCapUsd)} · {j.quotes} Jupiter quotes in {j.latencyMs} ms</>}
+          <div className="text-xs text-muted-foreground">Model estimate ({m.family}{m.familyFit ? "" : ", global fallback"})</div>
+          <div className="num text-lg font-semibold text-foreground">{m.priceImpactPct.toFixed(3)}%</div>
+          <div className="text-xs text-muted-foreground">
+            {lvl} band {band}
+          </div>
         </div>
       </div>
-    </div>
+      <div className="mt-2 text-xs text-muted-foreground">
+        Impact cap ({capJ ? `Jupiter ${j.impactCapMethod === "jupiter-search" ? "search" : "interpolated"}` : "model"}):{" "}
+        <span className="num text-foreground">{usd(capJ ? j.impactCapUsd! : m.impactCapUsd)}</span> · model cap {usd(m.impactCapUsd)} · {j.quotes} Jupiter quotes in{" "}
+        {j.latencyMs} ms
+      </div>
+    </section>
   );
 }
 
@@ -132,6 +149,8 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
         </div>
       </div>
 
+      {card.modelCost && <ModelVsJupiter card={card} />}
+
       <div>
         <h3 className="mb-3 text-sm font-medium text-muted-foreground">Probability the pool dies within</h3>
         {card.poolState.status === "dead" && (
@@ -158,7 +177,6 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
         <Stat label="Slippage (size)" value={`${card.slippagePct.toFixed(3)}%`} hint={card.costSource === "jupiter" ? "Jupiter quote" : card.costSource === "model" ? "model estimate" : undefined} />
         <Stat label="Price impact" value={`${card.priceImpactPct.toFixed(3)}%`} hint={card.costSource === "jupiter" ? "Jupiter quote" : card.costSource === "model" ? "model estimate" : undefined} />
         <Stat label="Fee" value={`${Number(card.feePct.toFixed(3))}%`} hint={card.modelCost ? `${card.modelCost.family} default` : undefined} />
-        {card.modelCost && <ModelVsJupiter card={card} />}
         <Stat
           label="Last day with volume >= $100"
           value={card.poolState.lastActiveT ? `${card.poolState.daysSilent}d ago` : `none in ${card.poolState.windowDays}d`}

@@ -370,6 +370,8 @@ export interface AssembleInput {
   securityMissing?: boolean;
   /** Live Jupiter cost for the requested size (null / absent: the calibrated model is used). */
   jupiter?: JupiterCost | null;
+  /** Why `jupiter` is null (shown on the card). */
+  jupiterUnavailableReason?: string;
   calibration?: ImpactCalibration;
 }
 
@@ -455,6 +457,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
           latencyMs: j.latencyMs,
         }
       : null,
+    ...(j ? {} : { jupiterUnavailableReason: x.jupiterUnavailableReason ?? "No live Jupiter quote" }),
     verdict: v.verdict,
     verdictReasons: v.reasons,
     dataVersion: x.dataVersion,
@@ -515,6 +518,7 @@ export async function buildLiveRiskCard(
   const cal = IMPACT_CALIBRATION;
   const tJ = Date.now();
   let jupiterMs: number | null = null;
+  const jdiag: { reason?: string } = {};
   const [ohlcv, security, jupiter] = await Promise.all([
     // Full daily history back to pool creation (paged, capped, older pages cached), so an old crash is seen.
     fetchPoolHistory(`${pool.address}|${side}`, pool.createdAt, now, fetchPage),
@@ -527,6 +531,7 @@ export async function buildLiveRiskCard(
           maxImpactPct: KELLY_ASSUMPTIONS.maxImpactPct,
           modelB: familyParams(cal, dexFamilyFromCoinGecko(pool.dex)).p.buy.b,
           modelCapUsd: calibratedMaxSizeForImpact(pool.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, pool.dex, cal),
+          diag: jdiag,
         }).then((r) => ((jupiterMs = Date.now() - tJ), r))
       : Promise.resolve(null),
   ]);
@@ -548,6 +553,7 @@ export async function buildLiveRiskCard(
   const out = assembleRiskCard({
     rec,
     jupiter,
+    jupiterUnavailableReason: jupiterEnabled() ? (jdiag.reason ?? "Jupiter request failed or timed out") : "Jupiter quotes are turned off on this server (ACTUARY_DISABLE_JUPITER=1)",
     calibration: cal,
     target: { address: target.address, symbol: target.symbol },
     via,

@@ -63,6 +63,8 @@ export interface JupiterCostInput {
   now?: () => number;
   timeoutMs?: number;
   budgetMs?: number;
+  /** Filled with a short user-facing reason when the result is null. */
+  diag?: { reason?: string };
 }
 
 async function getJson(f: Fetch, url: string, timeoutMs: number): Promise<unknown> {
@@ -183,7 +185,10 @@ export async function fetchJupiterCost(x: JupiterCostInput): Promise<JupiterCost
   try {
     const px = await jupiterPrices(inputMint === SOL_MINT ? [SOL_MINT, x.tokenMint] : [x.tokenMint], f, timeout);
     const inputUsd = inputMint === SOL_MINT ? px[SOL_MINT] : 1;
-    if (!inputUsd) return null;
+    if (!inputUsd) {
+      if (x.diag) x.diag.reason = "Jupiter's Price API returned no SOL price";
+      return null;
+    }
     const units = (usd: number) => (usd / inputUsd) * 10 ** decimals;
     const quoteAt = async (usd: number, restrict?: { dexes: string; direct: boolean }): Promise<JupQuoteRaw> => {
       quotes++;
@@ -199,7 +204,10 @@ export async function fetchJupiterCost(x: JupiterCostInput): Promise<JupiterCost
     const usdIn = (q: JupQuoteRaw) => (Number(q.inAmount) / 10 ** decimals) * inputUsd;
     const rate = (q: JupQuoteRaw) => Number(q.outAmount) / usdIn(q); // token units per USD
     const [tinyR, mainR] = await Promise.allSettled([quoteAt(TINY_USD), quoteAt(x.sizeUsd)]);
-    if (mainR.status === "rejected") return null;
+    if (mainR.status === "rejected") {
+      if (x.diag) x.diag.reason = failReason(mainR.reason);
+      return null;
+    }
     const main = mainR.value;
     // Without a $1 quote (no route for $1, error) Jupiter's own priceImpactPct field stands in (it includes fees).
     const tiny0 = tinyR.status === "fulfilled" ? tinyR.value : null;
@@ -219,7 +227,10 @@ export async function fetchJupiterCost(x: JupiterCostInput): Promise<JupiterCost
     const tinyRate = tiny ? rate(tiny) : NaN;
     const impactOf = (q: JupQuoteRaw) => (tiny ? Math.max(0, (1 - rate(q) / tinyRate) * 100) : Math.max(0, Number(q.priceImpactPct) * 100));
     const priceImpactPct = impactOf(main);
-    if (!Number.isFinite(priceImpactPct) || !Number.isFinite(fieldPct)) return null;
+    if (!Number.isFinite(priceImpactPct) || !Number.isFinite(fieldPct)) {
+      if (x.diag) x.diag.reason = "Jupiter's quote could not be read";
+      return null;
+    }
     // All-in vs Jupiter's Price API mid: needs the token's USD price and decimals (from the tiny quote and the price).
     const tokUsd = px[x.tokenMint];
     let slippagePct: number | null = null;
@@ -262,9 +273,21 @@ export async function fetchJupiterCost(x: JupiterCostInput): Promise<JupiterCost
       quotes,
       latencyMs: now() - t0,
     };
-  } catch {
+  } catch (e) {
+    if (x.diag) x.diag.reason = failReason(e);
     return null;
   }
+}
+
+/** Short user-facing reason for a failed Jupiter call. */
+export function failReason(e: unknown): string {
+  const m = String((e as Error)?.message ?? e);
+  if (/no route/i.test(m)) return "Jupiter found no route for this token and size";
+  if (/HTTP 400/.test(m)) return "Jupiter found no route for this token and size (HTTP 400)";
+  if (/HTTP 429/.test(m)) return "Jupiter rate-limited the request (HTTP 429)";
+  if (/HTTP \d+/.test(m)) return `Jupiter answered ${m.match(/HTTP \d+/)![0]}`;
+  if (/timeout|abort/i.test(m)) return "Jupiter did not answer in time";
+  return "Jupiter request failed";
 }
 
 export interface PoolFeeMeasurement {

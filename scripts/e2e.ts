@@ -160,8 +160,13 @@ async function main() {
     const quoteMsg = await p.getByText(/Jupiter quote unavailable/).isVisible().catch(() => false);
     c(`Jupiter quote shown (${quote ? "quote" : quoteMsg ? "unavailable message" : "nothing"})`, quote);
     const mvj = p.getByTestId("model-vs-jupiter");
-    c("Model vs Jupiter row rendered", await mvj.isVisible());
-    c(`Model vs Jupiter row has a Jupiter impact (${((await mvj.textContent()) ?? "").slice(0, 80)})`, /Jupiter impact: \d/.test((await mvj.textContent()) ?? ""));
+    c("Model vs Jupiter section rendered", await mvj.isVisible());
+    c("Model vs Jupiter section is titled", await p.getByRole("heading", { name: "Model vs Jupiter" }).isVisible());
+    // It sits right under the verdict, above the death probabilities.
+    const yMvj = (await mvj.boundingBox())?.y ?? Infinity;
+    const yDeath = (await p.getByText("Probability the pool dies within").boundingBox())?.y ?? -Infinity;
+    c("Model vs Jupiter section above the death probabilities", yMvj < yDeath);
+    c(`Model vs Jupiter section has a Jupiter impact (${((await mvj.textContent()) ?? "").slice(0, 80)})`, /Jupiter impact[^%]*?\d+\.\d+%/.test((await mvj.textContent()) ?? ""));
     await p.evaluate(() => window.scrollTo(0, 330));
     await p.waitForTimeout(300);
     await snap("03-risk-card.png");

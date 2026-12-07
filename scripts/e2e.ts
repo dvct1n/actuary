@@ -143,6 +143,7 @@ async function main() {
     c("survival filter run rendered with same-window baseline", true);
     await p.getByText(/Model trained on data up to/).waitFor(T);
     c("split disclosure shown", true);
+    c("significance panel (bootstrap CIs, Reality Check) rendered", await p.getByTestId("backtest-significance").getByText(/Reality Check p/).first().isVisible());
     await p.getByRole("button", { name: "Run backtest" }).click();
     await p.getByText(/Same window without the survival filter/).waitFor(T);
     await p.getByRole("button", { name: "Run backtest" }).waitFor(T); // label reads "Running…" while busy
@@ -156,6 +157,7 @@ async function main() {
     await p.getByText(/^verdict: (allow|ok|caution|block)/i).first().waitFor(T);
     c("risk card verdict rendered", true);
     c("sizing line rendered", await p.getByText(/death-aware Kelly/).isVisible());
+    c("empirical sizing explanation rendered", await p.getByText(/(No positive edge found historically|Empirical half-Kelly|No sizing table for pools|Pool already dead)/).first().isVisible());
     const quote = await p.getByText("You pay", { exact: true }).isVisible().catch(() => false);
     const quoteMsg = await p.getByText(/Jupiter quote unavailable/).isVisible().catch(() => false);
     c(`Jupiter quote shown (${quote ? "quote" : quoteMsg ? "unavailable message" : "nothing"})`, quote);

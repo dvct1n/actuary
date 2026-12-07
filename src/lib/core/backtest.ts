@@ -23,10 +23,12 @@ import {
 
 /**
  * Version of the backtest methodology. Recorded in every result's params (and so in receipts).
+ * bt3: bt2 with honest-mode costs from the per-DEX-family model calibrated on Jupiter quotes (impact.ts; exact curve for
+ *      pump.fun) instead of constant product with a 0.25% default fee.
  * bt2: lookahead-free volume entry filter, liquidity proxy floored by volume, fraction-of-equity sizing,
  *      graveyard share reported. (bt1 = the original engine: snapshot-anchored reserve filter, fixed $ sizing.)
  */
-export const BACKTEST_VERSION = "bt2";
+export const BACKTEST_VERSION = "bt3";
 
 /** Default share of current (marked-to-market) equity put into each new position. */
 export const DEFAULT_POSITION_FRAC = 0.1;

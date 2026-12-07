@@ -172,7 +172,7 @@ export function toStrategy(u: UiParams): StrategyParams {
   if (u.minReserveUsd !== undefined && u.minReserveUsd > 0) s.minReserveUsd = u.minReserveUsd;
   if (u.minVolume24hUsd !== undefined) {
     if (u.minVolume24hUsd > 0) s.minVolume24hUsd = u.minVolume24hUsd;
-  } else if (s.minReserveUsd === undefined) s.minVolume24hUsd = 50_000;
+  } else if (s.minReserveUsd === undefined) s.minVolume24hUsd = 20_000; // the representative setting (data/models/story-latest.json)
   if (u.tpPct !== undefined && u.tpPct > 0) s.takeProfitPct = u.tpPct;
   if (u.slPct !== undefined && u.slPct > 0) s.stopLossPct = u.slPct;
   if (u.positionUsd !== undefined && u.positionUsd > 0) s.positionUsd = u.positionUsd;

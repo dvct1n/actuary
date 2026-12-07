@@ -14,7 +14,8 @@
  *  3. Attribution of the honest portfolio's P&L (survivor vs graveyard price P&L, AMM costs, death exits).
  *  4. Consistency checks (same signals in both modes, equity curve = sum of trade P&L).
  *  5. The liquidity proxy: how often the sqrt-price proxy is implausibly small, and the entry-filter leak.
- * Runs once with the bt1 settings (sqrt-proxy costs, fixed $ sizing) and once with the bt2 defaults.
+ * Runs with the bt1 settings (sqrt-proxy costs, fixed $ sizing), bt2 (constant-product costs) and the bt3 defaults
+ * (calibrated per-DEX costs).
  */
 import {
   DAY,
@@ -188,11 +189,13 @@ async function main() {
     startT = Math.floor((tMin + (u.asOf - tMin) * TRAIN_FRAC) / DAY) * DAY;
     console.log(`test window: entries from ${new Date(startT * 1000).toISOString().slice(0, 10)}`);
   }
-  const opts1: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, costLiquidity: "sqrtProxy", startT };
-  const opts2: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, startT };
+  const opts1: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, costLiquidity: "sqrtProxy", costModel: "constant-product", startT };
+  const opts2: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, costModel: "constant-product", startT };
+  const opts3: BacktestOptions = { endT: u.asOf, deathConfig: DEATH_CFG, startT };
   console.log(`# Backtest diagnosis — ${u.pools.length} pools, asOf ${new Date(u.asOf * 1000).toISOString()}`);
-  section("bt1 settings (sqrt-proxy costs, as originally shipped)", base, opts1, u.pools);
-  section("bt2 defaults (proxy floored by volume)", base, opts2, u.pools);
+  section("bt1 settings (sqrt-proxy costs, constant product, as originally shipped)", base, opts1, u.pools);
+  if (!args.bt3Only) section("bt2 (proxy floored by volume, constant-product costs)", base, opts2, u.pools);
+  section("bt3 defaults (bt2 + costs from the per-DEX model calibrated on Jupiter quotes)", base, opts3, u.pools);
   proxyReport(u.pools, base, u.asOf, startT);
 }
 

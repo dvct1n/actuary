@@ -20,7 +20,7 @@ import { BACKTEST_GRID, PRECOMPUTED_NOTE, exitRuleLabel, nearestExit } from "@/l
 import { cn } from "@/lib/utils";
 
 // Defaults = the representative setting of scripts/graveyard-story.ts (data/models/story-latest.json).
-const DEFAULTS = { minVolume24hUsd: 50000, entryAgeDays: 2, holdDays: 30, tpPct: 0, slPct: 0, survivalFilter: false, survivalThreshold: 0.9 };
+const DEFAULTS = { minVolume24hUsd: 20000, entryAgeDays: 2, holdDays: 30, tpPct: 0, slPct: 0, survivalFilter: false, survivalThreshold: 0.9 };
 const MAX_SWEEP = 36;
 const list = (s: string) => s.split(",").map((x) => Number(x.trim())).filter((n) => Number.isFinite(n));
 
@@ -235,7 +235,7 @@ export default function BacktestPage() {
         <Alert variant="info" className="mt-4">
           <Info aria-hidden />
           <AlertDescription className="text-xs">
-            Each trade uses 10% of current equity; honest mode pays the pool fee and constant-product price impact on entry and exit.
+            Each trade uses 10% of current equity; honest mode pays the pool fee and price impact on entry and exit, from a per-DEX cost model calibrated on live Jupiter quotes (exact curve for pump.fun).
             With the survival filter on, the model is trained only on the first 70% of the data timeline and trades start after that
             split, so results cover a shorter window. It is not fully out of time: the token security flags it uses were read at
             snapshot time (lookahead; without them the filter&apos;s edge over a random filter mostly disappears), and honest-mode death

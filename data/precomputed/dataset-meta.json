@@ -1,6 +1,6 @@
 {
   "schema": "actuary.dataset-meta/v1",
-  "generatedAt": "2026-12-06T12:41:57.041Z",
+  "generatedAt": "2026-12-07T12:59:15.267Z",
   "dataVersion": "ee7a2697aec6cc305f7cedd122775d1ca1c451283fe414d0e9e08c982c44c10e",
   "snapshot": "2026-12-06.json.gz",
   "pools": 3160,

@@ -143,6 +143,29 @@ export interface TokenCostSummary {
   calibration: string;
 }
 
+/**
+ * Learned-depth model (impact model v3, src/lib/core/learned-depth.ts): the deepest pool's calibrated curve on an effective
+ * depth learned from Jupiter best-route quotes and the token's CoinGecko pool list.
+ */
+export interface LearnedCostSummary {
+  priceImpactPct: number;
+  impactBandPct: [number, number];
+  /** Impact + the model fee (the card's pool fee), %. */
+  slippagePct: number;
+  bandLevel: number;
+  /** Effective depth at this size, USD, and as a multiple of the deepest pool's reserve. */
+  depthUsd: number;
+  depthMultiple: number;
+  deepestReserveUsd: number;
+  deepestDex: string;
+  venues: number;
+  /** Largest size under the impact cap by the learned-depth model, USD. */
+  impactCapUsd: number;
+  /** true when the card uses it as the fallback (liquid token: venues >= the calibration's gate); false: shown for reference. */
+  applies: boolean;
+  calibration: string;
+}
+
 export interface PoolProbeSummary {
   /** One-way taker fee measured on the pool, %; null when the pool has no sell route. */
   feePct: number | null;
@@ -170,6 +193,8 @@ export interface JupiterCostSummary {
   withinModelBand: boolean;
   /** true when Jupiter's impact lies inside the token-wide model's 90% band (absent without a token-wide estimate). */
   withinTokenBand?: boolean;
+  /** true when Jupiter's impact lies inside the learned-depth model's 90% band (absent without a learned-depth estimate). */
+  withinLearnedBand?: boolean;
   quotes: number;
   latencyMs: number;
 }
@@ -230,8 +255,13 @@ export interface RiskCard {
   tokenCost?: TokenCostSummary | null;
   /** Why tokenCost is null (shown on the card). */
   tokenCostUnavailableReason?: string;
-  /** Which model the fallback cost used when Jupiter was unavailable: the token-wide model, else the single-pool one. */
-  modelBasis?: "token-wide" | "single-pool";
+  /** Learned-depth estimate (impact model v3); null / absent when the token's pool list was unavailable. */
+  learnedCost?: LearnedCostSummary | null;
+  /**
+   * Which model the fallback cost uses (the verdict's cost when Jupiter is unavailable): learned depth for liquid tokens,
+   * else the token-wide model, else the single-pool one.
+   */
+  modelBasis?: "learned-depth" | "token-wide" | "single-pool";
   /** Live Jupiter quote summary; null when Jupiter failed or timed out (the model is used instead). */
   jupiter?: JupiterCostSummary | null;
   /** Why there is no Jupiter quote (shown on the card), when `jupiter` is null. */

@@ -5,7 +5,12 @@ import {
   DEFAULT_DEATH_CONFIG,
   IMPACT_CALIBRATION,
   JUPITER_DEX_LABELS,
+  LEARNED_DEPTH_CALIBRATION,
   TOKEN_IMPACT_CALIBRATION,
+  depthFeatures,
+  learnedDepthApplies,
+  learnedDepthCost,
+  learnedDepthMaxSize,
   USDC_MINT_ADDR,
   tokenVenues,
   tokenWideCost,
@@ -24,7 +29,7 @@ import {
   poolStartT,
   predictDeath,
 } from "@/lib/core";
-import type { ImpactCalibration, SurvivalModel, TokenImpactCalibration, TokenPoolInput } from "@/lib/core";
+import type { ImpactCalibration, LearnedDepthCalibration, SurvivalModel, TokenImpactCalibration, TokenPoolInput } from "@/lib/core";
 import { CoinGeckoError, indexIncluded, mapPool, poolMarketFields, type PoolMarketFields } from "@/lib/coingecko";
 import { tokenPoolInputs } from "@/lib/coingecko/token-pools";
 import type { PoolLiveState, PoolRecord, RiskCard, RiskCardSizing } from "@/lib/types";
@@ -385,10 +390,16 @@ export interface RiskCardResponse {
 }
 
 /** Cost caveat: what the verdict's cost number is, and whether Jupiter agrees with the model. */
-export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "jupiter" | "priceImpactPct" | "tokenCost" | "modelBasis">): string[] {
+export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "jupiter" | "priceImpactPct" | "tokenCost" | "modelBasis" | "learnedCost">): string[] {
   const m = card.modelCost;
   const j = card.jupiter;
   const t = card.tokenCost ?? null;
+  const l = card.learnedCost ?? null;
+  const lBand = l ? `${l.impactBandPct[0].toFixed(2)}-${l.impactBandPct[1].toFixed(2)}%` : "";
+  const lEst = l
+    ? `learned-depth estimate ${l.priceImpactPct.toFixed(2)}% (${Math.round(l.bandLevel * 100)}% band ${lBand}; effective depth ${l.depthMultiple.toFixed(2)}x the deepest pool's reserve` +
+      `${l.applies ? "" : "; not used for this token: below the liquid-token gate, where it was less accurate"})`
+    : "";
   if (!m) return [];
   const tBand = t ? `${t.impactBandPct[0].toFixed(2)}-${t.impactBandPct[1].toFixed(2)}%` : "";
   const tEst = t ? `token-wide estimate over all ${t.venues} pool${t.venues === 1 ? "" : "s"} ${t.priceImpactPct.toFixed(2)}% (${Math.round(t.bandLevel * 100)}% band ${tBand})` : "";
@@ -398,10 +409,15 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
   if (card.costSource === "jupiter" && j) {
     out.push(
       `Price impact and the impact cap come from live Jupiter quotes (best route, ${j.inputSymbol} -> token, ` +
-        `${j.impactMethod === "jupiter-field" ? "impact from Jupiter's own priceImpactPct, which includes fees, because no $1 quote came back" : "impact measured against a $1 quote on the same DEXes"}); single-pool ${est}${t ? `; ${tEst}` : ""}.`,
+        `${j.impactMethod === "jupiter-field" ? "impact from Jupiter's own priceImpactPct, which includes fees, because no $1 quote came back" : "impact measured against a $1 quote on the same DEXes"}); single-pool ${est}${t ? `; ${tEst}` : ""}${l ? `; ${lEst}` : ""}.`,
     );
-    // Divergence: Jupiter vs the token-wide band (Jupiter routes across all pools); the single-pool band without one.
-    if (t ? j.withinTokenBand === false : !j.withinModelBand)
+    // Divergence: Jupiter vs the band of the fallback model (learned depth, token-wide, or single-pool).
+    if (card.modelBasis === "learned-depth" && l) {
+      if (j.withinLearnedBand === false)
+        out.push(
+          `On-chain depth differs from the learned-depth estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside its ${Math.round(l.bandLevel * 100)}% band (${lBand}).`,
+        );
+    } else if (t ? j.withinTokenBand === false : !j.withinModelBand)
       out.push(
         t
           ? `On-chain depth differs from the token-wide estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside the ${Math.round(t.bandLevel * 100)}% band over all ${t.venues} pools (${tBand}). ` +
@@ -409,6 +425,11 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
           : `On-chain depth differs from the TVL-based estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside the model's ${Math.round(m.bandLevel * 100)}% band (${band}). ` +
               "Jupiter may route through other pools, or the pool's liquidity sits in a narrow price range.",
       );
+  } else if (l && card.modelBasis === "learned-depth") {
+    out.push(
+      `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${lEst}: the deepest pool's calibrated curve on an ` +
+        `effective depth learned from Jupiter quotes for liquid tokens (see docs/METHODOLOGY.md, "Learned depth"); single-pool ${est}${t ? `; ${tEst}` : ""}.`,
+    );
   } else if (t && card.modelBasis === "token-wide") {
     out.push(
       `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${tEst}: the order split across the token's pools ` +
@@ -466,6 +487,7 @@ export interface AssembleInput {
   /** Why tokenPools is null (shown on the card). */
   tokenPoolsUnavailableReason?: string;
   tokenCalibration?: TokenImpactCalibration;
+  learnedCalibration?: LearnedDepthCalibration;
 }
 
 /** Pure part of the card: features, model, cost, Kelly, dead/silent check, verdict and caveats. */
@@ -502,7 +524,9 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   // Token-wide model: the order split across all of the token's pools (the card's own pool included), paid in SOL (USDC for SOL).
   const tcal = x.tokenCalibration ?? TOKEN_IMPACT_CALIBRATION;
   const targetMint = x.target.address;
+  const ldc = x.learnedCalibration ?? LEARNED_DEPTH_CALIBRATION;
   let tokenCost: RiskCard["tokenCost"] = null;
+  let learnedCost: RiskCard["learnedCost"] = null;
   if (x.tokenPools) {
     const own: TokenPoolInput = {
       address: rec.address,
@@ -542,13 +566,35 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
         split: tc.split.slice(0, 5),
         calibration: tc.calibration,
       };
+    // Learned depth (impact model v3): the deepest venue's curve on an effective depth from the pool list's features (no
+    // extra request: the list is already here). The card's own pool joins the list without activity fields.
+    const f = depthFeatures(pools, targetMint, inputMint, cal, ldc.rules, now);
+    if (f) {
+      const lc = learnedDepthCost(sizeUsd, f, ldc, cal, "buy");
+      learnedCost = {
+        priceImpactPct: lc.impactPct,
+        impactBandPct: lc.impactBandPct,
+        slippagePct: (1 - (1 - fee / 100) * (1 - lc.impactPct / 100)) * 100,
+        bandLevel: lc.bandLevel,
+        depthUsd: lc.depthUsd,
+        depthMultiple: lc.depthMultiple,
+        deepestReserveUsd: lc.deepestReserveUsd,
+        deepestDex: lc.deepestDex,
+        venues: lc.venues,
+        impactCapUsd: learnedDepthMaxSize(SIZING_ASSUMPTIONS.maxImpactPct, f, ldc, cal),
+        applies: learnedDepthApplies(f, ldc),
+        calibration: lc.calibration,
+      };
+    }
   }
-  // Fallback cost without Jupiter: the token-wide model when it has an estimate (Jupiter would split the order the same way),
-  // else the single-pool model. With Jupiter, the verdict uses Jupiter.
-  const modelBasis: RiskCard["modelBasis"] = tokenCost ? "token-wide" : "single-pool";
-  const fbImpact = tokenCost ? tokenCost.priceImpactPct : mc.impactPct;
-  const fbSlippage = tokenCost ? tokenCost.slippagePct : mc.slippagePct;
-  const fbCap = tokenCost ? tokenCost.impactCapUsd : modelCap;
+  // Fallback cost without Jupiter: the learned depth for a liquid token (venues >= the calibration's gate), else the
+  // token-wide model when it has an estimate, else the single-pool model (docs/METHODOLOGY.md, "Learned depth"). With
+  // Jupiter, the verdict uses Jupiter.
+  const modelBasis: RiskCard["modelBasis"] = learnedCost?.applies ? "learned-depth" : tokenCost ? "token-wide" : "single-pool";
+  const fb = modelBasis === "learned-depth" ? learnedCost! : modelBasis === "token-wide" ? tokenCost! : null;
+  const fbImpact = fb ? fb.priceImpactPct : mc.impactPct;
+  const fbSlippage = fb ? fb.slippagePct : mc.slippagePct;
+  const fbCap = fb ? fb.impactCapUsd : modelCap;
   const priceImpactPct = j ? j.priceImpactPct : fbImpact;
   // Jupiter's all-in cost needs a token USD price; without one, apply the model fee to Jupiter's impact.
   const slippagePct = j ? (j.slippagePct ?? (1 - (1 - fee / 100) * (1 - j.priceImpactPct / 100)) * 100) : fbSlippage;
@@ -596,6 +642,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     costSource: j ? "jupiter" : "model",
     tokenCost,
     ...(tokenCost ? {} : { tokenCostUnavailableReason: x.tokenPoolsUnavailableReason ?? "the token's pool list was not available" }),
+    learnedCost,
     modelBasis,
     modelCost: {
       family: mc.family,
@@ -626,6 +673,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
           impactCapMethod: j.impactCapMethod,
           withinModelBand: j.priceImpactPct >= mc.impactBandPct[0] - 1e-9 && j.priceImpactPct <= mc.impactBandPct[1] + 1e-9,
           ...(tokenCost ? { withinTokenBand: j.priceImpactPct >= tokenCost.impactBandPct[0] - 1e-9 && j.priceImpactPct <= tokenCost.impactBandPct[1] + 1e-9 } : {}),
+          ...(learnedCost ? { withinLearnedBand: j.priceImpactPct >= learnedCost.impactBandPct[0] - 1e-9 && j.priceImpactPct <= learnedCost.impactBandPct[1] + 1e-9 } : {}),
           quotes: j.quotes,
           latencyMs: j.latencyMs,
         }

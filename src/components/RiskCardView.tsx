@@ -35,13 +35,24 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
   const t = card.tokenCost ?? null;
   const tBand = t ? `${t.impactBandPct[0].toFixed(2)}-${t.impactBandPct[1].toFixed(2)}%` : "";
   const tLabel = t ? `Token-wide impact (all ${t.venues} pool${t.venues === 1 ? "" : "s"})` : "";
+  const l = card.learnedCost ?? null;
+  const lBand = l ? `${l.impactBandPct[0].toFixed(2)}-${l.impactBandPct[1].toFixed(2)}%` : "";
+  const lDepth = l ? `effective depth ${l.depthMultiple.toFixed(2)}x the deepest pool (${l.deepestDex}, ${usd(l.deepestReserveUsd)})` : "";
+  // Which estimate the divergence flag and the fallback use.
+  const basis = card.modelBasis ?? (t ? "token-wide" : "single-pool");
   if (!j) {
     return (
       <section aria-labelledby="mvj-title" className="rounded-2xl border border-dashed bg-surface px-4 py-3 text-xs" data-testid="model-vs-jupiter">
         <h3 id="mvj-title" className="inline font-medium text-foreground">Model vs Jupiter: </h3>
         <span className="text-muted-foreground" data-testid="jupiter-unavailable">
           Jupiter unavailable ({card.jupiterUnavailableReason ?? "no live quote"}).{" "}
-          {t && card.modelBasis === "token-wide" ? (
+          {l && basis === "learned-depth" ? (
+            <>
+              The verdict uses the learned-depth estimate <span className="num text-foreground" data-testid="learned-depth-impact">{l.priceImpactPct.toFixed(3)}%</span> impact
+              ({Math.round(l.bandLevel * 100)}% band {lBand}; {lDepth}); single-pool model <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span>
+              {t ? `; token-wide ${t.priceImpactPct.toFixed(3)}%` : ""}.
+            </>
+          ) : t && basis === "token-wide" ? (
             <>
               The verdict uses the token-wide estimate <span className="num text-foreground" data-testid="token-wide-impact">{t.priceImpactPct.toFixed(3)}%</span> impact
               (all {t.venues} pools; {Math.round(t.bandLevel * 100)}% band {tBand}); single-pool model{" "}
@@ -65,13 +76,13 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
           Model vs Jupiter
           <span className="rounded-full bg-primary-gradient px-2 py-px text-[10px] leading-4 font-bold tracking-wide text-primary-foreground uppercase">Verified</span>
         </h3>
-        {(t ? j.withinTokenBand : j.withinModelBand) ? (
-          <span className="text-xs text-success">Jupiter is inside the {t ? "token-wide" : "model's"} {lvl} band</span>
+        {(basis === "learned-depth" ? j.withinLearnedBand : basis === "token-wide" ? j.withinTokenBand : j.withinModelBand) ? (
+          <span className="text-xs text-success">Jupiter is inside the {basis === "learned-depth" ? "learned-depth" : basis === "token-wide" ? "token-wide" : "model's"} {lvl} band</span>
         ) : (
-          <span className="text-xs text-warning">Diverges: on-chain depth differs from the {t ? "token-wide" : "TVL-based"} estimate</span>
+          <span className="text-xs text-warning">Diverges: on-chain depth differs from the {basis === "learned-depth" ? "learned-depth" : basis === "token-wide" ? "token-wide" : "TVL-based"} estimate</span>
         )}
       </div>
-      <div className={cn("grid gap-3", t || card.tokenCostUnavailableReason ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+      <div className={cn("grid gap-3", l ? "sm:grid-cols-2 lg:grid-cols-4" : t || card.tokenCostUnavailableReason ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         <div>
           <div className="text-xs text-muted-foreground">Jupiter impact (live quote, used for the verdict)</div>
           <div className="num text-2xl font-bold text-brand">{j.priceImpactPct.toFixed(3)}%</div>
@@ -103,11 +114,21 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
             </div>
           </div>
         )}
+        {l && (
+          <div data-testid="learned-depth">
+            <div className="text-xs text-muted-foreground">Learned depth (model v3{l.applies ? ", the fallback" : ", reference only: long-tail token"})</div>
+            <div className="num text-lg font-semibold text-foreground" data-testid="learned-depth-impact">{l.priceImpactPct.toFixed(3)}%</div>
+            <div className="text-xs text-muted-foreground">
+              {Math.round(l.bandLevel * 100)}% band {lBand} · {lDepth}
+            </div>
+          </div>
+        )}
       </div>
       <div className="mt-2 text-xs text-muted-foreground">
         Impact cap ({capJ ? `Jupiter ${j.impactCapMethod === "jupiter-search" ? "search" : "interpolated"}` : "model"}):{" "}
         <span className="num text-foreground">{usd(capJ ? j.impactCapUsd! : m.impactCapUsd)}</span> · model cap {usd(m.impactCapUsd)}
-        {t ? ` · token-wide cap ${usd(t.impactCapUsd)}` : ""} · {j.quotes} Jupiter quotes in{" "}
+        {t ? ` · token-wide cap ${usd(t.impactCapUsd)}` : ""}
+        {l ? ` · learned-depth cap ${usd(l.impactCapUsd)}` : ""} · {j.quotes} Jupiter quotes in{" "}
         {j.latencyMs} ms
       </div>
     </section>

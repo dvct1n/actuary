@@ -1,6 +1,6 @@
 // #1 / #7 / #8: dead and silent pools, both-major pools and the verdict reasons of the risk card.
 import { describe, expect, it } from "vitest";
-import { DAY } from "@/lib/core";
+import { DAY, computeFeatures } from "@/lib/core";
 import type { Candle, PoolRecord } from "@/lib/types";
 import { getModel } from "../dataset";
 import type { JupiterCost } from "../jupiter-cost";
@@ -75,14 +75,15 @@ describe("assessVerdict reasons", () => {
     expect(v.verdict).toBe("block");
     expect(v.reasons[0]).toMatch(/^BLOCK: pool already dead\/inactive by the app's own rule \(inactive: no day with >= \$100 volume for 20 days \(dead since \d{4}-\d{2}-\d{2}\)\)/);
   });
-  it("one full silent day is already CAUTION with the 1-3 day bucket rate; a pool that traded yesterday stays OK (interrogate-2 #2)", () => {
+  it("one full silent day is already CAUTION, quoting the model's P(death 30d); a pool that traded yesterday stays OK (interrogate-2 #2)", () => {
     expect(SILENT_CAUTION_DAYS).toBe(1);
     for (const days of [1, 2]) {
       const s = livePoolState(pool(bars(60, (i) => (i < days ? 0 : 50_000))), NOW, 100);
       expect(s).toMatchObject({ status: "silent", daysSilent: days });
-      const v = assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, poolState: s });
+      const v = assessVerdict({ p7d: 0.02, p30d: 0.6, priceImpactPct: 0.01, poolState: s });
       expect(v.verdict).toBe("caution");
-      expect(v.reasons[0]).toMatch(/^CAUTION: pool silent, no day with >= \$100 volume for \d days? .*12\.1%/);
+      expect(v.reasons[0]).toMatch(/^CAUTION: pool silent, no day with >= \$100 volume for \d days? .*; P\(death 30d\) 60\.0% \(silence counts toward the 14-day inactivity rule\)$/);
+      expect(v.reasons[0]).not.toMatch(/under-predicts/);
     }
     const active = livePoolState(pool(bars(60, () => 50_000)), NOW, 100);
     expect(active).toMatchObject({ status: "active", daysSilent: 0 });
@@ -109,10 +110,20 @@ describe("assembleRiskCard", async () => {
     expect(r.card.maxSizeUsd).toBe(0);
     expect(r.caveats[0]).toMatch(/already dead by the app's own rule/);
   });
-  it("a silent pool carries the under-prediction caveat", () => {
+  it("a silent pool carries the point-in-time caveat", () => {
     const r = assembleRiskCard({ ...base, rec: pool(bars(90, (i) => (i < 5 ? 0 : 50_000))), sizeUsd: 25 });
     expect(r.card.verdict).not.toBe("ok");
     expect(r.caveats).toContain(SILENT_POOL_CAVEAT);
+  });
+  it("live features match training: computed on the full history, daysSilent equals the dead/silent check's", () => {
+    // Peak 10 at 300 days ago (outside the 100-day window), price 2 since; silent for the last 3 days.
+    const hist = bars(400, (i) => (i < 3 ? 0 : 50_000), (i) => (i === 300 ? 10 : 2));
+    const r = assembleRiskCard({ ...base, rec: pool(hist.slice(-99)), historyCandles: hist, sizeUsd: 25 });
+    expect(r.card.features.daysSilent).toBe(3);
+    expect(r.card.features.daysSilent).toBe(r.card.poolState.daysSilent);
+    expect(r.card.features.drawdownFromPeak).toBeCloseTo(0.8, 12);
+    expect(r.card.features.daysSincePeak).toBe(300);
+    expect(r.card.features).toEqual(computeFeatures({ ...pool(hist.slice(-99)), candles: hist }, NOW));
   });
   it("the dead check sees history older than the feature window", () => {
     const hist = bars(400, (i) => (i < 200 ? 1 : 50_000));

@@ -1,8 +1,8 @@
 // Survival analysis: Kaplan-Meier (with Greenwood CIs), stratified KM, and a
 // discrete-horizon logistic death model (one L2 logistic regression per horizon).
 import type { DeathProbabilities, PoolFeatures, PoolRecord, SurvivalPoint, UnixSec } from "../types";
-import { poolDeath, type DeathConfig } from "./death";
-import { computeFeatures, FEATURE_NAMES } from "./features";
+import { deadSpellAt, nextDeclarationAfter, poolDeath, poolDeathTimeline, type DeathConfig } from "./death";
+import { computeFeatures, FEATURE_NAMES, LIQUIDITY_FEATURES, SECURITY_FEATURES } from "./features";
 import { hashCanonical } from "./receipt";
 import { clamp, DAY, poolStartT, reserveAt, toDailyBars, type PoolWithHistory } from "./util";
 
@@ -202,7 +202,7 @@ export const HORIZONS = [1, 7, 30] as const;
 export type Horizon = (typeof HORIZONS)[number];
 
 /** Bump when designVector changes; part of the model hash. */
-export const TRANSFORM_VERSION = "v1";
+export const TRANSFORM_VERSION = "v2";
 export const DESIGN_NAMES = [
   "log1p(ageDays)",
   "logLiquidityUsd",
@@ -213,6 +213,11 @@ export const DESIGN_NAMES = [
   "freezeRenounced",
   "ret7d",
   "vol7d",
+  "log1p(daysSilent)",
+  "1[daysSilent>=7]",
+  "1[daysSilent>=13]",
+  "log(close/peak)",
+  "log1p(daysSincePeak)",
 ];
 
 /** Fixed (unlearned) feature transform; clips keep extreme memecoin values from dominating. */
@@ -227,6 +232,13 @@ export function designVector(f: PoolFeatures): number[] {
     f.freezeRenounced,
     clamp(f.ret7d, -10, 10),
     clamp(f.vol7d, 0, 5),
+    Math.log1p(clamp(f.daysSilent ?? 0, 0, 60)),
+    // Steps where the inactivity rule (14 silent days) can fire within the 7-day / 1-day horizon.
+    (f.daysSilent ?? 0) >= 7 ? 1 : 0,
+    (f.daysSilent ?? 0) >= 13 ? 1 : 0,
+    // Clipped at the crash rule's 5%: a pool below it is dead by the rule, so training never sees deeper drawdowns.
+    Math.log(clamp(1 - (f.drawdownFromPeak ?? 0), 0.05, 1)),
+    Math.log1p(clamp(f.daysSincePeak ?? 0, 0, 1000)),
   ].map((x) => (Number.isFinite(x) ? x : 0));
 }
 
@@ -419,6 +431,15 @@ export interface TrainingSetOptions {
   deathConfig?: Partial<DeathConfig>;
   /** Cap observations per pool (earliest first) so long-lived pools do not dominate. Default Infinity. */
   maxObsPerPool?: number;
+  /** Only observe during the first windowDays after the first bar. Default Infinity. */
+  windowDays?: number;
+  /**
+   * "hindsight" (v1, default): death dated by detectDeath on the full data; observations only before it, and only up to
+   * the last candle. "pointInTime": the event is the next point-in-time declaration (deathTimeline: the moment the
+   * rule fires on the data known then); observations on every scheduled day the pool is not dead point-in-time, up
+   * to asOf, silent days included; follow-up ends at asOf (or at a curve's migration).
+   */
+  labels?: "hindsight" | "pointInTime";
 }
 
 /**
@@ -435,15 +456,29 @@ export function buildTrainingSet(
   const out: Observation[] = [];
   const cap = opts.maxObsPerPool ?? Number.POSITIVE_INFINITY;
   const sorted = [...pools].sort((a, b) => (a.address < b.address ? -1 : a.address > b.address ? 1 : 0));
+  const win = (opts.windowDays ?? Number.POSITIVE_INFINITY) * DAY;
   for (const pool of sorted) {
     const bars = toDailyBars(pool.candles);
     if (bars.length === 0) continue;
+    if (opts.labels === "pointInTime") {
+      const tl = poolDeathTimeline(pool, { asOf: opts.asOf ?? bars[bars.length - 1].t, config: opts.deathConfig });
+      const endT = tl.migratedT ?? tl.asOf;
+      let count = 0;
+      for (let t = bars[0].t; t < endT && t < bars[0].t + win && count < cap; t += observationStepDays * DAY) {
+        if (deadSpellAt(tl, t)) continue; // dead point-in-time at t: nothing to predict
+        const next = nextDeclarationAfter(tl, t);
+        const daysToEvent = ((next ? next.fromT : endT) - t) / DAY;
+        out.push({ address: pool.address, t, features: computeFeatures(pool, t), died: next !== null, daysToEvent });
+        count++;
+      }
+      continue;
+    }
     const d = poolDeath(pool, { asOf: opts.asOf, config: opts.deathConfig });
     const lastT = bars[bars.length - 1].t;
     const endT = Math.max(lastT, opts.asOf ?? lastT);
     let count = 0;
     // Migrated (graduated) curves: follow-up ends at censorT; no observations at/after it.
-    for (let t = bars[0].t; t <= lastT && count < cap; t += observationStepDays * DAY) {
+    for (let t = bars[0].t; t <= lastT && t < bars[0].t + win && count < cap; t += observationStepDays * DAY) {
       if (d.censorT != null && t >= d.censorT) break;
       if (d.deathT !== null && t >= d.deathT) break;
       const daysToEvent = ((d.deathT ?? d.censorT ?? endT) - t) / DAY;
@@ -454,6 +489,42 @@ export function buildTrainingSet(
   }
   return out;
 }
+
+/** Observation schedule of the shipped recipe: daily for the first DENSE_OBS_DAYS days after the first bar, weekly after. */
+export const DENSE_OBS_DAYS = 14;
+
+/**
+ * The shipped observation recipe (scripts/train.ts and the backtest's out-of-time model, lib/server/split.ts):
+ * daily observations for the first DENSE_OBS_DAYS days of a pool's life, weekly after, with the given label mode.
+ */
+export function buildScheduledObservations(
+  pools: PoolWithHistory[],
+  asOf: UnixSec,
+  opts: { deathConfig?: Partial<DeathConfig>; labels?: "hindsight" | "pointInTime" } = {},
+): Observation[] {
+  const o = { asOf, deathConfig: opts.deathConfig, labels: opts.labels };
+  const dense = buildTrainingSet(pools, 1, { ...o, windowDays: DENSE_OBS_DAYS });
+  const firstT = new Map<string, number>();
+  for (const p of pools) if (p.candles.length) firstT.set(p.address, Math.min(...p.candles.map((c) => c.t)));
+  const sparse = buildTrainingSet(pools, 7, o).filter((x) => (x.t - firstT.get(x.address)!) / DAY >= DENSE_OBS_DAYS);
+  return [...dense, ...sparse];
+}
+
+/** Set masked features to 0 (their learned weight is then exactly 0, so predictions ignore them). */
+export function maskObservations(obs: Observation[], masked: readonly (keyof PoolFeatures)[]): Observation[] {
+  if (!masked.length) return obs;
+  return obs.map((o) => {
+    const f = { ...o.features };
+    for (const k of masked) f[k] = 0;
+    return { ...o, features: f };
+  });
+}
+
+/**
+ * Features masked in the point-in-time model (shipped and backtest): the liquidity proxy (anchored at the snapshot
+ * reserve) and the token security values (read at snapshot time). Every remaining feature uses candles <= t only.
+ */
+export const POINT_IN_TIME_MASK: readonly (keyof PoolFeatures)[] = [...LIQUIDITY_FEATURES, ...SECURITY_FEATURES];
 
 // ---------------------------------------------------------------- survival model
 

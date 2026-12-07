@@ -50,9 +50,11 @@ export const KELLY_ASSUMPTIONS = {
 
 /**
  * A pool silent (no day with >= $100 volume) for at least this many full days, but not yet dead by the 14-day rule,
- * gets at least CAUTION: the model under-predicts death for silent pools (see SILENT_POOL_RATES; already 12.1% observed
- * 7-day deaths for 1-3 silent days). 1 = the last closed day had no $100 volume day. Pools that traded >= $100
- * yesterday (daysSilent 0) are not affected.
+ * gets at least CAUTION. The point-in-time model prices silence (daysSilent is a feature and its labels include silent
+ * days), but the verdict reads P(death 7d), and the 14-day inactivity rule cannot fire within 7 days for a pool silent
+ * fewer than 7 days, so its p7d stays low while its P(death 30d) is high. The explicit rule keeps that risk visible and
+ * quotes the model's p30d. 1 = the last closed day had no $100 volume day. Pools that traded >= $100 yesterday
+ * (daysSilent 0) are not affected.
  */
 export const SILENT_CAUTION_DAYS = 1;
 
@@ -63,22 +65,11 @@ export const SILENT_CAUTION_DAYS = 1;
  */
 export const ACTIVE_TRADING = { lastDays: 7, minActiveDays: 5, minVolume24hUsd: 10_000 } as const;
 
-/**
- * Observed 7-day death rate vs the model's mean p7d for pools not yet dead, by days since the last >= $100 volume day.
- * Point-in-time check over the out-of-time window (docs/METHODOLOGY.md, "Known limitations"). Not used in any
- * computation; quoted in the card's caveat.
- */
-export const SILENT_POOL_RATES = [
-  { silentDays: "0", observedP7d: 0.048, outOfTimeModelP7d: 0.032, shippedModelP7d: 0.028 },
-  { silentDays: "1-3", observedP7d: 0.121, outOfTimeModelP7d: 0.026, shippedModelP7d: 0.02 },
-  { silentDays: "4-7", observedP7d: 0.183, outOfTimeModelP7d: 0.026, shippedModelP7d: 0.019 },
-  { silentDays: "8-13", observedP7d: 0.255, outOfTimeModelP7d: 0.026, shippedModelP7d: 0.019 },
-] as const;
-
 export const SILENT_POOL_CAVEAT =
-  "The model under-predicts death for pools that have gone quiet: in the out-of-time window, pools silent 1-3 / 4-7 / 8-13 days " +
-  "(no day with >= $100 volume) died within 7 days 12.1% / 18.3% / 25.5% of the time, while the model's mean P(death 7d) was about 2-3% " +
-  "(docs/METHODOLOGY.md). Treat its numbers for a silent pool as a floor, not an estimate.";
+  "This pool has gone quiet (no recent day with >= $100 volume). The death probabilities are point-in-time: P(death h) is the chance " +
+  "the app's rule declares the pool dead within h days, and silence counts toward the 14-day inactivity rule. For a pool silent fewer " +
+  "than 7 days that rule cannot fire within 7 days, so P(death 7d) stays low; read P(death 30d). The model is calibrated by days " +
+  "silent on the out-of-time window (docs/METHODOLOGY.md).";
 
 /** Neutral note for silent pools without a death model (both-major pools): no claim about the model. */
 export const SILENT_NO_MODEL_CAVEAT =
@@ -87,11 +78,6 @@ export const SILENT_NO_MODEL_CAVEAT =
 const usd0 = (x: number) => `$${Math.round(x).toLocaleString("en-US")}`;
 const ymd = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 
-/** Observed 7-day death rate quoted for a pool silent `days` days (SILENT_POOL_RATES bucket), as text. */
-export function silentBucketText(days: number): string {
-  const row = days <= 0 ? SILENT_POOL_RATES[0] : days <= 3 ? SILENT_POOL_RATES[1] : days <= 7 ? SILENT_POOL_RATES[2] : SILENT_POOL_RATES[3];
-  return `pools silent ${row.silentDays} days died within 7 days ${(row.observedP7d * 100).toFixed(1)}% of the time in the out-of-time window`;
-}
 
 /** The CAUTION reason for a crash-dead pool that still trades. */
 export function crashedReason(s: PoolLiveState): string {
@@ -102,6 +88,8 @@ export function crashedReason(s: PoolLiveState): string {
 export interface VerdictInput {
   /** null: not applicable (both-major pool); the death rules are skipped. */
   p7d: number | null;
+  /** The model's P(death 30d), quoted in the silent-pool reason. */
+  p30d?: number | null;
   priceImpactPct: number;
   /**
    * All-in cost of the trade (fee + impact), %. Judgement call: the same 2% / 5% lines as price impact, because a
@@ -149,7 +137,10 @@ export function assessVerdict(x: VerdictInput): { verdict: RiskCard["verdict"]; 
   // A number we cannot compute (e.g. impact of an infinite size) must never read as merely "caution".
   if (x.p7d !== null && !Number.isFinite(x.p7d)) blocks.push("BLOCK: death probability could not be computed");
   if (!Number.isFinite(x.priceImpactPct)) blocks.push("BLOCK: price impact could not be computed");
-  const p = x.p7d !== null && Number.isFinite(x.p7d) ? x.p7d : null;
+  // The model is trained on pool-days that are not dead by the rule (point-in-time), so for a pool that is dead
+  // (BLOCK above) or crashed-but-trading (CAUTION below) its probabilities are out of sample and do not set the verdict.
+  const outOfSample = st?.status === "dead" || st?.status === "crashed";
+  const p = !outOfSample && x.p7d !== null && Number.isFinite(x.p7d) ? x.p7d : null;
   const src = x.impactSource === "jupiter" ? " (Jupiter quote)" : x.impactSource === "model" ? " (model estimate)" : "";
   const imp = Number.isFinite(x.priceImpactPct) ? x.priceImpactPct : null;
   if (p !== null && p >= block.p7d) blocks.push(`BLOCK: P(death 7d) ${(p * 100).toFixed(1)}% >= ${block.p7d * 100}%`);
@@ -174,7 +165,8 @@ export function assessVerdict(x: VerdictInput): { verdict: RiskCard["verdict"]; 
     cautions.push(
       x.p7d === null
         ? `CAUTION: pool silent, ${poolStateText(st)}`
-        : `CAUTION: pool silent, ${poolStateText(st)}; the model under-predicts death for silent pools (${silentBucketText(st.daysSilent)})`,
+        : `CAUTION: pool silent, ${poolStateText(st)}` +
+            (x.p30d != null && Number.isFinite(x.p30d) ? `; P(death 30d) ${(x.p30d * 100).toFixed(1)}% (silence counts toward the 14-day inactivity rule)` : ""),
     );
   }
   // Oversized order: larger than the death-aware Kelly / impact cap recommends.
@@ -353,7 +345,7 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
   return out;
 }
 
-/** Days of daily candles the model features use (unchanged since training: the features see the last 100 days). */
+/** Days of daily candles in the card's feature window (rec.candles). Features use the full history when it is given. */
 export const LIVE_WINDOW_DAYS = 100;
 
 export const BOTH_MAJOR_CAVEAT =
@@ -395,7 +387,9 @@ export interface AssembleInput {
 /** Pure part of the card: features, model, cost, Kelly, dead/silent check, verdict and caveats. */
 export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   const { rec, now, sizeUsd, bankrollUsd, model } = x;
-  const features = computeFeatures(rec, now);
+  // Features on the full fetched history, as in training (all candles <= t): the drawdown and days-since-peak features
+  // need the all-time peak; the 7-day and 24h features only read the last week, so the window does not change them.
+  const features = computeFeatures(x.historyCandles ? { ...rec, candles: x.historyCandles } : rec, now);
   const bothMajor = isBothMajor(rec);
   const death = bothMajor ? null : predictDeath(model, features);
   const poolState = livePoolState(x.historyCandles ? { ...rec, candles: x.historyCandles } : rec, now, x.windowDays ?? LIVE_WINDOW_DAYS, x.coverage);
@@ -443,6 +437,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   });
   const v = assessVerdict({
     p7d: death ? death.p7d : null,
+    p30d: death ? death.p30d : null,
     priceImpactPct,
     costPct: slippagePct,
     impactSource: j ? "jupiter" : "model",
@@ -510,7 +505,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   } else if (poolState.status === "crashed") {
     caveats.push(
       `By the app's own death rule this pool died in a crash (${poolStateText(poolState)}). It still trades actively, so the card shows ` +
-        "CAUTION instead of BLOCK. The model was trained only on pool-days before death, so its probabilities for this pool are out of sample.",
+        "CAUTION instead of BLOCK. The model was trained only on pool-days when the pool was not dead by the rule, so its probabilities for this pool are out of sample.",
     );
   } else if (poolState.status === "silent" || poolState.status === "migrated") caveats.push(bothMajor ? SILENT_NO_MODEL_CAVEAT : SILENT_POOL_CAVEAT);
   if (bothMajor) caveats.push(BOTH_MAJOR_CAVEAT);
@@ -580,7 +575,7 @@ export async function buildLiveRiskCard(
   ]);
   // Same convention as training: bar open -> bar close (+1 day), still-open bar dropped.
   const history = prepareCandles(ohlcv.candles, now);
-  // Model features see the last LIVE_WINDOW_DAYS days only (as before); the dead / silent check sees the whole history.
+  // rec.candles: the last LIVE_WINDOW_DAYS days; the features and the dead / silent check see the whole history.
   const windowStart = now - LIVE_WINDOW_DAYS * 86_400;
   // Exactly the candles the card used before (raw bars opened at/after windowStart, at most the last 100).
   const featureRaw = ohlcv.candles.filter((c) => c.t >= windowStart).slice(-LIVE_WINDOW_DAYS);

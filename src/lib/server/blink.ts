@@ -173,7 +173,7 @@ export function cardSummaryText(r: RiskCardResponse, sizeUsd: number): string {
     : "P(pool death) n/a: both sides are majors/stablecoins, so the verdict uses cost and size only.";
   const st = c.poolState.status;
   const silent = st === "silent" || st === "migrated"
-    ? c.death ? " The model under-predicts death for silent pools." : " The pool has gone quiet."
+    ? c.death ? ` The pool has gone quiet: silence counts toward the 14-day inactivity rule, so read P(death 30d).` : " The pool has gone quiet."
     : st === "dead" ? " Pool already dead: the model's probabilities do not apply."
     : st === "crashed" ? " Dead by the crash rule but still trading: the model's probabilities are out of sample." : "";
   return (

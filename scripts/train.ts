@@ -5,7 +5,7 @@
  *   npx tsx scripts/train.ts --snapshot=data/snapshots/2026-12-06.json
  *   npx tsx scripts/train.ts --synthetic           # SYNTHETIC test data; writes nothing unless --write
  *
- * Options: --split=0.7 (train fraction of the time range) --l2=1 --features=leakfree|all|nosecurity
+ * Options: --split=0.7 (train fraction of the time range) --l2=1 --features=pit|pit+security|legacy|pit-v1features|age-only
  *          --outDir=data/models --write (force writing in --synthetic mode) --quiet
  *
  * Outputs data/models/survival-latest.json (final model trained on all data, plus metadata) and
@@ -18,16 +18,22 @@
  *   not the risky token, so "death" is undefined for them.
  * - Pools whose first candle is > 30 days after creation ("late start") are excluded: their start
  *   of life is unknown.
- * - Liquidity features are masked in the default ("leakfree") model: without a reserve history the
- *   historical TVL is a proxy anchored at the snapshot reserve, which leaks rugs (LP removed later)
- *   into earlier observations.
+ * - Labels are point-in-time (default recipe "pit"): the event is "the pool is declared dead by the app's rule within
+ *   h days", judged at each moment on the data known then (core deathTimeline). Observations include silent days.
+ * - Liquidity features are masked: without a reserve history the historical TVL is a proxy anchored at the snapshot
+ *   reserve, which leaks rugs (LP removed later) into earlier observations. Token security features are masked too:
+ *   the snapshot only has the values read at snapshot time.
+ * - Every recipe is evaluated on the same point-in-time out-of-time test set (see RECIPES).
  */
 import { gunzipSync } from "node:zlib";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Candle, PoolFeatures, PoolRecord, SurvivalPoint, UnixSec } from "../src/lib/types";
 import {
-  buildTrainingSet,
+  buildScheduledObservations,
+  LIQUIDITY_FEATURES,
+  maskObservations,
+  POINT_IN_TIME_MASK,
   COINGECKO_DEATH_CONFIG,
   conditionalDeathProb,
   dataVersion as computeDataVersion,
@@ -74,7 +80,7 @@ const ROOT = process.cwd();
 const SYNTHETIC = args.synthetic === "true";
 const SPLIT_FRAC = Number(args.split ?? 0.7);
 const L2 = Number(args.l2 ?? 1);
-const FEATURE_SET = (args.features ?? "leakfree") as keyof typeof FEATURE_SETS;
+const FEATURE_SET = (args.features ?? "pit") as keyof typeof RECIPES;
 const OUT_DIR = path.resolve(ROOT, args.outDir ?? "data/models");
 const WRITE = !SYNTHETIC || args.write === "true";
 const LATE_START_DAYS = 30;
@@ -90,13 +96,29 @@ const MAJOR_SYMBOLS = new Set(
 );
 const MAIN_QUOTES = new Set(["SOL", "WSOL", "USDC", "USDT"]);
 
-/** Features masked to a constant during training (their learned weight is then exactly 0). */
-const FEATURE_SETS: Record<string, (keyof PoolFeatures)[]> = {
-  all: [],
-  leakfree: ["logLiquidityUsd", "volToLiq"],
-  nosecurity: ["logLiquidityUsd", "volToLiq", "top10HolderPct", "mintRenounced", "freezeRenounced"],
+/** Features added in transform v2 (point-in-time silence / drawdown). */
+const PIT_STATE_FEATURES: (keyof PoolFeatures)[] = ["daysSilent", "drawdownFromPeak", "daysSincePeak"];
+/**
+ * Training recipes: label mode + features masked to a constant (their learned weight is then exactly 0).
+ * - legacy: the v1 shipped model ("leakfree"): hindsight-dated deaths, observations only before them, liquidity masked,
+ *   snapshot security used, no silence/drawdown features. Kept to report old -> new on the same test set.
+ * - pit (shipped, backtest): point-in-time labels and features, liquidity and snapshot security masked.
+ * - pit+security: pit with the snapshot security values (candidate live-card model; see eval livecardDecision).
+ * - pit-v1features: pit labels with the v1 features only (ablation: what the new features add).
+ * - age-only: pit labels, log1p(age) only (baseline).
+ */
+interface Recipe {
+  labels: "hindsight" | "pointInTime";
+  masked: (keyof PoolFeatures)[];
+}
+const RECIPES: Record<string, Recipe> = {
+  legacy: { labels: "hindsight", masked: [...LIQUIDITY_FEATURES, ...PIT_STATE_FEATURES] },
+  pit: { labels: "pointInTime", masked: [...POINT_IN_TIME_MASK] },
+  "pit+security": { labels: "pointInTime", masked: [...LIQUIDITY_FEATURES] },
+  "pit-v1features": { labels: "pointInTime", masked: [...POINT_IN_TIME_MASK, ...PIT_STATE_FEATURES] },
+  "age-only": { labels: "pointInTime", masked: FEATURE_NAMES.filter((k) => k !== "ageDays") },
 };
-if (!FEATURE_SETS[FEATURE_SET]) throw new Error(`--features must be one of ${Object.keys(FEATURE_SETS).join(", ")}`);
+if (!RECIPES[FEATURE_SET]) throw new Error(`--features must be one of ${Object.keys(RECIPES).join(", ")}`);
 
 // ------------------------------------------------------------------ helpers
 const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
@@ -266,22 +288,48 @@ function kmSummary(km: KMResult) {
 }
 
 // ------------------------------------------------------------------ observations
-/** Daily observations for the first DENSE_DAYS of each pool's life, weekly afterwards. */
-function buildObs(pools: PoolWithHistory[], asOf: UnixSec): Observation[] {
-  const dense = buildTrainingSet(pools, 1, { asOf, maxObsPerPool: DENSE_DAYS, deathConfig: DEATH_CFG });
-  const firstT = new Map<string, number>();
-  for (const p of pools) if (p.candles.length) firstT.set(p.address, p.candles[0].t);
-  const sparse = buildTrainingSet(pools, 7, { asOf, deathConfig: DEATH_CFG }).filter((o) => (o.t - firstT.get(o.address)!) / DAY >= DENSE_DAYS);
-  return [...dense, ...sparse];
+/** Daily observations for the first DENSE_DAYS of each pool's life, weekly afterwards (core buildScheduledObservations). */
+function buildObs(pools: PoolWithHistory[], asOf: UnixSec, labels: Recipe["labels"]): Observation[] {
+  return buildScheduledObservations(pools, asOf, { deathConfig: DEATH_CFG, labels });
 }
+const maskObs = maskObservations;
 
-function maskObs(obs: Observation[], masked: (keyof PoolFeatures)[]): Observation[] {
-  if (!masked.length) return obs;
-  return obs.map((o) => {
-    const f = { ...o.features };
-    for (const k of masked) f[k] = 0;
-    return { ...o, features: f };
-  });
+const SILENT_BUCKETS = [
+  { name: "0", lo: 0, hi: 0 },
+  { name: "1-3", lo: 1, hi: 3 },
+  { name: "4-7", lo: 4, hi: 7 },
+  { name: "8-13", lo: 8, hi: 13 },
+  { name: ">=14", lo: 14, hi: Infinity },
+] as const;
+
+/**
+ * Calibration by days since the last >= $100 volume day: observed rate of the observations' own labels vs the mean
+ * monotonized prediction, per horizon (7 and 30 days).
+ */
+function silentCalibration(model: SurvivalModel, obs: Observation[]) {
+  const rows = SILENT_BUCKETS.map((b) => ({ bucket: b.name, h7: { n: 0, y: 0, p: 0 }, h30: { n: 0, y: 0, p: 0 } }));
+  for (const o of obs) {
+    const k = SILENT_BUCKETS.findIndex((b) => o.features.daysSilent >= b.lo && o.features.daysSilent <= b.hi);
+    const pr = predictDeath(model, o.features);
+    for (const [h, acc, p] of [[7, rows[k].h7, pr.p7d], [30, rows[k].h30, pr.p30d]] as const) {
+      const y = labelAt(o, h);
+      if (y === null) continue;
+      acc.n++;
+      acc.y += y;
+      acc.p += p;
+    }
+  }
+  return rows
+    .filter((r) => r.h7.n + r.h30.n > 0)
+    .map((r) => ({
+      silentDays: r.bucket,
+      n7: r.h7.n,
+      observed7d: r6(r.h7.y / r.h7.n),
+      meanP7d: r6(r.h7.p / r.h7.n),
+      n30: r.h30.n,
+      observed30d: r6(r.h30.y / r.h30.n),
+      meanP30d: r6(r.h30.p / r.h30.n),
+    }));
 }
 
 /** Age-only baseline: KM of the training pools, conditional death prob P(T <= a+h | T > a). */
@@ -499,8 +547,18 @@ function main() {
   for (const p of pools) if (p.candles.length) tMin = Math.min(tMin, p.candles[0].t);
   const splitT = Math.floor((tMin + (asOf - tMin) * SPLIT_FRAC) / DAY) * DAY;
   const trainPools = truncatePoolsAt(pools, splitT);
-  const trainObsRaw = buildObs(trainPools, splitT);
-  const testObsRaw = buildObs(pools, asOf).filter((o) => o.t > splitT);
+  const trainObsBy = {
+    hindsight: buildObs(trainPools, splitT, "hindsight"),
+    pointInTime: buildObs(trainPools, splitT, "pointInTime"),
+  };
+  const testObsBy = {
+    hindsight: buildObs(pools, asOf, "hindsight").filter((o) => o.t > splitT),
+    pointInTime: buildObs(pools, asOf, "pointInTime").filter((o) => o.t > splitT),
+  };
+  const recipe = RECIPES[FEATURE_SET];
+  const trainObsRaw = trainObsBy[recipe.labels];
+  // Every recipe is judged on the point-in-time test set (the event a trader can act on).
+  const testObsRaw = testObsBy.pointInTime;
   const trainKM = kaplanMeier(
     trainPools.map((p) => {
       const d = poolDeath(p, { asOf: splitT, config: DEATH_CFG });
@@ -509,23 +567,41 @@ function main() {
   );
 
   const ablations: Record<string, ReturnType<typeof evalSummary>> = {};
+  const splitModels: Record<string, SurvivalModel> = {};
   let chosen: { model: SurvivalModel; ev: HorizonEvaluation[] } | null = null;
-  for (const [name, masked] of Object.entries(FEATURE_SETS)) {
-    const model = trainSurvivalModel(maskObs(trainObsRaw, masked), { l2: L2, trainedUntil: splitT });
+  for (const [name, r] of Object.entries(RECIPES)) {
+    const model = trainSurvivalModel(maskObs(trainObsBy[r.labels], r.masked), { l2: L2, trainedUntil: splitT });
     const ev = evaluateModel(model, testObsRaw);
     ablations[name] = evalSummary(ev);
+    splitModels[name] = model;
     if (name === FEATURE_SET) chosen = { model, ev };
   }
-  const baseline = ageBaseline(trainKM, testObsRaw);
+  // The v1 numbers as published: legacy recipe on the legacy (hindsight) test set, with its KM age baseline.
+  const legacyOnLegacyTest = evalSummary(evaluateModel(splitModels.legacy, testObsBy.hindsight));
+  const baseline = ageBaseline(trainKM, testObsBy.hindsight);
+  // Recent window: security values were read at the snapshot, so they are closest to point-in-time at the end of the data.
+  const RECENT_DAYS = 90;
+  const recentObs = testObsRaw.filter((o) => o.t > asOf - RECENT_DAYS * DAY);
+  const recent = Object.fromEntries(
+    ["pit", "pit+security"].map((k) => [k, evalSummary(evaluateModel(splitModels[k], recentObs))]),
+  );
+  // Pools that traded >= $100 on their last day (daysSilent 0): the silence features cannot carry the prediction here.
+  const activeObs = testObsRaw.filter((o) => o.features.daysSilent === 0);
+  const activeOnly = Object.fromEntries(
+    Object.keys(RECIPES).map((k) => [k, evalSummary(evaluateModel(splitModels[k], activeObs))]),
+  );
+  const silentBuckets = Object.fromEntries(
+    ["legacy", "pit", "pit+security", "pit-v1features"].map((k) => [k, silentCalibration(splitModels[k], testObsRaw)]),
+  );
 
   // ---------------------------------------------------------------- final model on all data
-  const masked = FEATURE_SETS[FEATURE_SET];
-  const allObs = maskObs(buildObs(pools, asOf), masked);
+  const masked = recipe.masked;
+  const allObs = maskObs(buildObs(pools, asOf, recipe.labels), masked);
   const finalModel = trainSurvivalModel(allObs, { l2: L2, trainedUntil: asOf });
   const dv = computeDataVersion(L.pools);
 
   const modelFile = {
-    schema: "actuary.survival-model/v1",
+    schema: "actuary.survival-model/v2",
     label: SYNTHETIC ? synthetic.SYNTHETIC_LABEL : "real",
     modelVersion: finalModel.modelVersion,
     trainedUntil: finalModel.trainedUntil,
@@ -539,6 +615,11 @@ function main() {
       excluded: "base token is a major (SOL/USDC/...), first candle > 30d after creation, no candles, never a day with >= USD " + MIN_ACTIVE_USD + " volume",
       maskedFeaturesNote: "masked features were set to 0 in training, so their weights are exactly 0",
       observationSchedule: `daily for the first ${DENSE_DAYS} days of a pool's life, weekly after`,
+      labels: recipe.labels,
+      labelNote:
+        recipe.labels === "pointInTime"
+          ? "label: the pool is declared dead point-in-time within h days (core deathTimeline: the rule judged on data known at each moment; inactivity fires 14 days after the last >= $100 day, a crash at the close of a >95% drawdown); observations on every scheduled day the pool is not dead point-in-time, silent days included"
+          : "label: hindsight death (detectDeath on the full data) within h days; observations only before it",
       deathConfig: { ...DEFAULT_DEATH_CONFIG, ...DEATH_CFG },
     },
     nPools: pools.length,
@@ -550,7 +631,7 @@ function main() {
   };
 
   const evalFile = {
-    schema: "actuary.eval/v1",
+    schema: "actuary.eval/v2",
     label: SYNTHETIC ? synthetic.SYNTHETIC_LABEL : "real",
     generatedAt: new Date().toISOString(),
     snapshot: L.source,
@@ -577,12 +658,23 @@ function main() {
       trainPools: trainPools.length,
       trainObservations: trainObsRaw.length,
       testObservations: testObsRaw.length,
+      trainObservationsHindsight: trainObsBy.hindsight.length,
+      testObservationsHindsight: testObsBy.hindsight.length,
       method:
-        "train: pools truncated at splitT, deaths/labels judged with data <= splitT only; test: observations with t > splitT on the full data",
+        "train: pools truncated at splitT, deaths/labels judged with data <= splitT only; test: observations with t > splitT on the full data (point-in-time labels for every recipe)",
     },
+    legacyOnHindsightTest: legacyOnLegacyTest,
+    livecardDecision:
+      "Snapshot security features are not used by any shipped model: pit+security vs pit changes 1d/7d AUC by <= 0.002 and helps only at 30d (see ablations, recentWindow); the values are snapshot-time, so even that gain is not clean evidence. The live Risk Card uses the same point-in-time model as the backtest.",
+    silentBucketCalibration: silentBuckets,
+    activeOnly: { note: "test observations with daysSilent = 0", observations: activeObs.length, metrics: activeOnly },
+    recentWindow: { days: RECENT_DAYS, observations: recentObs.length, metrics: recent },
     outOfSample: evalSummary(chosen!.ev),
     outOfSampleDecileCalibration: quantileCalibration(chosen!.model, testObsRaw),
-    ageOnlyBaseline: baseline,
+    /** Age-only baseline on the same (point-in-time) test set: the "age-only" recipe (logistic on log1p(age)). */
+    ageOnlyBaseline: ablations["age-only"].map((e) => ({ horizon: e.horizonDays, auc: e.auc, brier: e.brier })),
+    /** v1 reference: KM age baseline (hindsight deaths of the training pools) on the hindsight test set. */
+    legacyAgeOnlyBaselineKM: baseline,
     ablations,
     trainSplitModelVersion: chosen!.model.modelVersion,
     finalCoefficients: modelFile.coefficients,
@@ -614,7 +706,15 @@ function main() {
     for (const e of ev)
       log(`    ${String(e.horizonDays).padStart(2)}d n=${e.n} pos=${e.nPos} base=${pct(e.baseRate!)} AUC=${f3(e.auc!)} Brier=${f3(e.brier!)} vs base ${f3(e.brierBaseline!)} (skill ${pct(e.brierSkill!)})`);
   }
-  log(`  [age-only KM baseline] ${baseline.map((b) => `${b.horizon}d AUC=${f3(b.auc ?? NaN)} Brier=${f3(b.brier ?? NaN)}`).join(" | ")}`);
+  log(`  [v1 age-only KM baseline, hindsight test set] ${baseline.map((b) => `${b.horizon}d AUC=${f3(b.auc ?? NaN)} Brier=${f3(b.brier ?? NaN)}`).join(" | ")}`);
+  log(`  [legacy on the hindsight test set (v1 published)] ` + legacyOnLegacyTest.map((e) => `${e.horizonDays}d AUC=${f3(e.auc!)} Brier=${f3(e.brier!)}`).join(" | "));
+  log(`  active only (daysSilent 0, ${activeObs.length} obs):`);
+  for (const [k, ev] of Object.entries(activeOnly)) log(`    [${k}] ` + ev.map((e) => `${e.horizonDays}d n=${e.n} pos=${e.nPos} AUC=${f3(e.auc!)} Brier=${f3(e.brier!)} skill ${pct(e.brierSkill!)}`).join(" | "));
+  log(`  recent window (last ${RECENT_DAYS}d, ${recentObs.length} obs):`);
+  for (const [k, ev] of Object.entries(recent)) log(`    [${k}] ` + ev.map((e) => `${e.horizonDays}d n=${e.n} pos=${e.nPos} AUC=${f3(e.auc!)} Brier=${f3(e.brier!)} skill ${pct(e.brierSkill!)}`).join(" | "));
+  log(`  calibration by days silent (observed vs mean predicted, point-in-time labels):`);
+  for (const [k, rows] of Object.entries(silentBuckets))
+    log(`    [${k}] ` + rows.map((r) => `${r.silentDays}: n=${r.n7} 7d ${pct(r.observed7d!)}/${pct(r.meanP7d!)} 30d ${pct(r.observed30d!)}/${pct(r.meanP30d!)}`).join(" | "));
   log(`  calibration (${FEATURE_SET}):`);
   for (const e of evalFile.outOfSample)
     log(`    ${e.horizonDays}d ` + e.calibration.map((c) => `[${c.lo.toFixed(1)}-${c.hi.toFixed(1)}) n=${c.count} pred=${f3(c.meanPred!)} obs=${f3(c.observedRate!)}`).join("  "));

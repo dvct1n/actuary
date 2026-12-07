@@ -277,10 +277,15 @@ describe("backtest - death dated before the entry bar (exit never precedes entry
     expect(tr.exitPrice).toBe(3);
   });
 
-  it("a dead-at-entry pool with a later bar still exits at that bar (signal kept, not skipped)", () => {
+  it("a pool already dead point-in-time at entry is sold at once, at the entry bar (signal kept, not skipped)", () => {
     const p = mk("LATER", [{ c: 1 }, { c: 0.01 }, { c: 0.009 }, { c: 0.008 }]);
     const tr = runBacktest([p], { entryAgeDays: 2, holdDays: 30, minVolume24hUsd: 5_000, positionUsd: 1_000 }, opts).trades.honest[0];
-    expect(tr.exitT).toBe(T0 + 3 * DAY);
-    expect(tr.exitPrice).toBe(0.008);
+    expect(tr.exitReason).toBe("death");
+    expect(tr.exitT).toBe(T0 + 2 * DAY);
+    expect(tr.exitPrice).toBe(0.009);
+    // bt3 hindsight timing (diagnostics only): exits at the first later bar.
+    const h = runBacktest([p], { entryAgeDays: 2, holdDays: 30, minVolume24hUsd: 5_000, positionUsd: 1_000 }, { ...opts, deathExitTiming: "hindsight" }).trades.honest[0];
+    expect(h.exitT).toBe(T0 + 3 * DAY);
+    expect(h.exitPrice).toBe(0.008);
   });
 });

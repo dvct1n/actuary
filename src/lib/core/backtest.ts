@@ -5,7 +5,16 @@ import type { BacktestResult, BacktestSummary, Candle, PoolRecord, UnixSec } fro
 import { DEFAULT_FEE_PCT, swapCost } from "./cost";
 import { calibratedCost, calibratedFeePct, type ImpactCalibration } from "./impact";
 import { IMPACT_CALIBRATION } from "./impact-calibration";
-import { poolDeath, type DeathConfig, type DeathResult } from "./death";
+import {
+  deadSpellAt,
+  nextDeclarationAfter,
+  poolDeath,
+  poolDeathTimeline,
+  type DeathConfig,
+  type DeathResult,
+  type DeathSpell,
+  type DeathTimeline,
+} from "./death";
 import { computeFeatures } from "./features";
 import { dataVersion } from "./receipt";
 import { historicalVarCvar, maxDrawdown } from "./risk";
@@ -23,12 +32,16 @@ import {
 
 /**
  * Version of the backtest methodology. Recorded in every result's params (and so in receipts).
+ * bt4: bt3 without lookahead: honest-mode death exits happen when the death rule fires on the data known then
+ *      (core deathTimeline: inactivity 14 days after the last >= $100 day, a crash at the close of a >95% drawdown),
+ *      not on the hindsight death date; the survival filter is the point-in-time model (point-in-time labels, silence
+ *      and drawdown features, no snapshot security or liquidity features), trained on data <= splitT.
  * bt3: bt2 with honest-mode costs from the per-DEX-family model calibrated on Jupiter quotes (impact.ts; exact curve for
  *      pump.fun) instead of constant product with a 0.25% default fee.
  * bt2: lookahead-free volume entry filter, liquidity proxy floored by volume, fraction-of-equity sizing,
  *      graveyard share reported. (bt1 = the original engine: snapshot-anchored reserve filter, fixed $ sizing.)
  */
-export const BACKTEST_VERSION = "bt3";
+export const BACKTEST_VERSION = "bt4";
 
 /** Default share of current (marked-to-market) equity put into each new position. */
 export const DEFAULT_POSITION_FRAC = 0.1;
@@ -91,6 +104,11 @@ export interface BacktestOptions {
   costModel?: "calibrated" | "constant-product";
   /** Calibration for costModel "calibrated" (default IMPACT_CALIBRATION). */
   calibration?: ImpactCalibration;
+  /**
+   * When honest-mode death exits happen: "pointInTime" (default, bt4) at the moment the death rule fires on the data
+   * known then; "hindsight" (bt3) on the death date of detectDeath over the full data (lookahead; diagnostics only).
+   */
+  deathExitTiming?: "pointInTime" | "hindsight";
 }
 
 export type ExitReason = "tp" | "sl" | "time" | "death" | "endOfData";
@@ -117,7 +135,7 @@ export interface Trade {
   /** Trailing 24h volume at entry (USD). */
   entryVolume24hUsd: number;
   exitReason: ExitReason;
-  /** The pool died at or before exitT ("stuck in a dead pool"). */
+  /** The pool was dead by the app's rule, judged point-in-time, at some moment between entryT and exitT. */
   poolDied: boolean;
   /** The pool is dead by the end of the data (it is in the graveyard), whenever it died. */
   poolDeadByEnd: boolean;
@@ -137,7 +155,10 @@ export interface Variant {
   universe: "survivors" | "all";
   /** Pay pool fee + constant-product price impact at entry and exit. */
   costs: boolean;
-  /** Force an exit when the pool dies (at the death-day close / last traded price). */
+  /**
+   * Force an exit when the pool is declared dead (point-in-time; see BacktestOptions.deathExitTiming), at the last close
+   * at or before the declaration.
+   */
   deathExits: boolean;
 }
 
@@ -147,7 +168,10 @@ export const HONEST_VARIANT: Variant = { universe: "all", costs: true, deathExit
 export interface PoolCtx {
   pool: PoolWithHistory;
   bars: Candle[];
+  /** Hindsight death as of endT: the naive universe and the graveyard share (end-of-data states). */
   death: DeathResult;
+  /** Point-in-time death spells up to endT: death exits and poolDied. */
+  timeline: DeathTimeline;
   start: UnixSec;
   /** Fee used for this pool's swaps, percent: pool.feeTierPct, else the calibrated DEX default (DEFAULT_FEE_PCT, 0.25, for constant product). */
   feePct: number;
@@ -196,7 +220,10 @@ function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOp
   }
   const entryPrice = entryBar.c;
   const horizonT = entryBar.t + p.holdDays * DAY;
-  const deathT = v.deathExits ? death.deathT : null;
+  // The declaration the holder acts on: dead already at entry, or the next one after it.
+  const spell: DeathSpell | null = deadSpellAt(ctx.timeline, entryBar.t) ?? nextDeclarationAfter(ctx.timeline, entryBar.t);
+  const hindsight = opts.deathExitTiming === "hindsight";
+  const deathT = !v.deathExits ? null : hindsight ? death.deathT : (spell?.fromT ?? null);
   let exitBar: Candle | null = null;
   let reason: ExitReason | null = null;
   let lastSeen = entryBar;
@@ -207,8 +234,11 @@ function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOp
     // Death is checked before the stop: a rug happens in one block, so a resting stop does not fill at
     // its level on the death day; the position is marked at the death-day close instead.
     if (deathT !== null && b.t >= deathT) {
-      exitBar = b;
-      reason = "death";
+      if (hindsight) {
+        exitBar = b;
+        reason = "death";
+      }
+      // Point-in-time: exit at the declaration time (below), at the last close at or before it.
       break;
     }
     // Intrabar fills: stop-loss is checked first (conservative when a bar touches both levels).
@@ -238,8 +268,20 @@ function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOp
   if (exitBar && reason) {
     exitT = exitBar.t;
     exitPrice = fillPx ?? exitBar.c;
+  } else if (deathT !== null && deathT <= horizonT && !hindsight) {
+    // Point-in-time death exit: at the declaration time, at the last close at or before it (for a crash, the close of
+    // the crash bar; for inactivity, the last close before the 14th silent day ended). A pool already dead at entry is
+    // sold at once, at the entry bar.
+    reason = "death";
+    if (deathT <= entryBar.t) {
+      exitT = entryBar.t;
+      exitPrice = entryBar.c;
+    } else {
+      exitT = deathT;
+      exitPrice = spell!.price;
+    }
   } else if (deathT !== null && deathT <= horizonT) {
-    // Died without a later bar (e.g. trading stopped): exit at death, at the last traded price.
+    // Hindsight timing (bt3): died without a later bar (e.g. trading stopped): exit at death, at the last traded price.
     // If the death is dated before the entry bar (entered a pool already dead, no bar after entry), the exit
     // can never precede the entry: clamp to the entry bar and use a price from the entry bar or later
     // (never a pre-entry price). Signals that enter dead pools are kept, not skipped, so results are unchanged
@@ -273,7 +315,7 @@ function tradePath(ctx: PoolCtx, p: StrategyParams, v: Variant, opts: BacktestOp
     feePct: ctx.feePct,
     dex: pool.dex,
     cal: ctx.cal,
-    poolDied: death.deathT !== null && death.deathT <= exitT,
+    poolDied: ctx.timeline.spells.some((sp) => sp.fromT <= exitT && (sp.toT === null || sp.toT > entryBar.t)),
     poolDeadByEnd: death.died,
     p7d,
   };
@@ -447,6 +489,7 @@ export function preparePools(pools: PoolWithHistory[], opts: BacktestOptions = {
       pool,
       bars: toDailyBars(pool.candles),
       death: poolDeath(pool, { asOf: endT, config: opts.deathConfig }),
+      timeline: poolDeathTimeline(pool, { asOf: endT, config: opts.deathConfig }),
       start: poolStartT(pool as PoolRecord),
       feePct: pool.feeTierPct ?? (cal ? calibratedFeePct(cal, pool.dex) : DEFAULT_FEE_PCT),
       cal,

@@ -47,6 +47,12 @@ export interface PoolFeatures {
   freezeRenounced: number; // 0/1
   ret7d: number; // log return last 7d
   vol7d: number; // stdev of daily log returns last 7d
+  /** Full days since the last daily bar with >= $100 volume (point-in-time; see core/features.ts). */
+  daysSilent: number;
+  /** 1 - last close / running peak close, 0..1. */
+  drawdownFromPeak: number;
+  /** Days since the running peak close. */
+  daysSincePeak: number;
 }
 
 export interface DeathProbabilities {

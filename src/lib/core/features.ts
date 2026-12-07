@@ -1,5 +1,6 @@
 // Point-in-time features for the survival model. Uses only candles with t <= observation time.
 import type { PoolFeatures, PoolRecord, UnixSec } from "../types";
+import { COINGECKO_DEATH_CONFIG } from "./death";
 import { DAY, lastIndexAtOrBefore, poolStartT, reserveAt, stdev, toDailyBars, type PoolWithHistory } from "./util";
 
 /**
@@ -19,7 +20,21 @@ export const FEATURE_NAMES: (keyof PoolFeatures)[] = [
   "freezeRenounced",
   "ret7d",
   "vol7d",
+  "daysSilent",
+  "drawdownFromPeak",
+  "daysSincePeak",
 ];
+
+/**
+ * Snapshot-time token security features: the dataset only has the values read when the snapshot was taken, so they
+ * are not point-in-time for any past day. Masked in the shipped and backtest models (docs/METHODOLOGY.md).
+ */
+export const SECURITY_FEATURES: (keyof PoolFeatures)[] = ["top10HolderPct", "mintRenounced", "freezeRenounced"];
+/** Liquidity features: the historical TVL is a proxy anchored at the snapshot reserve (leaks later rugs). Masked. */
+export const LIQUIDITY_FEATURES: (keyof PoolFeatures)[] = ["logLiquidityUsd", "volToLiq"];
+
+/** Volume (USD) a daily bar needs to count as activity for daysSilent: the death rule's floor. */
+export const ACTIVE_DAY_USD = COINGECKO_DEATH_CONFIG.minActiveVolumeUsd ?? 100;
 
 /**
  * Compute PoolFeatures at observation time t (unix seconds).
@@ -33,6 +48,10 @@ export const FEATURE_NAMES: (keyof PoolFeatures)[] = [
  *   or the first close if the pool is younger than 7 days. 0 with < 2 closes.
  * - vol7d: sample stdev of daily log returns of daily closes in [t-7d, t]. 0 with < 2 returns.
  * - security: from pool.security (snapshot values; assumed static), defaults above.
+ * - daysSilent: floor((t - close time of the last daily bar with volume >= ACTIVE_DAY_USD) / 1 day), using bars <= t;
+ *   the first bar stands in when no bar was active (as in the death rule). 0 without bars.
+ * - drawdownFromPeak: 1 - last close / max close (bars <= t). 0 without bars.
+ * - daysSincePeak: (t - close time of the bar with the max close) / 1 day. 0 without bars.
  * If no candle exists at or before t, price features are 0 and liquidity is 0.
  */
 export function computeFeatures(pool: PoolWithHistory, t: UnixSec): PoolFeatures {
@@ -60,6 +79,23 @@ export function computeFeatures(pool: PoolWithHistory, t: UnixSec): PoolFeatures
     vol7d = stdev(rets);
   }
 
+  let daysSilent = 0;
+  let drawdownFromPeak = 0;
+  let daysSincePeak = 0;
+  if (bars.length) {
+    let la = 0;
+    for (let i = bars.length - 1; i >= 0; i--)
+      if (!(bars[i].v < ACTIVE_DAY_USD)) {
+        la = i;
+        break;
+      }
+    daysSilent = Math.max(0, Math.floor((t - bars[la].t) / DAY));
+    let pk = 0;
+    for (let i = 1; i < bars.length; i++) if (bars[i].c >= bars[pk].c) pk = i;
+    drawdownFromPeak = Math.max(0, 1 - bars[bars.length - 1].c / bars[pk].c);
+    daysSincePeak = Math.max(0, (t - bars[pk].t) / DAY);
+  }
+
   const sec = pool.security ?? {};
   return {
     ageDays,
@@ -80,6 +116,9 @@ export function computeFeatures(pool: PoolWithHistory, t: UnixSec): PoolFeatures
           : 0,
     ret7d: Number.isFinite(ret7d) ? ret7d : 0,
     vol7d: Number.isFinite(vol7d) ? vol7d : 0,
+    daysSilent,
+    drawdownFromPeak: Number.isFinite(drawdownFromPeak) ? drawdownFromPeak : 0,
+    daysSincePeak,
   };
 }
 

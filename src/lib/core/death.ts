@@ -1,6 +1,6 @@
 // Pool "death" definition: the actuarial event the whole app is about.
 import type { Candle, PoolRecord, UnixSec } from "../types";
-import { DAY, poolStartT, toDailyBars, type PoolWithHistory, type ReservePoint } from "./util";
+import { DAY, lastIndexAtOrBefore, poolStartT, toDailyBars, type PoolWithHistory, type ReservePoint } from "./util";
 
 export interface DeathConfig {
   /** Death if daily close <= crashFrac * running peak close. Default 0.05 (a >95% crash). */
@@ -244,4 +244,163 @@ export function poolDeath(
     config: opts.config,
     bondingCurve: isBondingCurveDex(pool.dex, opts.config),
   });
+}
+
+// ====================================================================== point-in-time death state
+
+/**
+ * A spell during which the pool is dead by the app's rule judged point-in-time: at every t in [fromT, toT) the hindsight
+ * rule (`detectDeath` with asOf = t on the candles up to t) says dead. toT = null: still dead at asOf.
+ */
+export interface DeathSpell {
+  /** First moment the rule fires (the declaration; observable then). */
+  fromT: UnixSec;
+  /** First moment it stops holding (a later active day, or a close back above recoveryFrac x the peak); null = never by asOf. */
+  toT: UnixSec | null;
+  cause: DeathCause;
+  /** Close of the last daily bar at or before fromT: the last price a holder saw when the rule fired. */
+  price: number;
+}
+
+/**
+ * Point-in-time death history of one pool, up to asOf. Everything in it at time t depends only on data up to t,
+ * so two pools with identical candles up to t get the same state and the same spells starting at or before t.
+ */
+export interface DeathTimeline {
+  /** Disjoint, sorted dead spells (overlapping crash / inactivity spells are merged; the earlier start names the cause). */
+  spells: DeathSpell[];
+  /**
+   * Bonding curve whose silence was judged a graduation (detectDeath's rule, applied when the silence reaches
+   * maxInactiveDays): follow-up ends here (right-censored), and no spell starts at or after it.
+   */
+  migratedT: UnixSec | null;
+  asOf: UnixSec;
+}
+
+/**
+ * Point-in-time death state (see DeathSpell). Rules, each judged with data up to t only:
+ * - Crash: the close of a bar i is <= crashFrac x running peak close, and no close after i (up to t) is back
+ *   >= recoveryFrac x that peak. It fires at the close of bar i (a >95% drawdown is visible then) and holds until a
+ *   recovery close. The hindsight rule's "never recovers" is replaced by "has not recovered yet".
+ * - Inactivity: t - (close of the last bar with volume >= minActiveVolumeUsd, else the first bar) >= maxInactiveDays.
+ *   It fires at lastActive + maxInactiveDays and holds until the next active bar. (detectDeath uses a strict ">", which
+ *   differs only at that exact instant.)
+ * - Liquidity (reserve history only): from a reserve point < minReserveUsd until the next point >= minReserveUsd.
+ * - Graduation (opts.bondingCurve): when an inactivity spell starts and the last active close is >= graduationNearPeakFrac
+ *   x the peak so far and >= graduationMinMultiple x the first open, the curve migrated: migratedT = that time.
+ */
+export function deathTimeline(candles: Candle[], opts: DetectDeathOptions = {}): DeathTimeline {
+  const cfg = { ...DEFAULT_DEATH_CONFIG, ...(opts.config ?? {}) };
+  const all = toDailyBars(candles);
+  const asOf = opts.asOf ?? (all.length ? all[all.length - 1].t : (opts.startT ?? 0));
+  const bars = all.filter((b) => b.t <= asOf);
+  const n = bars.length;
+  const raw: DeathSpell[] = [];
+  const priceAt = (t: UnixSec): number => {
+    const i = lastIndexAtOrBefore(bars, t);
+    return i >= 0 ? bars[i].c : n ? bars[0].c : Number.NaN;
+  };
+  let migratedT: UnixSec | null = null;
+  if (n > 0) {
+    // Crash spells. Consecutive crash days under the same peak share the same recovery bar.
+    let peak = Number.NEGATIVE_INFINITY;
+    let curPeak = Number.NaN;
+    let curEnd = -1; // index of the recovery bar of the open spell (n = none)
+    for (let i = 0; i < n; i++) {
+      peak = Math.max(peak, bars[i].c);
+      if (!(bars[i].c <= cfg.crashFrac * peak)) continue;
+      if (peak === curPeak && i < curEnd) continue; // inside a spell already recorded for this peak
+      let j = i + 1;
+      while (j < n && bars[j].c < cfg.recoveryFrac * peak) j++;
+      raw.push({ fromT: bars[i].t, toT: j < n ? bars[j].t : null, cause: "crash", price: bars[i].c });
+      curPeak = peak;
+      curEnd = j;
+    }
+    // Inactivity spells: every silence of >= maxInactiveDays after an active bar (the first bar counts as active).
+    if (Number.isFinite(cfg.maxInactiveDays)) {
+      const lim = cfg.maxInactiveDays * DAY;
+      const firstO = bars[0].o > 0 ? bars[0].o : bars[0].c;
+      let ref = 0;
+      let pk = bars[0].c;
+      let refPeak = pk;
+      const silence = (refIdx: number, nextT: UnixSec | null): boolean => {
+        const fromT = bars[refIdx].t + lim;
+        if (!(fromT <= asOf) || (nextT !== null && !(nextT > fromT))) return false;
+        if (opts.bondingCurve) {
+          const lastC = bars[refIdx].c;
+          if (lastC >= cfg.graduationNearPeakFrac * refPeak && lastC >= cfg.graduationMinMultiple * firstO) {
+            migratedT = fromT;
+            return true;
+          }
+        }
+        raw.push({ fromT, toT: nextT, cause: "inactive", price: priceAt(fromT) });
+        return false;
+      };
+      let stop = false;
+      for (let i = 1; i < n && !stop; i++) {
+        pk = Math.max(pk, bars[i].c);
+        if (bars[i].v < cfg.minActiveVolumeUsd) continue;
+        stop = silence(ref, bars[i].t);
+        ref = i;
+        refPeak = pk;
+      }
+      if (!stop) silence(ref, null);
+    }
+    // Liquidity spells.
+    if (opts.reserves?.length) {
+      const rs = [...opts.reserves].filter((r) => r.t <= asOf).sort((a, b) => a.t - b.t);
+      for (let i = 0; i < rs.length; i++) {
+        if (!(rs[i].reserveUsd < cfg.minReserveUsd) || (i > 0 && rs[i - 1].reserveUsd < cfg.minReserveUsd)) continue;
+        let j = i + 1;
+        while (j < rs.length && rs[j].reserveUsd < cfg.minReserveUsd) j++;
+        raw.push({ fromT: rs[i].t, toT: j < rs.length ? rs[j].t : null, cause: "liquidity", price: priceAt(rs[i].t) });
+      }
+    }
+  }
+  // Merge overlaps; drop everything from the migration on.
+  const order: Record<DeathCause, number> = { crash: 0, liquidity: 1, inactive: 2 };
+  raw.sort((a, b) => a.fromT - b.fromT || order[a.cause] - order[b.cause]);
+  const spells: DeathSpell[] = [];
+  const mig = migratedT as UnixSec | null;
+  for (const s of raw) {
+    if (mig !== null && s.fromT >= mig) break;
+    const last = spells[spells.length - 1];
+    if (last && (last.toT === null || s.fromT < last.toT)) {
+      if (last.toT !== null && (s.toT === null || s.toT > last.toT)) last.toT = s.toT;
+      continue;
+    }
+    spells.push({ ...s });
+  }
+  if (mig !== null) {
+    const last = spells[spells.length - 1];
+    if (last && (last.toT === null || last.toT > mig)) last.toT = mig;
+  }
+  return { spells, migratedT: mig, asOf };
+}
+
+/** Convenience: deathTimeline of a pool (start at creation, bonding-curve rule from pool.dex). */
+export function poolDeathTimeline(pool: PoolWithHistory, opts: { asOf?: UnixSec; config?: Partial<DeathConfig> } = {}): DeathTimeline {
+  return deathTimeline(pool.candles, {
+    reserves: pool.reserveHistory,
+    startT: poolStartT(pool as PoolRecord),
+    asOf: opts.asOf,
+    config: opts.config,
+    bondingCurve: isBondingCurveDex(pool.dex, opts.config),
+  });
+}
+
+/** The spell the pool is in at time t (dead point-in-time at t), or null. */
+export function deadSpellAt(tl: DeathTimeline, t: UnixSec): DeathSpell | null {
+  if (t > tl.asOf) return null;
+  for (const s of tl.spells) {
+    if (s.fromT > t) break;
+    if (s.toT === null || t < s.toT) return s;
+  }
+  return null;
+}
+
+/** First declaration strictly after t (the next spell start in (t, asOf]), or null. */
+export function nextDeclarationAfter(tl: DeathTimeline, t: UnixSec): DeathSpell | null {
+  for (const s of tl.spells) if (s.fromT > t) return s;
+  return null;
 }

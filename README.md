@@ -177,6 +177,10 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   quotes. pump.fun curves are modelled exactly (log error 0.01). Weak spots: DLMM (within 2x only 35%), DAMM band
   coverage 61%, $1M (3 points). The backtest's honest mode uses this model (since bt3). Tables and caveats:
   [METHODOLOGY](docs/METHODOLOGY.md#cost-model-vs-jupiter).
+- **Token-wide impact.** The Risk Card also splits the order across all of the token's CoinGecko pools (`src/lib/core/token-impact.ts`,
+  water-filling on marginal cost; fallback cost when Jupiter is unavailable); on 34 held-out tokens vs Jupiter's best route it is only
+  slightly better than the single-pool model (median |log ratio| 0.86 vs 0.97 at $100k) because most of the missing depth sits in venues
+  CoinGecko does not list ([METHODOLOGY](docs/METHODOLOGY.md#token-wide-impact)).
 - **Mainnet swap is gated.** The "Swap via Jupiter (mainnet)" button stays disabled unless `NEXT_PUBLIC_ENABLE_MAINNET_SWAP=true`
   **and** `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`. The shipped configuration is devnet and paper trading.
 - **Receipts on devnet.** A result is serialized as canonical JSON (sorted keys, numbers written exactly as JS's shortest

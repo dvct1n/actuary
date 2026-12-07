@@ -677,6 +677,131 @@ APR is an upper bound. The LP Lab still models a full-range (x*y=k) position.
 - Two runs on one day, one market regime; DEXes outside the sampled ones use the global constant-product fallback;
   tokens without a SOL or USDC pool were not sampled.
 
+## Token-wide impact
+
+The model above is single-pool, while Jupiter splits an order across every venue of the token. The token-wide model
+(`src/lib/core/token-impact.ts`, pure) splits the order across all of the token's CoinGecko pools; the benchmark
+`scripts/jupiter-token-benchmark.ts` compares it, and the single-pool model, with Jupiter's **best-route** quotes.
+Aggregates, the train choices and the token list (mint, split, venue addresses / DEX ids, sizes) are in
+`data/benchmarks/jupiter-token-2026-12-07.json`; the generated constants in `src/lib/core/token-impact-calibration.ts`.
+
+### Model
+
+- **Venues** (`tokenVenues`): CoinGecko's token → pools list (page 1, up to 20 pools), deduplicated; dropped: reserve
+  below $1,000, pools flagged by the depth check, pools below 5% of the deepest venue's reserve, and pools where the token
+  is the quote of a non-major token (launch tokens paired against it). Pools against SOL / USDC / USDT and pools with
+  the token as base against another token are kept.
+- **Per venue**: the calibrated family curve of its DEX (turnover term included) and the DEX's default fee (CoinGecko
+  reports no fee tier for these pools; the Risk Card uses the fee measured on its own pool when the probe has one).
+- **Hops**: a venue quoted in another major than the trade's input (USDC pool, SOL trade) costs a flat 0.01% hop
+  (an assumption: Jupiter's SOL → USDC quotes for $1 and $1k came out 0.02-0.04% *better* than its Price API price, so the
+  hop is below that noise); a venue against a non-major costs 0.25% (one default fee, not measured; the second leg's
+  depth is ignored).
+- **Split** (`optimalSplit`): minimizes total loss Σ xᵢ(1 − gᵢ(1 − Iᵢ(xᵢ))), gᵢ = (1 − feeᵢ)(1 − hopᵢ), by water-filling
+  on the marginal cost (bisection on the common marginal cost, each venue solved in closed form for constant product,
+  by bisection otherwise). The marginal cost is increasing up to impacts above ~90% (u* = (1 + b)/(b − 1) for b > 1), so the
+  loss is convex and the average cost non-decreasing in size; one venue without a hop reproduces the single-pool model;
+  two identical venues behave as one venue of double depth (tests in `src/lib/core/__tests__/token-impact.test.ts`).
+- **Fitted on train tokens** (grid; criterion: the mean over the four sizes of the median |log ratio| of impact): which
+  venues count (above), the impact measure ("vs-ref", beyond the cheapest venue's fee + hop like Jupiter's measure, or
+  "depth-only", the split with every fee and hop set to 0), a **weight w on the reserves of all venues but the deepest**
+  (1, 0.5, 0.2, 0.1, 0.05, 0) and a **depth multiplier k ≥ 1** on all reserves for venues CoinGecko does not list
+  (proprietary AMMs and order books: BisonFi, Scorch, Hadron, GoonFi, Manifest...; 1 to 20). Chosen: depth-only, **w = 0.05**,
+  **k = 1**. The train criterion: 0.417 (chosen), 0.443 with w = 0 (the deepest venue alone, k 1.22), 0.77 for the plain
+  split (w = 1, k = 1, fee-aware). k > 1 never helped: the unobserved depth is large for some tokens (LSTs, stables, xStocks, BONK)
+  and absent for most long-tail tokens, so one multiplier cannot carry it.
+- **Band**: split conformal on the calibration tokens (log((Jupiter + 0.02) / (model + 0.02)), 5%-95%), separately for
+  single- and multi-venue tokens: multi [−3.20, 2.27], single [−2.94, 4.46] (n = 112 / 53). Wide: roughly 1/25x to 10x.
+
+### Sample
+
+Candidates: the 269 tokens of the pool benchmark plus base tokens of the top 24h-volume pools (280; 241 with a pool against SOL / USDC / USDT).
+Quoted (2026-12-07, SOL at $60.16, 1,129 Jupiter requests): 100 multi-venue and 30 single-venue tokens in hash order; per
+token a $1 buy (SOL → token) and buys of $100 / $1k / $10k / $100k, a $1 sell (the tokens the $1 buy returned) and
+sells of the same USD sizes (sizes above half the token's total venue reserve skipped). 124 tokens and 855 quotes are
+usable; under the final venue rule 79 tokens have 2+ venues (median 4, max 13) and 45 one. Split by a hash of the mint:
+train 64 tokens / 445 quotes, calibration 26 / 165, test 34 / 245. Measured impact = 1 − rate(size) / rate($1) on
+Jupiter's best route, buy and sell. In the multi-venue quotes, half of the route legs (median) went through a pool
+CoinGecko lists; the most common route labels were BisonFi (on 298 of 855 quotes), Meteora DLMM, Whirlpool, Raydium CLMM,
+DAMM v2, Raydium, Scorch (101), Hadron (95).
+
+### Held-out results (34 test tokens)
+
+Single-pool = the calibrated model on the token's deepest venue (family curve; no Jupiter probe). Plain split = all
+venues at full reserve, k = 1. Token-wide = the fitted model. Cells: median |error| (pp) / median |log ratio| / median
+log ratio (Jupiter / model; < 0: the model overstates impact) / within 2x / 90% band coverage.
+
+| group | quotes / tokens | Jupiter median % | single-pool | plain split | token-wide |
+| --- | --- | --- | --- | --- | --- |
+| all | 245 / 34 | 0.186 | 0.041 / 0.33 / −0.00 / 63% / 94% | 0.069 / 0.49 / +0.05 / 60% / — | 0.048 / 0.32 / +0.00 / 63% / 94% |
+| multi-venue | 176 / 23 | 0.170 | 0.063 / 0.52 / −0.00 / 56% / 93% | 0.161 / 0.64 / +0.24 / 52% / — | 0.093 / 0.51 / +0.03 / 56% / 92% |
+| single-venue (control) | 69 / 11 | 0.320 | 0.013 / 0.01 / −0.00 / 81% / 99% | same | 0.013 / 0.01 / −0.00 / 81% / 99% |
+| multi, $100 | 46 / 23 | 0.020 | 0.008 / 0.26 / −0.00 / 67% / 96% | 0.018 / 0.48 / +0.16 / 63% / — | 0.011 / 0.29 / +0.07 / 70% / 96% |
+| multi, $1k | 46 / 23 | 0.108 | 0.028 / 0.47 / +0.06 / 59% / 91% | 0.068 / 0.60 / +0.44 / 57% / — | 0.035 / 0.49 / +0.18 / 59% / 91% |
+| multi, $10k | 45 / 23 | 0.434 | 0.158 / 0.63 / −0.08 / 56% / 91% | 0.374 / 0.86 / +0.24 / 42% / — | 0.157 / 0.53 / −0.06 / 53% / 89% |
+| multi, $100k | 39 / 20 | 3.607 | 1.425 / 0.97 / −0.55 / 41% / 92% | 1.921 / 1.01 / +0.20 / 44% / — | 1.369 / 0.86 / −0.52 / 41% / 92% |
+| all, ≥ $10k | 115 / 33 | 1.631 | 0.218 / 0.55 / −0.01 / 57% / 93% | 0.374 / 0.62 / +0.00 / 53% / — | 0.320 / 0.52 / −0.00 / 57% / 92% |
+
+Reading:
+
+- **The plain split overstates depth** (Jupiter's impact is higher than predicted: log ratio +0.24 on multi-venue tokens,
+  within 2x 52% vs 56%). CoinGecko's secondary pools of long-tail tokens hold less usable depth than their reported
+  reserve (out-of-range concentrated liquidity, DLMM dynamic fees, stale pools); Jupiter often routes a $10k-$100k order
+  through the main pool alone.
+- **The fitted token-wide model is only slightly better than the single-pool model on the deepest venue**: median
+  |log ratio| 0.51 vs 0.52 on multi-venue tokens, 0.86 vs 0.97 at $100k, 0.53 vs 0.63 at $10k; the median absolute
+  error in pp is worse overall (0.048 vs 0.041). Both still overstate $100k impact on multi-venue tokens by a median
+  factor of about 1.7 (log ratio −0.52 / −0.55): the missing depth is in venues CoinGecko does not list.
+- The single-pool model on the deepest venue is already unbiased in the median (log ratio −0.00) at $100-$10k; the gap
+  in the motivating example (BONK on Orca, model 2.7% vs Jupiter 0.5% at $10k) is the tail where Jupiter's own
+  proprietary venues carry most of the order.
+- Bands cover 89-96% of held-out quotes, but they are wide (about 1/25x to 10x).
+
+**Revisions after looking at the test table.** The held-out table was printed for three earlier variants before this
+one was fixed: (1) all venues at full reserve, fee-aware impact, k ≥ 1, criterion over all quotes (chose k = 1; worse than
+single-pool); (2) k allowed below 1, a relative venue cutoff and the depth-only measure (chose k = 0.66, which also
+shrank single-venue tokens; worse); (3) the weight w, with the criterion on quotes ≥ $10k only. The final criterion
+(mean over sizes) and the exclusion of pools where the token is the quote of another non-major token (it let a $1.6B
+fake-stablecoin pool become a token's deepest venue) came after those looks, so the test tokens are no longer a clean
+hold-out: read the table as optimistic.
+
+### How the Risk Card uses it
+
+The card fetches the token's pool list (CoinGecko token → pools, a 10-minute in-memory cache, its own client so it does
+not queue behind the card's other CoinGecko requests, at most 1 s of extra wait after the other requests; a late list
+still fills the cache), adds the card's own pool when it is missing (with its probe-measured fee when there is one),
+and shows **"Token-wide impact (all N pools)"** with its 90% band in the "Model vs Jupiter" section, next to the
+single-pool model and Jupiter. The divergence flag ("Jupiter is inside the band" / "Diverges") now compares Jupiter
+with the token-wide band. Verdict and sizing still use Jupiter when it answers; without Jupiter they use the
+token-wide estimate (and its 2% impact cap, by bisection on size), else the single-pool model, and the caveat says which.
+
+Before / after on the two reference pools (local `npm start`, live quotes minutes apart, so Jupiter and the probe-anchored
+single-pool number move between runs; impact %):
+
+| pool, size | before: Jupiter | before: model (band) | after: Jupiter | after: single-pool (band) | after: token-wide (band) |
+| --- | --- | --- | --- | --- | --- |
+| BONK/SOL Orca `5zpy…uyA9`, $1k | 0.019 | 0.175 (0.005-0.520) | 0.046 | 0.133 (0.000-0.403) | 0.101, 11 pools (0.000-1.153) |
+| BONK/SOL Orca, $10k | 0.472 | 2.070 (0.248-5.755) | 0.404 | 1.573 (0.184-4.383) | 1.214 (0.030-11.952) |
+| SOL/USDC Orca `Czfq…44zE`, $1k | 0.004 | 0.0007 (0-0.073) | 0.002 | 0.0007 (0-0.073) | 0.0007, 4 pools (0-0.181) |
+| SOL/USDC Orca, $10k | 0.000 | 0.009 (0-0.110) | 0.003 | 0.009 (0-0.110) | 0.009 (0-0.258) |
+
+With `ACTUARY_DISABLE_JUPITER=1` at $10k the card used the token-wide estimate: BONK 1.214% (single-pool 1.311%), SOL/USDC
+0.009%. The BONK gap to Jupiter stays large: Jupiter routed through Scorch and BisonFi, which CoinGecko does not list.
+
+Latency (same machine, `npm start`, $1k, one request each): before 2.03-2.18 s total on 7 requests (the 4 above at
+$1k/$10k, cbBTC, Fartcoin, PUMP); after 2.04-2.21 s on the same pools. The token pool lookup took 0.20-0.32 s when
+uncached (in parallel with the rest) and 1-6 ms cached. A first version on the shared CoinGecko client (30 requests per
+minute) added about 2 s per uncached token, queued behind the card's other requests.
+
+### Limitations
+
+- The fit chose to keep secondary pools at 5% of their listed reserve and no unobserved depth: on this sample the token-wide
+  model is close to "the deepest pool plus a little". It does not capture proprietary venues, which carry most of the
+  order for liquid tokens (BONK, LSTs, stables, xStocks) and none for most long-tail tokens.
+- One day, 124 tokens, 34 test tokens; the test set was looked at before the final choice (above).
+- Fees are DEX defaults (CoinGecko reports no fee tier); hops are flat and not measured above the Price API's noise.
+- CoinGecko's list is the top 20 pools of the token; buys are paid in SOL (USDC for SOL), sells go to SOL.
+
 ## Known limitations of the death model
 
 **What changed.** v1 under-predicted for silent pools: it was trained only on pool-days before a hindsight-dated death,

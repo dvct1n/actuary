@@ -57,10 +57,12 @@ describe("backtest - hand-checked single pools", () => {
     const res = runBacktest([orca], params);
     const cal = IMPACT_CALIBRATION;
     const fee = calibratedFeePct(cal, "orca");
-    const e = calibratedCost(1_000, 100_000, "orca", cal, { side: "buy", feePct: fee });
-    const v = 1_000 * (1 - e.slippagePct / 100);
-    const x = calibratedCost(v, 100_000, "orca", cal, { side: "sell", feePct: fee });
     const tr = res.trades.honest[0];
+    // The family's turnover term (if any) sees the trailing 24h volume at entry.
+    const vol = tr.entryVolume24hUsd;
+    const e = calibratedCost(1_000, tr.entryLiqUsd, "orca", cal, { side: "buy", feePct: fee, volume24hUsd: vol });
+    const v = 1_000 * (1 - e.slippagePct / 100);
+    const x = calibratedCost(v, tr.exitLiqUsd, "orca", cal, { side: "sell", feePct: fee, volume24hUsd: vol });
     expect(tr.entryCostPct).toBeCloseTo(e.slippagePct, 9);
     expect(tr.exitUsd).toBeCloseTo(v * (1 - x.slippagePct / 100), 9);
     // Concentrated liquidity is deeper than x*y=k on the TVL: cheaper than the constant-product backtest.

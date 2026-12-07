@@ -119,7 +119,7 @@ export interface FamilyParams {
    * Turnover term (power curves only, kept when it lowered the out-of-fold error): u = a * s^b * exp(c) * T^gamma, with
    * T = 24h volume / TVL clamped to [0.01, 100]. Concentrated pools that trade more per dollar of TVL are deeper per dollar.
    */
-  turnover?: { gamma: number; c: number };
+  turnover?: { gamma: number; c: number; tMin?: number; tMax?: number };
   buy: PowerLaw;
   sell: PowerLaw;
   /** Default fee for the family, % (median of the train pools' $1 round-trip fee estimates). */
@@ -131,9 +131,11 @@ export interface FamilyParams {
   band: {
     impact: [number, number];
     allIn: [number, number];
-    byShare?: Partial<Record<ShareKey, { impact: [number, number]; allIn: [number, number]; n: number; pooled?: "family" | "global" }>>;
+    byShare?: Partial<Record<ShareKey, { impact: [number, number]; allIn: [number, number]; allInMeasuredFee?: [number, number]; n: number; pooled?: "family" | "global" }>>;
     /** Calibration residuals behind the family-level quantiles (split conformal). */
     n?: number;
+    /** All-in band when the fee is measured on the pool (split conformal on residuals with each pool's own fee). */
+    allInMeasuredFee?: [number, number];
   };
   /**
    * Band of the pool-anchored prediction (impact only; the curve is scaled through one quote on the pool, see
@@ -178,6 +180,8 @@ export interface PumpCurveParams {
   feePct: number;
   /** Split-conformal log-ratio band of the curve's impact (calibration pools), when fitted. */
   band?: { impact: [number, number]; n: number };
+  /** p10-p90 of the fit pools' measured one-way fees on the curve, % (the all-in band's fee part). */
+  feeRangePct?: [number, number];
   /** Validation on the benchmark (all pump.fun pools quoted; nothing is fitted). */
   validated?: { pools: number; points: number; medAbsLogRatio: number; within2x: number };
 }
@@ -240,7 +244,7 @@ export const SHARE_KEYS: readonly ShareKey[] = ["lt0.1pct", "0.1to1pct", "1to10p
 export function shareKey(s: number): ShareKey {
   return s < 0.001 ? "lt0.1pct" : s < 0.01 ? "0.1to1pct" : s < 0.1 ? "1to10pct" : "ge10pct";
 }
-type BandQ = { impact: [number, number]; allIn: [number, number] };
+type BandQ = { impact: [number, number]; allIn: [number, number]; allInMeasuredFee?: [number, number] };
 /** The band for a trade-size bucket: the bucket's own, the legacy ">= 1%" one, else the family band. */
 export function bandFor(band: FamilyParams["band"], key: ShareKey): BandQ {
   const legacy = key === "1to10pct" || key === "ge10pct" ? band.byShare?.ge1pct : undefined;
@@ -264,8 +268,10 @@ export function turnoverOf(volume24hUsd: number | undefined, reserveUsd: number)
 
 /** The power law with the turnover term folded into a (unchanged without a term or a volume). */
 export function withTurnover(pl: PowerLaw, t: FamilyParams["turnover"], volume24hUsd: number | undefined, reserveUsd: number): PowerLaw {
-  const T = turnoverOf(volume24hUsd, reserveUsd);
+  let T = turnoverOf(volume24hUsd, reserveUsd);
   if (!t || !Number.isFinite(T)) return pl;
+  // No extrapolation beyond the turnover range the term was fitted on (p5-p95 of the fit pools).
+  T = Math.min(t.tMax ?? Infinity, Math.max(t.tMin ?? 0, T));
   return { a: pl.a * Math.exp(t.c) * T ** t.gamma, b: pl.b };
 }
 
@@ -347,10 +353,11 @@ export function calibratedCost(
   const allInOf = (i: number) => (1 - (1 - feePct / 100) * (1 - i / 100)) * 100;
   let sb: [number, number];
   if (X <= 0) sb = [0, 0];
+  else if (feeMeasured && depthModel === "family-curve" && band.allInMeasuredFee) sb = bandAround(all, band.allInMeasuredFee, cal.epsPct);
   else if (feeMeasured || pump || depthModel === "pool-anchored") {
     // Fee spread: none for a measured fee; else the family's measured spread (pump.fun: its protocol fee, measured 1.24-1.29%
     // with the tiny trade's own impact).
-    const fb = feeMeasured ? [feePct, feePct] : (p.feeRangePct ?? [feePct, feePct]);
+    const fb = feeMeasured ? [feePct, feePct] : pump ? (cal.pumpCurve!.feeRangePct ?? [feePct, feePct]) : (p.feeRangePct ?? [feePct, feePct]);
     sb = [Math.min(all, allInOf(ib[0]) - (feePct - Math.min(feePct, fb[0]))), Math.max(all, Math.min(100, allInOf(ib[1]) + Math.max(0, fb[1] - feePct)))];
     sb = [Math.max(0, sb[0]), sb[1]];
   } else sb = bandAround(all, band.allIn, cal.epsPct);
@@ -523,6 +530,8 @@ export interface FitOptions {
   calPoints?: BenchPoint[];
   /** Minimum residuals per conformal cell (default 30). */
   minCell?: number;
+  /** Minimum distinct pools per conformal cell (default 8). */
+  minCellPools?: number;
   /** false: never fit the turnover term (default: fitted where it lowers the out-of-fold error). */
   turnover?: boolean;
   /** pump.fun bonding-curve constants (validated and given a conformal band here; nothing is fitted). */
@@ -582,7 +591,7 @@ function predictPoint(p: BenchPoint, fp: Omit<FamilyParams, "band">, feePct: num
  * Turnover term for a fitted power curve: per pool, the median log offset of measured u = i/(1-i) from the curve (points
  * with impact in [0.02%, 90%]); then least squares of the offsets on log T (gamma clamped to [-1, 0.5]).
  */
-export function fitTurnoverTerm(points: BenchPoint[], fp: Omit<FamilyParams, "band">): { gamma: number; c: number } | undefined {
+export function fitTurnoverTerm(points: BenchPoint[], fp: Omit<FamilyParams, "band">): FamilyParams["turnover"] | undefined {
   const xs: number[] = [];
   const ys: number[] = [];
   const byPool = new Map<string, BenchPoint[]>();
@@ -612,7 +621,8 @@ export function fitTurnoverTerm(points: BenchPoint[], fp: Omit<FamilyParams, "ba
   }
   if (!(sxx > 0)) return undefined;
   const gamma = Math.min(0.5, Math.max(-1, sxy / sxx));
-  return { gamma: Number(gamma.toFixed(4)), c: Number((my - gamma * mx).toFixed(4)) };
+  const T = xs.map(Math.exp);
+  return { gamma: Number(gamma.toFixed(4)), c: Number((my - gamma * mx).toFixed(4)), tMin: Number(quantile(T, 0.05).toPrecision(4)), tMax: Number(quantile(T, 0.95).toPrecision(4)) };
 }
 
 /** Fit the calibrated model on (train) benchmark points. Bands from out-of-fold residuals by pool. */
@@ -722,7 +732,13 @@ export function fitImpactModel(points: BenchPoint[], o: FitOptions): ImpactCalib
     bandMethod: o.calPoints ? "split-conformal" : "oof",
     ...(o.pumpCurve ? { pumpCurve: { ...o.pumpCurve } } : {}),
   };
-  if (o.calPoints) conformalize(cal, o.calPoints, o.minCell ?? 30);
+  if (cal.pumpCurve) {
+    const fees = new Map<string, number>();
+    for (const p of direct) if (p.dex === "pump-fun" && Number.isFinite(p.feeEstPct)) fees.set(p.pool, p.feeEstPct);
+    const v = [...fees.values()];
+    if (v.length >= 3) cal.pumpCurve.feeRangePct = [Number(quantile(v, 0.1).toFixed(4)), Number(quantile(v, 0.9).toFixed(4))];
+  }
+  if (o.calPoints) conformalize(cal, o.calPoints, o.minCell ?? 30, o.minCellPools ?? 8, [...points, ...o.calPoints]);
   return cal;
 }
 
@@ -731,29 +747,38 @@ export function fitImpactModel(points: BenchPoint[], o: FitOptions): ImpactCalib
  * trade-size bucket, pooled to the family and then to all families below `minCell` residuals. Also sets the anchored band
  * (the curve scaled through each calibration pool's anchor quote, predicting the pool's other buys) and the pump.fun band.
  */
-export function conformalize(cal: ImpactCalibration, calPoints: BenchPoint[], minCell = 30): void {
+export function conformalize(cal: ImpactCalibration, calPoints: BenchPoint[], minCell = 30, minPools = 8, pumpPoints?: BenchPoint[]): void {
   const eps = cal.epsPct;
-  const direct = calPoints.filter((p) => p.route === "direct" && Number.isFinite(p.impactPct) && p.reserveUsd > 0 && !(p.feeEstPct > PATHOLOGICAL_FEE_PCT));
-  const usesPump = (p: BenchPoint) => !!cal.pumpCurve && p.dex === "pump-fun" && p.side === "buy" && p.tokenPriceUsd! > 0;
-  type R = { fam: DexFamily; k: ShareKey; i: number; a: number };
+  const ok = (p: BenchPoint) => p.route === "direct" && Number.isFinite(p.impactPct) && p.reserveUsd > 0 && !(p.feeEstPct > PATHOLOGICAL_FEE_PCT);
+  const direct = calPoints.filter(ok);
+  const usesPump = (p: BenchPoint) => !!cal.pumpCurve && p.dex === "pump-fun" && p.tokenPriceUsd! > 0;
+  type R = { fam: DexFamily; pool: string; k: ShareKey; i: number; a: number; m: number };
   const res: R[] = [];
-  const pumpRes: number[] = [];
   for (const p of direct) {
-    const c = calibratedCost(p.sizeUsd, p.reserveUsd, p.dex, cal, { side: p.side, family: p.family, tokenPriceUsd: p.tokenPriceUsd, volume24hUsd: p.volume24hUsd });
-    if (usesPump(p)) {
-      pumpRes.push(logr(c.impactPct, p.impactPct, eps));
-      continue;
-    }
+    if (usesPump(p)) continue;
+    const o = { side: p.side, family: p.family, tokenPriceUsd: p.tokenPriceUsd, volume24hUsd: p.volume24hUsd };
+    const c = calibratedCost(p.sizeUsd, p.reserveUsd, p.dex, cal, o);
+    const hasAll = Number.isFinite(p.allInPct);
+    const cm = hasAll && Number.isFinite(p.feeEstPct) ? calibratedCost(p.sizeUsd, p.reserveUsd, p.dex, cal, { ...o, feePct: p.feeEstPct }) : null;
     const fam = cal.families[p.family] ? p.family : ("other" as DexFamily);
-    res.push({ fam, k: shareKey(p.sizeUsd / p.reserveUsd), i: logr(c.impactPct, p.impactPct, eps), a: Number.isFinite(p.allInPct) ? logr(c.slippagePct, p.allInPct, eps) : NaN });
+    res.push({
+      fam,
+      pool: p.pool,
+      k: shareKey(p.sizeUsd / p.reserveUsd),
+      i: logr(c.impactPct, p.impactPct, eps),
+      a: hasAll ? logr(c.slippagePct, p.allInPct, eps) : NaN,
+      m: cm ? logr(cm.slippagePct, p.allInPct, eps) : NaN,
+    });
   }
   const r4 = (x: number) => Number(x.toFixed(4));
   const q = (rs: R[]) => {
     const i = conformalQuantiles(rs.map((r) => r.i));
     const a = conformalQuantiles(rs.map((r) => r.a));
-    return { impact: [r4(i[0]), r4(i[1])] as [number, number], allIn: [r4(a[0]), r4(a[1])] as [number, number] };
+    const m = conformalQuantiles(rs.map((r) => r.m));
+    return { impact: [r4(i[0]), r4(i[1])] as [number, number], allIn: [r4(a[0]), r4(a[1])] as [number, number], allInMeasuredFee: [r4(m[0]), r4(m[1])] as [number, number] };
   };
-  const enough = (rs: R[]) => rs.length >= minCell && rs.filter((r) => Number.isFinite(r.a)).length >= minCell;
+  // A cell needs >= minCell residuals (all-in ones included) from >= minPools pools: points of one pool are not independent.
+  const enough = (rs: R[]) => rs.length >= minCell && rs.filter((r) => Number.isFinite(r.a)).length >= minCell && new Set(rs.map((r) => r.pool)).size >= minPools;
   const globalQ = q(res);
   const globalByShare: NonNullable<FamilyParams["band"]["byShare"]> = {};
   for (const k of SHARE_KEYS) {
@@ -770,6 +795,13 @@ export function conformalize(cal: ImpactCalibration, calPoints: BenchPoint[], mi
       byShare[k] = enough(rs) ? { ...q(rs), n: rs.length } : enough(rf) ? { ...famQ, n: rf.length, pooled: "family" } : { ...globalByShare[k]!, pooled: "global" };
     }
     fp.band = { ...famQ, byShare, n: rf.length };
+  }
+  // pump.fun curve: nothing is fitted, so every train pool (fit and calibration) is calibration data for its band.
+  const pumpRes: number[] = [];
+  for (const p of (pumpPoints ?? calPoints).filter(ok)) {
+    if (!usesPump(p)) continue;
+    const c = calibratedCost(p.sizeUsd, p.reserveUsd, p.dex, cal, { side: p.side, family: p.family, tokenPriceUsd: p.tokenPriceUsd });
+    pumpRes.push(logr(c.impactPct, p.impactPct, eps));
   }
   // Anchored band: per calibration pool, anchor = its buy closest to 1% of TVL; residuals on its other buys.
   const anchRes = new Map<DexFamily, number[]>();

@@ -3,6 +3,12 @@
  *
  *   NODE_USE_ENV_PROXY=1 npx tsx scripts/jupiter-benchmark.ts [--phase=collect|analyze|all] [--scratch=/tmp/jup]
  *        [--max-requests=1450] [--date=YYYY-MM-DD] [--topup] [--write-calibration] [--final]
+ *   Run 2 (2026-12-07, hours after run 1) and the merged analysis that ships the calibration:
+ *     ... --phase=collect --scratch=/tmp/jup2 --prev=/tmp/jup/runs.json --run=2 --max-requests=1800 \
+ *         --sizes=10,100,1000,10000,100000,1000000 --best-sizes=100,10000,1000000
+ *     ... --phase=collect --scratch=/tmp/jup2/requote --requote-from=/tmp/jup/runs.json --requote-n=30 --sizes=1000,10000 --best-sizes=none
+ *     ... --phase=analyze --scratch=/tmp/jup2 --runs=/tmp/jup/runs.json,/tmp/jup2/runs.json --requote=/tmp/jup2/requote/runs.json \
+ *         --run2-requests=1620 --requote-requests=160 --final=1 --write-calibration=1   (writes data/benchmarks/jupiter-<date>-run2.json)
  *
  * collect: samples live Solana pools from CoinGecko onchain (megafilter, by DEX x reserve bucket), then asks Jupiter
  *   (lite-api, quotes only, ~1 req/s) for:
@@ -41,6 +47,7 @@ import {
   pickAnchor,
   pumpCurveImpact,
   roundTripCost,
+  immediateRoundTripCost,
   errStats,
   quantile,
   evaluateImpactModel,
@@ -854,7 +861,7 @@ async function analyzeMerged() {
       points: points.length,
       directPoints: points.filter((p) => p.route === "direct").length,
       bestPoints: points.filter((p) => p.route === "best").length,
-      jupiterRequests: { run1: 1472, run2: Number(args["run2-requests"] ?? NaN) },
+      jupiterRequests: { run1: 1472, run2: Number(args["run2-requests"] ?? NaN), stabilityRequote: Number(args["requote-requests"] ?? NaN) },
     },
     calibration: cal,
     heldOut: { impact: merge("impact"), allIn: merge("allIn"), allInVsBest: merge("allInVsBest"), jupiterImpactField: evNew.jupiterImpactField },
@@ -974,12 +981,13 @@ function anchoredEval(pts: BenchPoint[], cal: ImpactCalibration) {
 /**
  * Round trip per (pool, size) with a direct buy and a direct sell, held-out pools. Measured = 1 - (1 - buy all-in)(1 - sell
  * all-in) (both against the unchanged mid: buy now, sell after the price is back). Compared: the backtest's old pair of
- * swapCost, cost.roundTripCost (an immediate re-sell into the moved pool), and the calibrated pair (default / measured fee).
+ * swapCost (both legs of size S), cost.roundTripCost (constant product, sells the received tokens), the earlier
+ * roundTripCost (immediateRoundTripCost: an immediate re-sell into the moved pool), and the calibrated pair (default / measured fee).
  */
 function roundTripTable2(pts: BenchPoint[], cal: ImpactCalibration) {
   const key = (p: BenchPoint) => `${p.pool}|${p.sizeUsd}`;
   const buys = new Map(pts.filter((p) => p.route === "direct" && p.side === "buy" && Number.isFinite(p.allInPct)).map((p) => [key(p), p]));
-  const rows: Array<{ family: string; meas: number; old: number; rt: number; neu: number; neuFee: number }> = [];
+  const rows: Array<{ family: string; meas: number; old: number; rt: number; imm: number; neu: number; neuFee: number }> = [];
   for (const s of pts.filter((p) => p.route === "direct" && p.side === "sell" && Number.isFinite(p.allInPct))) {
     const b = buys.get(key(s));
     if (!b) continue;
@@ -988,9 +996,10 @@ function roundTripTable2(pts: BenchPoint[], cal: ImpactCalibration) {
     const x = swapCost(s.sizeUsd, s.reserveUsd, DEFAULT_FEE_PCT).slippagePct / 100;
     const old = (1 - (1 - e) * (1 - x)) * 100;
     const rt = roundTripCost(b.sizeUsd, b.reserveUsd, DEFAULT_FEE_PCT).roundTripCostPct;
+    const imm = immediateRoundTripCost(b.sizeUsd, b.reserveUsd, DEFAULT_FEE_PCT).roundTripCostPct;
     const neu = calibratedRoundTripCost(b.sizeUsd, b.reserveUsd, b.dex, cal, { family: b.family, volume24hUsd: b.volume24hUsd }).roundTripCostPct;
     const neuFee = calibratedRoundTripCost(b.sizeUsd, b.reserveUsd, b.dex, cal, { family: b.family, feePct: b.feeEstPct, volume24hUsd: b.volume24hUsd }).roundTripCostPct;
-    rows.push({ family: b.family, meas, old, rt, neu, neuFee });
+    rows.push({ family: b.family, meas, old, rt, imm, neu, neuFee });
   }
   const groups = new Map<string, typeof rows>();
   for (const r of rows) for (const g of ["all", `family:${r.family}`]) groups.set(g, [...(groups.get(g) ?? []), r]);
@@ -1000,6 +1009,7 @@ function roundTripTable2(pts: BenchPoint[], cal: ImpactCalibration) {
     medianMeasuredPct: quantile(rs.map((r) => r.meas), 0.5),
     oldSwapCostPair: errStats(rs.map((r) => r.old), rs.map((r) => r.meas)),
     roundTripCost: errStats(rs.map((r) => r.rt), rs.map((r) => r.meas)),
+    immediateRoundTripCostBefore: errStats(rs.map((r) => r.imm), rs.map((r) => r.meas)),
     calibrated: errStats(rs.map((r) => r.neu), rs.map((r) => r.meas)),
     calibratedMeasuredFee: errStats(rs.map((r) => r.neuFee), rs.map((r) => r.meas)),
   }));
@@ -1012,6 +1022,7 @@ function printMerged(h: { impact: Array<Record<string, unknown>>; allIn: Array<R
   }
   type S = { medAbsErrPp: number; biasPp: number; medAbsLogRatio: number; within2x: number; spearman: number } | null;
   for (const [metric, rows] of Object.entries(h)) {
+    if (!Array.isArray(rows)) continue;
     console.log(`\n${metric}: group | n(pools) | medAE old/prev/new | bias old/prev/new | |log| old/prev/new | within2x old/prev/new | rho old/prev/new | cov prev/new | measured-fee medAE/within2x/cov`);
     for (const r of rows) {
       const o = r.old as S, pv = r.prev as S, nw = r.new as S;

@@ -124,6 +124,24 @@ describe("calibrated cost", () => {
     }
     for (const f of Object.keys(IMPACT_CALIBRATION.families)) expect(DEX_FAMILIES).toContain(f);
   });
+
+  it("large sizes: monotone and <= 100% up to $10M, both sides, every depth model", () => {
+    for (const dex of ["raydium", "orca", "raydium-clmm", "meteora", "meteora-damm-v2", "pumpswap", "pump-fun", "byreal", "unknown"]) {
+      for (const side of ["buy", "sell"] as const) {
+        for (const opts of [{}, { volume24hUsd: 1 }, { volume24hUsd: 1e9 }, { tokenPriceUsd: 1e-4 }, { anchor: { sizeUsd: 1e4, impactPct: 1 } }, { feePct: 2 }]) {
+          let prev = -1;
+          for (const s of [10, 1e3, 1e5, 1e6, 3e6, 1e7]) {
+            const c = calibratedCost(s, 2e6, dex, IMPACT_CALIBRATION, { side, ...opts });
+            expect(c.impactPct).toBeGreaterThanOrEqual(prev);
+            expect(c.impactPct).toBeLessThanOrEqual(100);
+            expect(c.slippagePct).toBeLessThanOrEqual(100);
+            expect(c.impactBandPct[1]).toBeLessThanOrEqual(100);
+            prev = c.impactPct;
+          }
+        }
+      }
+    }
+  });
 });
 
 describe("fitting and evaluation", () => {
@@ -259,5 +277,8 @@ describe("model extensions (bonding curve, pool anchor, measured fee, conformal 
     expect(depthCheck({ reserveUsd: 20_000, volume24hUsd: 800_000, dex: "pumpswap", chg24: 150 }).suspect).toBe(true);
     expect(depthCheck({ reserveUsd: 20_000, volume24hUsd: 800_000, dex: "orca", chg24: 150 }).suspect).toBe(false);
     expect(depthCheck({ reserveUsd: 20_000, volume24hUsd: 800_000, dex: "pumpswap", chg24: 50 }).suspect).toBe(false);
+    // Idle pool holding about the whole FDV after a jump.
+    expect(depthCheck({ reserveUsd: 770_000, volume24hUsd: 5_000, dex: "fluxbeam", fdvUsd: 780_000, chg24: 900 }).suspect).toBe(true);
+    expect(depthCheck({ reserveUsd: 770_000, volume24hUsd: 5_000, dex: "fluxbeam", fdvUsd: 780_000, chg24: 2 }).suspect).toBe(false);
   });
 });

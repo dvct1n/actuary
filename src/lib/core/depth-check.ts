@@ -1,6 +1,6 @@
 // Pathological-pool detector from CoinGecko fields only (no Jupiter): flags pools whose reported reserve is probably not
 // tradable depth (one side nearly empty or priced far from the reserve CoinGecko reports, or a transfer-fee token).
-// Thresholds were chosen on the TRAIN pools of the Jupiter benchmark (6 pathological of 123) and validated on its test
+// Thresholds were chosen on the TRAIN pools of the Jupiter benchmark (9 pathological of 147) and validated on its test
 // pools (scripts/jupiter-benchmark.ts, docs/METHODOLOGY.md "Cost model vs Jupiter"). Pure.
 import { dexFamilyFromCoinGecko } from "./impact";
 
@@ -33,6 +33,13 @@ export const DEPTH_CHECK_RULE = {
    */
   maxTurnover: 20,
   pumpChange24Pct: 100,
+  /**
+   * Almost the whole supply in a pool that barely trades, after a jump: reserve >= this multiple of FDV, 24h volume below
+   * `minTurnover` x reserve and a 24h price change above `pumpChange24Pct`. Weakest evidence: added for 3 train pools (FluxBeam,
+   * two of them on one token) whose $1 round trip lost 99%.
+   */
+  idleReserveToFdv: 0.9,
+  minTurnover: 0.1,
 } as const;
 
 export function depthCheck(x: DepthCheckInput, rule: typeof DEPTH_CHECK_RULE = DEPTH_CHECK_RULE): DepthCheck {
@@ -45,5 +52,7 @@ export function depthCheck(x: DepthCheckInput, rule: typeof DEPTH_CHECK_RULE = D
   const turnover = x.reserveUsd > 0 ? x.volume24hUsd / x.reserveUsd : 0;
   if ((fam === "cpmm" || fam === "damm") && turnover > rule.maxTurnover && x.chg24 != null && x.chg24 > rule.pumpChange24Pct)
     reasons.push(`24h volume is ${turnover.toFixed(0)}x the reserve after a ${x.chg24.toFixed(0)}% 24h pump`);
+  if (fdv !== null && fdv > 0 && x.reserveUsd >= rule.idleReserveToFdv * fdv && x.reserveUsd <= rule.maxReserveToFdv * fdv && turnover < rule.minTurnover && x.chg24 != null && x.chg24 > rule.pumpChange24Pct)
+    reasons.push(`the pool holds about the token's whole fully diluted value but traded ${(turnover * 100).toFixed(1)}% of its reserve in 24h after a ${x.chg24.toFixed(0)}% move`);
   return { suspect: reasons.length > 0, reasons };
 }

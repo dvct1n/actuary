@@ -351,8 +351,9 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
       );
   } else if (t && card.modelBasis === "token-wide") {
     out.push(
-      `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${tEst}, the order split across the token's pools ` +
-        `like Jupiter would (see docs/METHODOLOGY.md, "Token-wide impact"); single-pool ${est}.`,
+      `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${tEst}: the order split across the token's pools ` +
+        `${t!.venues > 1 && t!.secondaryWeight !== 1 ? `(pools other than the deepest at a fitted ${t!.secondaryWeight}x of their listed reserve) ` : ""}` +
+        `see docs/METHODOLOGY.md, "Token-wide impact"; single-pool ${est}.`,
     );
   } else {
     out.push(
@@ -402,6 +403,8 @@ export interface AssembleInput {
   calibration?: ImpactCalibration;
   /** CoinGecko's pools for the target token (token-wide model); null / absent when the list was unavailable. */
   tokenPools?: TokenPoolInput[] | null;
+  /** Why tokenPools is null (shown on the card). */
+  tokenPoolsUnavailableReason?: string;
   tokenCalibration?: TokenImpactCalibration;
 }
 
@@ -474,6 +477,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
         slippagePct: tc.allInPct,
         bandLevel: tc.bandLevel,
         depthMultiplier: tc.depthMultiplier,
+        secondaryWeight: tcal.secondaryWeight ?? 1,
         impactCapUsd: tokenWideMaxSize(KELLY_ASSUMPTIONS.maxImpactPct, venues, cal, tcal),
         split: tc.split.slice(0, 5),
         calibration: tc.calibration,
@@ -529,6 +533,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     maxSizeUsd: kelly.maxSizeUsd,
     costSource: j ? "jupiter" : "model",
     tokenCost,
+    ...(tokenCost ? {} : { tokenCostUnavailableReason: x.tokenPoolsUnavailableReason ?? "the token's pool list was not available" }),
     modelBasis,
     modelCost: {
       family: mc.family,
@@ -630,14 +635,15 @@ export async function buildLiveRiskCard(
   const solUsd = pool.quoteToken.address === SOL_MINT ? market?.quotePriceUsd : pool.baseToken.address === SOL_MINT ? market?.basePriceUsd : 1;
   // The token's pools for the token-wide model (10-minute cache; already fetched when the card was asked for a token mint).
   let tokenPoolsMs: number | null = null;
+  let tokenPoolsFailed = false;
   const tTP = Date.now();
   const tokenPoolsP: Promise<TokenPoolInput[] | null> = resolvedPools
     ? Promise.resolve(resolvedPools)
     : cachedTokenPools(NETWORK, target.address)
         .then((r) => tokenPoolInputs(r, NETWORK))
-        .catch(() => null)
+        .catch(() => ((tokenPoolsFailed = true), null))
         .finally(() => (tokenPoolsMs = Date.now() - tTP));
-  const [ohlcv, security, jupiter, probe, tokenPools] = await Promise.all([
+  const [ohlcv, security, jupiter, probe] = await Promise.all([
     // Full daily history back to pool creation (paged, capped, older pages cached), so an old crash is seen.
     fetchPoolHistory(`${pool.address}|${side}`, pool.createdAt, now, fetchPage),
     client.getSecurity(NETWORK, target.address).catch(() => undefined),
@@ -654,8 +660,10 @@ export async function buildLiveRiskCard(
       : Promise.resolve(null),
     // Quotes on the pool itself (fee, pathological check, depth anchor): 3 Jupiter quotes, null on any failure.
     jupiterEnabled() && solUsd ? probePool(pool, JUPITER_DEX_LABELS[pool.dex], solUsd).catch(() => null) : Promise.resolve(null),
-    tokenPoolsP,
   ]);
+  // The token-wide estimate is optional: wait at most TOKEN_POOLS_GRACE_MS beyond the card's other requests (an uncached
+  // CoinGecko token -> pools lookup can take ~2 s); a late list still fills the 10-minute cache for the next request.
+  const tokenPools = await Promise.race([tokenPoolsP, new Promise<null>((res) => setTimeout(() => res(null), TOKEN_POOLS_GRACE_MS))]);
   // Same convention as training: bar open -> bar close (+1 day), still-open bar dropped.
   const history = prepareCandles(ohlcv.candles, now);
   // rec.candles: the last LIVE_WINDOW_DAYS days; the features and the dead / silent check see the whole history.
@@ -676,6 +684,7 @@ export async function buildLiveRiskCard(
     jupiter,
     probe,
     tokenPools,
+    ...(tokenPools ? {} : { tokenPoolsUnavailableReason: tokenPoolsFailed ? "CoinGecko's pool list for the token failed" : "CoinGecko's pool list for the token did not arrive in time (cached for the next request)" }),
     ...(market ? { market } : {}),
     jupiterUnavailableReason: jupiterEnabled() ? (jdiag.reason ?? "Jupiter request failed or timed out") : "Jupiter quotes are turned off on this server (ACTUARY_DISABLE_JUPITER=1)",
     calibration: cal,
@@ -693,6 +702,9 @@ export async function buildLiveRiskCard(
   out.live.latencyMs = { total: Date.now() - t0, jupiter: jupiterMs, tokenPools: tokenPoolsMs };
   return out;
 }
+
+/** How long the card waits for the token's pool list after its other requests finished, ms. */
+export const TOKEN_POOLS_GRACE_MS = 1000;
 
 /** Live Jupiter quotes in the risk card; ACTUARY_DISABLE_JUPITER=1 turns them off (the model is used). */
 export function jupiterEnabled(): boolean {

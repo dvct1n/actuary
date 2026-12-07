@@ -71,7 +71,7 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
           <span className="text-xs text-warning">Diverges: on-chain depth differs from the {t ? "token-wide" : "TVL-based"} estimate</span>
         )}
       </div>
-      <div className={cn("grid gap-3", t ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+      <div className={cn("grid gap-3", t || card.tokenCostUnavailableReason ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         <div>
           <div className="text-xs text-muted-foreground">Jupiter impact (live quote, used for the verdict)</div>
           <div className="num text-2xl font-bold text-brand">{j.priceImpactPct.toFixed(3)}%</div>
@@ -87,12 +87,18 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
             {lvl} band {band}
           </div>
         </div>
+        {!t && card.tokenCostUnavailableReason && (
+          <div data-testid="token-wide-unavailable" className="text-xs text-muted-foreground">
+            Token-wide impact unavailable: {card.tokenCostUnavailableReason}.
+          </div>
+        )}
         {t && (
           <div data-testid="token-wide">
             <div className="text-xs text-muted-foreground">{tLabel}</div>
             <div className="num text-lg font-semibold text-foreground" data-testid="token-wide-impact">{t.priceImpactPct.toFixed(3)}%</div>
             <div className="text-xs text-muted-foreground">
               {Math.round(t.bandLevel * 100)}% band {tBand}
+              {t.venues > 1 && t.secondaryWeight !== 1 ? ` · other pools at ${t.secondaryWeight}x their listed reserve (fitted)` : ""}
               {t.split.length > 1 ? ` · split ${t.split.map((x) => `${x.dex} ${x.sharePct.toFixed(0)}%`).join(", ")}` : ""}
             </div>
           </div>

@@ -134,6 +134,8 @@ export interface TokenCostSummary {
   bandLevel: number;
   /** Unobserved-depth multiplier applied to every reserve (fitted on the benchmark's train tokens). */
   depthMultiplier: number;
+  /** Weight of the secondary pools' reserves (fitted on the benchmark's train tokens; 1 = full CoinGecko reserve). */
+  secondaryWeight: number;
   /** Largest size under the impact cap by the token-wide model, USD. */
   impactCapUsd: number;
   /** Venues with >= 1% of the order, largest share first (at most 5). */
@@ -194,6 +196,8 @@ export interface RiskCard {
   modelCost?: CostEstimate;
   /** Token-wide model estimate (all of the token's pools); null / absent when the token's pool list was unavailable. */
   tokenCost?: TokenCostSummary | null;
+  /** Why tokenCost is null (shown on the card). */
+  tokenCostUnavailableReason?: string;
   /** Which model the fallback cost used when Jupiter was unavailable: the token-wide model, else the single-pool one. */
   modelBasis?: "token-wide" | "single-pool";
   /** Live Jupiter quote summary; null when Jupiter failed or timed out (the model is used instead). */

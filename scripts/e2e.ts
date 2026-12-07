@@ -167,6 +167,10 @@ async function main() {
     const yDeath = (await p.getByText("Probability the pool dies within").boundingBox())?.y ?? -Infinity;
     c("Model vs Jupiter section above the death probabilities", yMvj < yDeath);
     c(`Model vs Jupiter section has a Jupiter impact (${((await mvj.textContent()) ?? "").slice(0, 80)})`, /Jupiter impact[^%]*?\d+\.\d+%/.test((await mvj.textContent()) ?? ""));
+    // Token-wide estimate, or the note that the token's pool list did not arrive in time (cold cache).
+    const tw = ((await mvj.getByTestId("token-wide").first().textContent({ timeout: 2000 }).catch(() => "")) ?? "").trim();
+    const twNote = await mvj.getByTestId("token-wide-unavailable").isVisible().catch(() => false);
+    c(`Model vs Jupiter section has the token-wide estimate (${tw.slice(0, 80) || (twNote ? "unavailable note" : "missing")})`, /Token-wide impact \(all \d+ pools?\)\s*\d+\.\d+%/.test(tw) || twNote);
     await p.evaluate(() => window.scrollTo(0, 330));
     await p.waitForTimeout(300);
     await snap("03-risk-card.png");

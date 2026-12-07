@@ -17,3 +17,4 @@ export * from "./token-impact";
 export * from "./token-impact-calibration";
 export * from "./sizing";
 export * from "./stats";
+export * from "./sizing-table";

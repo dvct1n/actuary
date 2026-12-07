@@ -14,7 +14,9 @@ import {
   depthCheck,
   calibratedMaxSizeForImpact,
   computeFeatures,
-  deathAwareKellySize,
+  SIZING_TABLE,
+  describeSizingBucket,
+  sizingBucket,
   dexFamilyFromCoinGecko,
   familyParams,
   maxSizeFromAnchor,
@@ -25,7 +27,7 @@ import {
 import type { ImpactCalibration, SurvivalModel, TokenImpactCalibration, TokenPoolInput } from "@/lib/core";
 import { CoinGeckoError, indexIncluded, mapPool, poolMarketFields, type PoolMarketFields } from "@/lib/coingecko";
 import { tokenPoolInputs } from "@/lib/coingecko/token-pools";
-import type { PoolLiveState, PoolRecord, RiskCard } from "@/lib/types";
+import type { PoolLiveState, PoolRecord, RiskCard, RiskCardSizing } from "@/lib/types";
 import { getClient } from "./coingecko";
 import { prepareCandles } from "./dataset";
 import { SOL_MINT, fetchJupiterCost, probePool, type JupiterCost, type JupQuoteRaw, type PoolProbe } from "./jupiter-cost";
@@ -40,19 +42,69 @@ export const RISK_THRESHOLDS = {
   caution: { p7d: 0.2, priceImpactPct: 2, costPct: 2 },
 } as const;
 
-/** Sizing assumptions (documented on the card). Not estimated from data. */
-export const KELLY_ASSUMPTIONS = {
-  winProbGivenSurvival: 0.55,
-  payoffB: 1,
-  lossFrac: 1,
-  recoveryFracOnDeath: 0,
-  kellyMultiplier: 0.5,
+/**
+ * Sizing (documented on the card). The Kelly fraction comes from the empirical table in src/lib/core/sizing-table.ts
+ * (scripts/sizing.ts): half-Kelly maximised over the 7-day returns after costs of past would-be trades in pools like
+ * this one (same age, 24h volume and P(death 7d) bucket, death outcomes included), and only for buckets whose positive
+ * edge held both before and after the out-of-time split. Every other bucket gets 0. The size is also capped so that
+ * price impact <= maxImpactPct.
+ */
+export const SIZING_ASSUMPTIONS = {
+  method: "empirical-kelly",
+  table: SIZING_TABLE.version,
+  horizonDays: SIZING_TABLE.horizonDays,
+  kellyMultiplier: SIZING_TABLE.kellyMultiplier,
+  costSizeUsd: SIZING_TABLE.costSizeUsd,
   maxImpactPct: 2,
-  deathProbUsed: "p7d (death within the 7-day holding horizon)",
   note:
-    "Illustrative: assumes a 55% chance of a +100% / -100% outcome if the pool survives (b=1), total loss on death, half-Kelly, " +
-    "capped so price impact <= 2%. The win probability is an assumption, not an estimate from the data.",
+    `Empirical half-Kelly from ${SIZING_TABLE.description}. A bucket (pool age x 24h volume x P(death 7d)) gets a fraction ` +
+    `only if its mean return after costs was positive with 90% confidence before ${SIZING_TABLE.trainWindow.toIso} and again after it ` +
+    `(Bonferroni over the ${SIZING_TABLE.bucketsCarried} buckets carried over); ${replicatedCount()} of ${Object.keys(SIZING_TABLE.buckets).length} buckets qualify. ` +
+    "Otherwise the fraction is 0: no positive edge found historically. The size is also capped so that price impact <= 2%. Past returns, one snapshot.",
 } as const;
+
+function replicatedCount(): number {
+  return Object.values(SIZING_TABLE.buckets).filter((b) => b.fraction > 0).length;
+}
+
+const pctSigned = (x: number | null) => (x === null ? "n/a" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`);
+
+/** The card's sizing: bucket, its history before / after the split, the fraction used and a one-line explanation. */
+export function sizingSummary(x: { status: "dead" | "not-applicable" } | { ageDays: number; volume24hUsd: number; p7d: number }): RiskCardSizing {
+  const T = SIZING_TABLE;
+  const base = { method: "empirical-kelly" as const, table: T.version, horizonDays: T.horizonDays, splitIso: T.trainWindow.toIso };
+  if ("status" in x) {
+    return {
+      ...base,
+      bucket: null,
+      bucketLabel: null,
+      status: x.status,
+      fraction: x.status === "dead" ? 0 : null,
+      before: null,
+      after: null,
+      text:
+        x.status === "dead"
+          ? "Pool already dead by the app's rule: no size."
+          : "No sizing table for pools whose two sides are majors/stablecoins (the data covers long-tail pools only): the size cap is the 2% price-impact cap.",
+    };
+  }
+  const bucket = sizingBucket(x);
+  const label = describeSizingBucket(bucket);
+  const b = T.buckets[bucket];
+  const w = (s: { n: number; meanReturn: number | null; medianReturn: number | null } | undefined) =>
+    s ? { n: s.n, meanReturn: s.meanReturn, medianReturn: s.medianReturn } : { n: 0, meanReturn: null, medianReturn: null };
+  const before = w(b?.train);
+  const after = w(b?.test);
+  const hist = `mean ${T.horizonDays}-day return after costs ${pctSigned(before.meanReturn)} before ${T.trainWindow.toIso} (${before.n.toLocaleString("en-US")} trades) and ${pctSigned(after.meanReturn)} after (${after.n.toLocaleString("en-US")})`;
+  const status = b?.status ?? "no-edge";
+  const fraction = b?.fraction ?? 0;
+  let text: string;
+  if (fraction > 0) text = `Empirical half-Kelly ${(fraction * 100).toFixed(1)}% of bankroll: pools like this (${label}) had a positive edge that held out of time: ${hist}.`;
+  else if (status === "not-replicated")
+    text = `No positive edge found historically for pools like this (${label}) that held out of time: ${hist}. Any size is speculation.`;
+  else text = `No positive edge found historically for pools like this (${label}): ${hist}. Any size is speculation.`;
+  return { ...base, bucket, bucketLabel: label, status, fraction, before, after, text };
+}
 
 /**
  * A pool silent (no day with >= $100 volume) for at least this many full days, but not yet dead by the 14-day rule,
@@ -109,6 +161,8 @@ export interface VerdictInput {
   maxSizeUsd?: number;
   /** Which cap set maxSizeUsd (for the reason text). */
   binding?: "kelly" | "impact";
+  /** The empirical Kelly fraction is 0 because no positive edge held historically for pools like this one. */
+  noEdge?: boolean;
   poolState?: PoolLiveState;
   /** CoinGecko-based depth warnings when no Jupiter quote could check the depth: CAUTION "depth unverified". */
   depthUnverified?: string[];
@@ -175,10 +229,14 @@ export function assessVerdict(x: VerdictInput): { verdict: RiskCard["verdict"]; 
             (x.p30d != null && Number.isFinite(x.p30d) ? `; P(death 30d) ${(x.p30d * 100).toFixed(1)}% (silence counts toward the 14-day inactivity rule)` : ""),
     );
   }
-  // Oversized order: larger than the death-aware Kelly / impact cap recommends.
+  // Oversized order: larger than the empirical Kelly / impact cap recommends. With no historical edge the Kelly cap is $0.
   if (x.sizeUsd !== undefined && x.maxSizeUsd !== undefined && x.sizeUsd > x.maxSizeUsd && st?.status !== "dead") {
-    const cap = x.binding === "impact" ? `the ${KELLY_ASSUMPTIONS.maxImpactPct}% price-impact cap` : "the illustrative Kelly cap";
-    cautions.push(`CAUTION: size ${usd0(x.sizeUsd)} above ${cap} of ${usd0(x.maxSizeUsd)}`);
+    if (x.noEdge && x.binding !== "impact")
+      cautions.push("CAUTION: no positive edge found historically for pools like this (empirical Kelly 0); any size is speculation");
+    else {
+      const cap = x.binding === "impact" ? `the ${SIZING_ASSUMPTIONS.maxImpactPct}% price-impact cap` : "the empirical Kelly cap";
+      cautions.push(`CAUTION: size ${usd0(x.sizeUsd)} above ${cap} of ${usd0(x.maxSizeUsd)}`);
+    }
   }
   if (blocks.length) return { verdict: "block", reasons: [...blocks, ...cautions] };
   if (cautions.length) return { verdict: "caution", reasons: cautions };
@@ -250,8 +308,8 @@ const STABLE_OR_SOL: ReadonlySet<string> = new Set(MAJOR_QUOTE_MINTS.keys());
 export class NotFoundError extends Error {}
 
 /**
- * Default trade size and bankroll for the API and the Blink. $25 on $1,000 (2.5%) sits under the illustrative Kelly cap
- * (at most ~5% of bankroll under KELLY_ASSUMPTIONS), so a healthy pool can read OK at the defaults.
+ * Default trade size and bankroll for the API and the Blink ($25 on $1,000). The size is checked against the empirical
+ * Kelly cap: for a bucket with no replicated historical edge the cap is $0, so any size reads CAUTION.
  */
 export const DEFAULT_SIZE_USD = 25;
 export const DEFAULT_BANKROLL_USD = 1000;
@@ -315,8 +373,10 @@ export interface RiskCardResponse {
   resolvedFrom: "pool" | "token";
   sizeUsd: number;
   bankrollUsd: number;
-  kelly: { fraction: number; kellyUsd: number; impactCapUsd: number; binding: "kelly" | "impact" };
-  assumptions: typeof KELLY_ASSUMPTIONS;
+  /** kellyUsd null: no Kelly cap applies (both-major pool), only the impact cap. */
+  kelly: { fraction: number; kellyUsd: number | null; impactCapUsd: number; binding: "kelly" | "impact" };
+  assumptions: typeof SIZING_ASSUMPTIONS;
+  sizing: RiskCardSizing;
   thresholds: typeof RISK_THRESHOLDS;
   caveats: string[];
   live: { candles: number; asOf: number; latencyMs?: { total: number; jupiter: number | null; tokenPools?: number | null } };
@@ -433,8 +493,8 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   });
   const modelCap =
     mc.depthModel === "pool-anchored" && probe?.anchor
-      ? maxSizeFromAnchor(probe.anchor.sizeUsd, probe.anchor.impactPct, KELLY_ASSUMPTIONS.maxImpactPct, familyParams(cal, mc.family).p.buy.b)
-      : calibratedMaxSizeForImpact(rec.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, rec.dex, cal, rec.volume24hUsd);
+      ? maxSizeFromAnchor(probe.anchor.sizeUsd, probe.anchor.impactPct, SIZING_ASSUMPTIONS.maxImpactPct, familyParams(cal, mc.family).p.buy.b)
+      : calibratedMaxSizeForImpact(rec.reserveUsd, SIZING_ASSUMPTIONS.maxImpactPct, rec.dex, cal, rec.volume24hUsd);
   // Depth check from CoinGecko fields alone (FDV is the base token's: only used when the token is the base side).
   const dc = depthCheck({ reserveUsd: rec.reserveUsd, volume24hUsd: rec.volume24hUsd, dex: rec.dex, fdvUsd: targetIsBase ? x.market?.fdvUsd : null, chg24: x.market?.chg24Pct });
   const fee = mc.feePct;
@@ -478,7 +538,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
         bandLevel: tc.bandLevel,
         depthMultiplier: tc.depthMultiplier,
         secondaryWeight: tcal.secondaryWeight ?? 1,
-        impactCapUsd: tokenWideMaxSize(KELLY_ASSUMPTIONS.maxImpactPct, venues, cal, tcal),
+        impactCapUsd: tokenWideMaxSize(SIZING_ASSUMPTIONS.maxImpactPct, venues, cal, tcal),
         split: tc.split.slice(0, 5),
         calibration: tc.calibration,
       };
@@ -493,22 +553,22 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
   // Jupiter's all-in cost needs a token USD price; without one, apply the model fee to Jupiter's impact.
   const slippagePct = j ? (j.slippagePct ?? (1 - (1 - fee / 100) * (1 - j.priceImpactPct / 100)) * 100) : fbSlippage;
   const impactCapUsd = j && j.impactCapUsd !== null ? j.impactCapUsd : fbCap;
-  // Death probability used for sizing: 1 for a pool that is already dead (so no size is recommended),
-  // 0 for a both-major pool (as LP Lab does), else the model's p7d.
-  const dKelly = poolState.status === "dead" ? 1 : death ? death.p7d : 0;
-  const kelly = deathAwareKellySize({
-    p: KELLY_ASSUMPTIONS.winProbGivenSurvival,
-    b: KELLY_ASSUMPTIONS.payoffB,
-    d: dKelly,
-    lossFrac: KELLY_ASSUMPTIONS.lossFrac,
-    recoveryFrac: KELLY_ASSUMPTIONS.recoveryFracOnDeath,
-    multiplier: KELLY_ASSUMPTIONS.kellyMultiplier,
-    bankrollUsd,
-    reserveUsd: rec.reserveUsd,
-    feePct: fee,
-    maxImpactPct: KELLY_ASSUMPTIONS.maxImpactPct,
+  // Sizing: the empirical Kelly fraction of the pool's bucket (0 for a dead pool, none for a both-major pool), capped by impact.
+  const sizing = poolState.status === "dead"
+    ? sizingSummary({ status: "dead" })
+    : !death
+      ? sizingSummary({ status: "not-applicable" })
+      : sizingSummary({ ageDays: features.ageDays, volume24hUsd: Math.expm1(features.logVolume24hUsd), p7d: death.p7d });
+  const kellyFraction = sizing.fraction;
+  const kellyUsd = kellyFraction === null ? Number.POSITIVE_INFINITY : kellyFraction * Math.max(0, bankrollUsd);
+  const binding: "kelly" | "impact" = impactCapUsd < kellyUsd ? "impact" : "kelly";
+  const kelly = {
+    fraction: kellyFraction ?? 0,
+    kellyUsd: Number.isFinite(kellyUsd) ? kellyUsd : null,
     impactCapUsd,
-  });
+    binding,
+    maxSizeUsd: Math.max(0, Math.min(kellyUsd, impactCapUsd)),
+  };
   const v = assessVerdict({
     p7d: death ? death.p7d : null,
     p30d: death ? death.p30d : null,
@@ -518,6 +578,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     sizeUsd,
     maxSizeUsd: kelly.maxSizeUsd,
     binding: kelly.binding,
+    noEdge: kellyFraction === 0,
     poolState,
     depthUnverified: dc.suspect && !j && !x.probe ? dc.reasons : undefined,
     probePathological: x.probe?.pathological ? x.probe : undefined,
@@ -531,6 +592,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     priceImpactPct,
     feePct: fee,
     maxSizeUsd: kelly.maxSizeUsd,
+    sizing,
     costSource: j ? "jupiter" : "model",
     tokenCost,
     ...(tokenCost ? {} : { tokenCostUnavailableReason: x.tokenPoolsUnavailableReason ?? "the token's pool list was not available" }),
@@ -597,7 +659,8 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     sizeUsd,
     bankrollUsd,
     kelly: { fraction: kelly.fraction, kellyUsd: kelly.kellyUsd, impactCapUsd: kelly.impactCapUsd, binding: kelly.binding },
-    assumptions: KELLY_ASSUMPTIONS,
+    assumptions: SIZING_ASSUMPTIONS,
+    sizing,
     thresholds: RISK_THRESHOLDS,
     caveats,
     live: { candles: rec.candles.length, asOf: now },
@@ -652,9 +715,9 @@ export async function buildLiveRiskCard(
       ? fetchJupiterCost({
           tokenMint: target.address,
           sizeUsd,
-          maxImpactPct: KELLY_ASSUMPTIONS.maxImpactPct,
+          maxImpactPct: SIZING_ASSUMPTIONS.maxImpactPct,
           modelB: familyParams(cal, dexFamilyFromCoinGecko(pool.dex)).p.buy.b,
-          modelCapUsd: calibratedMaxSizeForImpact(pool.reserveUsd, KELLY_ASSUMPTIONS.maxImpactPct, pool.dex, cal, pool.volume24hUsd),
+          modelCapUsd: calibratedMaxSizeForImpact(pool.reserveUsd, SIZING_ASSUMPTIONS.maxImpactPct, pool.dex, cal, pool.volume24hUsd),
           diag: jdiag,
         }).then((r) => ((jupiterMs = Date.now() - tJ), r))
       : Promise.resolve(null),

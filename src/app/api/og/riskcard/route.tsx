@@ -69,6 +69,9 @@ export async function GET(req: Request) {
             ))}
             {!c.death && <span style={{ display: "flex", color: "#a1a1aa" }}>Both sides are majors/stablecoins: death probabilities not applicable.</span>}
             {c.poolState.status === "dead" && <span style={{ display: "flex", color: "#a1a1aa" }}>Pool already dead: the model&apos;s probabilities below do not apply.</span>}
+            {c.sizing && c.sizing.fraction === 0 && c.sizing.status !== "dead" && (
+              <span style={{ display: "flex", color: "#a1a1aa" }}>Max size $0: no positive edge found historically for pools like this.</span>
+            )}
           </div>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
             <Row label="P(death) 1 day" p={c.death?.p1d ?? null} />

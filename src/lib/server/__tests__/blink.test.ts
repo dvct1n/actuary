@@ -107,10 +107,19 @@ describe("blink POST guards", () => {
     vi.unstubAllGlobals();
   });
   it("Blink text names the verdict reasons and n/a death for both-major pools (#7, #8)", () => {
-    const r = { ...resp, card: { ...resp.card, death: null, verdict: "caution", verdictReasons: ["CAUTION: size $100 above the illustrative Kelly cap of $38"], poolState: { status: "active" } } } as unknown as RiskCardResponse;
+    const r = { ...resp, card: { ...resp.card, death: null, verdict: "caution", verdictReasons: ["CAUTION: size $100 above the empirical Kelly cap of $38"], poolState: { status: "active" } } } as unknown as RiskCardResponse;
     const t = cardSummaryText(r, 100);
-    expect(t).toMatch(/^Verdict CAUTION\. CAUTION: size \$100 above the illustrative Kelly cap of \$38\./);
+    expect(t).toMatch(/^Verdict CAUTION\. CAUTION: size \$100 above the empirical Kelly cap of \$38\./);
     expect(t).toMatch(/P\(pool death\) n\/a/);
+  });
+  it("Blink text states the empirical sizing: $0 with no historical edge, else the half-Kelly fraction", () => {
+    const sizing = { method: "empirical-kelly", status: "not-replicated", fraction: 0, text: "x" };
+    const none = { ...resp, card: { ...resp.card, maxSizeUsd: 0, verdictReasons: [], poolState: { status: "active" }, sizing } } as unknown as RiskCardResponse;
+    expect(cardSummaryText(none, 25)).toMatch(/Max size \$0: no positive edge found historically for pools like this; any size is speculation\.$/);
+    const some = { ...resp, card: { ...resp.card, maxSizeUsd: 42, verdictReasons: [], poolState: { status: "active" }, sizing: { ...sizing, status: "replicated", fraction: 0.042 } } } as unknown as RiskCardResponse;
+    expect(cardSummaryText(some, 25)).toMatch(/Max size \$42 \(empirical half-Kelly 4\.2%\)\.$/);
+    const dead = { ...resp, card: { ...resp.card, verdictReasons: [], poolState: { status: "dead" }, sizing: { ...sizing, status: "dead" } } } as unknown as RiskCardResponse;
+    expect(cardSummaryText(dead, 25)).not.toMatch(/Max size/);
   });
   it("Blink text for a silent both-major pool does not cite the model (interrogate-2 #5)", () => {
     const r = { ...resp, card: { ...resp.card, death: null, verdict: "caution", verdictReasons: ["CAUTION: pool silent, no day with >= $100 volume for 2 days"], poolState: { status: "silent" } } } as unknown as RiskCardResponse;

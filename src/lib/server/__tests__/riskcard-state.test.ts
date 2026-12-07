@@ -4,7 +4,8 @@ import { DAY, computeFeatures } from "@/lib/core";
 import type { Candle, PoolRecord } from "@/lib/types";
 import { getModel } from "../dataset";
 import type { JupiterCost } from "../jupiter-cost";
-import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, costCaveats, livePoolState } from "../riskcard";
+import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, costCaveats, livePoolState, sizingSummary } from "../riskcard";
+import { SIZING_TABLE, sizingBucket } from "@/lib/core";
 
 const NOW = 1_765_000_000 - (1_765_000_000 % DAY); // midnight UTC
 const SOL = "So11111111111111111111111111111111111111112";
@@ -66,8 +67,16 @@ describe("assessVerdict reasons", () => {
   it("names the Kelly cap when the size is the only problem (#8)", () => {
     const v = assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, sizeUsd: 100, maxSizeUsd: 38.4, binding: "kelly" });
     expect(v.verdict).toBe("caution");
-    expect(v.reasons).toEqual(["CAUTION: size $100 above the illustrative Kelly cap of $38"]);
+    expect(v.reasons).toEqual(["CAUTION: size $100 above the empirical Kelly cap of $38"]);
     expect(assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, sizeUsd: 25, maxSizeUsd: 38.4 })).toEqual({ verdict: "ok", reasons: [] });
+  });
+  it("says so plainly when no positive edge was found historically (empirical Kelly 0)", () => {
+    const v = assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, sizeUsd: 25, maxSizeUsd: 0, binding: "kelly", noEdge: true });
+    expect(v).toEqual({ verdict: "caution", reasons: ["CAUTION: no positive edge found historically for pools like this (empirical Kelly 0); any size is speculation"] });
+    // The impact cap binding keeps its own wording.
+    expect(assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, sizeUsd: 100, maxSizeUsd: 40, binding: "impact", noEdge: false }).reasons).toEqual([
+      "CAUTION: size $100 above the 2% price-impact cap of $40",
+    ]);
   });
   it("dead pool -> BLOCK with an explicit reason even when the model says 1.7%", () => {
     const poolState = livePoolState(pool(bars(90, (i) => (i < 20 ? 1 : 50_000))), NOW, 100);
@@ -150,7 +159,9 @@ describe("assembleRiskCard", async () => {
     expect(r.card.verdictReasons[0]).toMatch(
       /^CAUTION: crashed >95% from its all-time peak on \d{4}-\d{2}-\d{2} and never recovered above 10%; still trading, so not blocked/,
     );
-    expect(r.card.maxSizeUsd).toBeGreaterThan(0);
+    // Not treated as dead for sizing: the bucket's empirical Kelly applies (0 when the bucket has no replicated edge).
+    expect(r.card.sizing?.status).not.toBe("dead");
+    expect(r.card.maxSizeUsd).toBeCloseTo(Math.min((r.card.sizing?.fraction ?? 0) * r.bankrollUsd, r.kelly.impactCapUsd), 9);
     // Low 24h volume: not "actively trading" -> BLOCK.
     const quiet = assembleRiskCard({ ...base, rec: { ...trading, volume24hUsd: 5_000 }, historyCandles: hist, sizeUsd: 25 });
     expect(quiet.card.poolState).toMatchObject({ status: "dead", cause: "crash" });
@@ -172,6 +183,35 @@ describe("assembleRiskCard", async () => {
     expect(r.card.death).toBeNull();
     expect(r.card.verdict).toBe("ok");
     expect(r.caveats).toContain(BOTH_MAJOR_CAVEAT);
+    // No sizing table for majors: no Kelly cap, only the impact cap.
+    expect(r.card.sizing?.status).toBe("not-applicable");
+    expect(r.kelly.kellyUsd).toBeNull();
+    expect(r.card.maxSizeUsd).toBe(r.kelly.impactCapUsd);
+    expect(r.kelly.binding).toBe("impact");
+  });
+  it("a live long-tail pool is sized from its empirical bucket; no replicated edge -> $0 and the no-edge CAUTION", () => {
+    const r = assembleRiskCard({ ...base, rec: pool(bars(60, () => 50_000)), sizeUsd: 25 });
+    const sz = r.card.sizing!;
+    expect(sz.method).toBe("empirical-kelly");
+    expect(sz.bucket).toBe(sizingBucket({ ageDays: r.card.features.ageDays, volume24hUsd: Math.expm1(r.card.features.logVolume24hUsd), p7d: r.card.death!.p7d }));
+    const row = SIZING_TABLE.buckets[sz.bucket!];
+    expect(sz.fraction).toBe(row.fraction);
+    expect(sz.before?.n).toBe(row.train.n);
+    expect(sz.after?.n).toBe(row.test.n);
+    expect(r.card.maxSizeUsd).toBeCloseTo(Math.min(row.fraction * r.bankrollUsd, r.kelly.impactCapUsd), 9);
+    if (row.fraction === 0) {
+      expect(sz.text).toMatch(/^No positive edge found historically for pools like this .*Any size is speculation\.$/);
+      expect(r.card.verdictReasons).toContain("CAUTION: no positive edge found historically for pools like this (empirical Kelly 0); any size is speculation");
+    } else expect(sz.text).toMatch(/^Empirical half-Kelly/);
+  });
+  it("sizingSummary wording per status", () => {
+    expect(sizingSummary({ status: "dead" })).toMatchObject({ fraction: 0, bucket: null });
+    expect(sizingSummary({ status: "not-applicable" })).toMatchObject({ fraction: null, status: "not-applicable" });
+    for (const k of Object.keys(SIZING_TABLE.buckets)) {
+      const b = SIZING_TABLE.buckets[k];
+      // fraction > 0 only for replicated buckets.
+      expect(b.fraction > 0).toBe(b.status === "replicated");
+    }
   });
 
   // Jupiter-primary cost: the verdict and the impact cap use the live quote; the model estimate and band ride along.

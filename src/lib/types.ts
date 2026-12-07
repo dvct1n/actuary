@@ -174,6 +174,35 @@ export interface JupiterCostSummary {
   latencyMs: number;
 }
 
+/** Past would-be trades in the pool's bucket, before or after the out-of-time split (returns as fractions). */
+export interface SizingWindow {
+  n: number;
+  meanReturn: number | null;
+  medianReturn: number | null;
+}
+
+export interface RiskCardSizing {
+  method: "empirical-kelly";
+  table: string;
+  horizonDays: number;
+  /** The out-of-time split date (YYYY-MM-DD) that separates `before` and `after`. */
+  splitIso: string;
+  /** Bucket key, e.g. "age7-30d|vol1k-10k|p7d<2%"; null for a dead or both-major pool. */
+  bucket: string | null;
+  bucketLabel: string | null;
+  /**
+   * replicated: positive edge before and after the split (sized); not-replicated: positive before only (0); no-edge (0);
+   * dead: pool already dead (0); not-applicable: both-major pool (no Kelly cap, only the impact cap).
+   */
+  status: "replicated" | "not-replicated" | "no-edge" | "dead" | "not-applicable";
+  /** Fraction of bankroll (half-Kelly); null when not applicable. */
+  fraction: number | null;
+  before: SizingWindow | null;
+  after: SizingWindow | null;
+  /** One-line explanation shown on the card. */
+  text: string;
+}
+
 export interface RiskCard {
   pool: Pick<PoolRecord, "address" | "name" | "dex" | "reserveUsd">;
   features: PoolFeatures;
@@ -181,7 +210,7 @@ export interface RiskCard {
   death: DeathProbabilities | null;
   /** Point-in-time dead / silent check on the live candles. */
   poolState: PoolLiveState;
-  /** One line per verdict rule that fired, e.g. "CAUTION: size $100 is above the illustrative Kelly cap of $38". Empty when OK. */
+  /** One line per verdict rule that fired, e.g. "CAUTION: size $100 above the empirical Kelly cap of $38". Empty when OK. */
   verdictReasons: string[];
   /** All-in cost for the requested size, %: Jupiter's quote when costSource is "jupiter" (vs Jupiter's mid), else the model. */
   slippagePct: number;
@@ -189,7 +218,10 @@ export interface RiskCard {
   priceImpactPct: number;
   /** Model fee (per-DEX default from the Jupiter benchmark), %. */
   feePct: number;
-  maxSizeUsd: number; // death-aware Kelly cap
+  /** min(empirical Kelly fraction x bankroll, impact cap); 0 when no positive edge was found historically for the pool's bucket. */
+  maxSizeUsd: number;
+  /** How maxSizeUsd was sized (empirical Kelly table, src/lib/core/sizing-table.ts). Absent on older payloads. */
+  sizing?: RiskCardSizing;
   /** Which cost the verdict and sizing used: a live Jupiter quote (executable) or the calibrated model (fallback). */
   costSource?: "jupiter" | "model";
   /** Calibrated model estimate for this pool, with its 90% band (src/lib/core/impact.ts). */

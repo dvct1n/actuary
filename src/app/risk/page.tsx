@@ -33,8 +33,8 @@ interface RiskResp {
   resolvedFrom: "pool" | "token";
   sizeUsd: number;
   bankrollUsd: number;
-  kelly: { fraction: number; kellyUsd: number; impactCapUsd: number; binding: "kelly" | "impact" };
-  assumptions: { note: string; winProbGivenSurvival: number; payoffB: number; kellyMultiplier: number; maxImpactPct: number };
+  kelly: { fraction: number; kellyUsd: number | null; impactCapUsd: number; binding: "kelly" | "impact" };
+  assumptions: { note: string; method: string; table: string; kellyMultiplier: number; maxImpactPct: number };
   thresholds: { block: { p7d: number; priceImpactPct: number; costPct?: number }; caution: { p7d: number; priceImpactPct: number; costPct?: number } };
   caveats: string[];
   /** The Jupiter quote the server used for the card (same size); null when Jupiter failed. */
@@ -48,7 +48,7 @@ export default function RiskPage() {
   const { publicKey, sendTransaction } = useWallet();
   const { connection } = useConnection();
   const [input, setInput] = useState("");
-  // Default $25 on a $1,000 bankroll: under the illustrative Kelly cap (at most ~5% of bankroll) for a healthy pool.
+  // Default $25 on a $1,000 bankroll. The empirical Kelly cap is $0 for pools with no replicated historical edge (CAUTION).
   const [size, setSize] = useState("25");
   const [unit, setUnit] = useState<"SOL" | "USD">("USD");
   const [bankroll, setBankroll] = useState("1000");
@@ -273,12 +273,18 @@ export default function RiskPage() {
           <div className="space-y-4 lg:col-span-2">
             <Panel title="Sizing" attribution={false} description={`Bankroll ${usd0(card.bankrollUsd)}`}>
               <div className="grid grid-cols-2 gap-2">
-                <Stat label="Kelly fraction" value={`${(card.kelly.fraction * 100).toFixed(1)}%`} hint={`= ${usd0(card.kelly.kellyUsd)}`} />
+                <Stat
+                  label="Kelly fraction (empirical)"
+                  value={card.kelly.kellyUsd === null ? "n/a" : `${(card.kelly.fraction * 100).toFixed(1)}%`}
+                  hint={card.kelly.kellyUsd === null ? "no sizing table for majors" : `= ${usd0(card.kelly.kellyUsd)}`}
+                  tone={card.kelly.kellyUsd !== null && card.kelly.fraction === 0 ? "negative" : "default"}
+                />
                 <Stat label="Impact cap" value={usd0(card.kelly.impactCapUsd)} hint={`price impact <= ${card.assumptions.maxImpactPct}% (${card.card.costSource === "jupiter" && card.card.jupiter?.impactCapUsd != null ? "Jupiter quotes" : "model"})`} />
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                Sizing: death-aware Kelly {(card.kelly.fraction * 100).toFixed(1)}% = {usd0(card.kelly.kellyUsd)}, impact cap {usd0(card.kelly.impactCapUsd)} (binding: <span className="text-foreground">{card.kelly.binding}</span>).
+                Sizing: empirical death-aware Kelly {card.kelly.kellyUsd === null ? "n/a" : `${(card.kelly.fraction * 100).toFixed(1)}% = ${usd0(card.kelly.kellyUsd)}`}, impact cap {usd0(card.kelly.impactCapUsd)} (binding: <span className="text-foreground">{card.kelly.binding}</span>).
               </p>
+              {card.card.sizing && <p className="mt-2 text-xs text-foreground/85">{card.card.sizing.text}</p>}
               <p className="mt-2 text-xs text-muted-foreground">{card.assumptions.note}</p>
             </Panel>
 

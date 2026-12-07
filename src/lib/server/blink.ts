@@ -180,6 +180,11 @@ export function cardSummaryText(r: RiskCardResponse, sizeUsd: number): string {
     `Verdict ${c.verdict.toUpperCase()}.${reasons} ${death}${silent} ` +
     `Slippage for $${sizeUsd.toLocaleString("en-US")}: ${c.slippagePct.toFixed(2)}% on ${c.pool.name} (${c.pool.dex}), ` +
     `price impact ${c.priceImpactPct.toFixed(2)}% (${c.costSource === "jupiter" ? "live Jupiter quote" : "model estimate"}` +
-    `${c.modelCost && c.costSource === "jupiter" ? `; model ${c.modelCost.priceImpactPct.toFixed(2)}%` : ""}).`
+    `${c.modelCost && c.costSource === "jupiter" ? `; model ${c.modelCost.priceImpactPct.toFixed(2)}%` : ""}).` +
+    (c.sizing && c.sizing.status !== "dead" && c.sizing.status !== "not-applicable"
+      ? c.sizing.fraction && c.sizing.fraction > 0
+        ? ` Max size $${Math.round(c.maxSizeUsd).toLocaleString("en-US")} (empirical half-Kelly ${(c.sizing.fraction * 100).toFixed(1)}%).`
+        : " Max size $0: no positive edge found historically for pools like this; any size is speculation."
+      : "")
   );
 }

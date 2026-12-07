@@ -223,7 +223,13 @@ export default function RiskCardView({ card, children }: { card: RiskCard; child
           tone={card.poolState.status === "dead" ? "negative" : card.poolState.status === "active" ? "default" : "warning"}
           className="col-span-2"
         />
-        <Stat label="Max size (death-aware)" value={usd(card.maxSizeUsd)} tone={card.maxSizeUsd > 0 ? "positive" : "negative"} className="col-span-2 sm:col-span-3" />
+        <Stat
+          label="Max size (empirical Kelly)"
+          value={usd(card.maxSizeUsd)}
+          hint={card.sizing && card.sizing.fraction === 0 && card.sizing.status !== "dead" ? "no historical edge" : undefined}
+          tone={card.maxSizeUsd > 0 ? "positive" : "negative"}
+          className="col-span-2 sm:col-span-3"
+        />
       </div>
 
       <Collapsible open={open} onOpenChange={setOpen}>

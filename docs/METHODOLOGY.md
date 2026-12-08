@@ -933,6 +933,113 @@ minute) added about 2 s per uncached token, queued behind the card's other reque
 - Fees are DEX defaults (CoinGecko reports no fee tier); hops are flat and not measured above the Price API's noise.
 - CoinGecko's list is the top 20 pools of the token; buys are paid in SOL (USDC for SOL), sells go to SOL.
 
+## Learned effective depth (v3)
+
+The token-wide model splits the order across the pools CoinGecko lists, and the fit kept only 5% of the secondary
+reserves. Jupiter's own routes show that the depth a token really has differs from the listed reserve in both
+directions (proprietary venues add depth for liquid tokens; listed secondary pools are partly unusable for long-tail
+tokens). v3 learns that **effective depth** directly. Code: `src/lib/core/learned-depth.ts` (pure),
+`scripts/jupiter-depth-benchmark.ts` (collection, fit, held-out table); aggregates, coefficients, selection and the token
+list (no raw CoinGecko data) are in `data/benchmarks/jupiter-depth-2026-12-07.json`; the generated constants in
+`src/lib/core/learned-depth-calibration.ts`.
+
+### Labels
+
+For each observation (token, USD size, buy or sell) the label is the **D_eff implied by Jupiter's best route**: the depth
+for which the deepest venue's calibrated family curve reproduces Jupiter's measured impact. Observations: 1,986 on 310
+tokens, from the token benchmark (848), the pool benchmark's best-route buys (281 + 104), and two new lite-api quote runs
+(587 + 166; large caps, LSTs, stables, memecoins; quotes only). Excluded: 6 pathological pools, 20 tokens with no usable
+venue, 7 with no route. Of the 310 tokens, 124 are "liquid" (venue reserves >= $1M) and 186 long-tail.
+
+### Features and model
+
+- **Features** (from the token -> pools list the card already fetches; 15 in the chosen model): log reserve of the deepest
+  venue, log ratio of the other venues' reserve to it, log venue count, DEX family flags (CLMM, DLMM, DAMM, bonding curve),
+  side (sell), log turnover, log 24h transactions, log average trade size, log token age, a "listed on CoinGecko" flag,
+  and two peg flags (USD-pegged, SOL-pegged). Missing values are imputed from the train data and standardized features
+  are clamped.
+- **Form**: the deepest venue's calibrated curve evaluated on D_eff = R_deep * exp(c + w.z + beta ln(S/R)), with z the
+  standardized features, S the order size, R the deepest reserve, c the intercept (0.338) and beta the size slope (global,
+  0.052). **Ridge** (lambda = 0.001) with a **Huber loss (delta 0.2)** on the log impact. Choices (curve, size slope,
+  floor, Huber delta, lambda, feature set) were made by **grouped 5-fold CV on train tokens**
+  (folds never split a token), criterion: mean over $100 / $1k / $10k / $100k of the median |log ratio|. Chosen CV
+  0.277 (activity + peg feature set) vs 0.383 for single-pool and 0.382 for token-wide on the same train quotes.
+- **Split by token** (hash of the mint, the token benchmark's split): train 151 tokens / 969 quotes, calibration 65 / 424,
+  test 94 / 593. Coefficients use train only, the band uses calibration only, the test tokens are used for the table below.
+- **Conformal band** (split conformal on calibration tokens, 90%): log((Jupiter + 0.02) / (model + 0.02)) in
+  [-1.95, 2.28] overall (per-size bands are in the calibration file). Its coverage on the calibration tokens is 92.0%.
+- **Gating rule (what the Risk Card uses)**: v3 is used as the fallback cost only where the token's total listed venue
+  reserve is >= $1M (`learnedDepthApplies`, gate `minTotalReserveUsd` = 1,000,000). Below that, the card keeps the token-wide
+  model (or the single-pool model), and shows the v3 number labelled "reference only". With Jupiter available, verdict and sizing
+  still use Jupiter; the divergence flag compares Jupiter with the fallback model's band.
+- Fitted D_eff / R_deep at $10k: liquid tokens median 0.99 (p10 0.71, p90 36.2; the tail is the proprietary-venue
+  tokens), long-tail median 1.10 (p10 0.39, p90 1.43).
+
+### Held-out results (94 test tokens, 593 quotes)
+
+Cells: median |error| (pp) / median |log ratio| of impact (Jupiter / model) / within 2x / 90% band coverage. Single-pool
+and token-wide are the earlier models (single-pool band, token-wide band); v3 and gated use the v3 band (gated = v3 where
+the gate applies, else token-wide). The multi-venue group is only printed overall (not per size).
+
+| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| --- | --- | --- | --- | --- | --- | --- |
+| all | 593 / 94 | 0.283 | 0.046 / 0.22 / 68% / 96% | 0.050 / 0.23 / 67% / 96% | 0.086 / 0.25 / 70% / 96% | 0.058 / 0.24 / 69% / 97% |
+| multi-venue | 346 / 49 | 0.222 | 0.107 / 0.52 / 57% / 94% | 0.126 / 0.52 / 56% / 94% | 0.125 / 0.47 / 61% / 95% | 0.116 / 0.48 / 60% / 95% |
+| single-venue | 247 / 45 | 0.361 | 0.018 / 0.02 / 83% / 98% | 0.018 / 0.02 / 83% / 98% | 0.072 / 0.11 / 83% / 99% | 0.033 / 0.04 / 83% / 98% |
+| liquid (≥ $1M) | 331 / 46 | 0.059 | 0.034 / 0.41 / 62% / 96% | 0.039 / 0.42 / 62% / 96% | 0.043 / 0.35 / 65% / 98% | 0.043 / 0.35 / 65% / 98% |
+| long-tail (< $1M) | 262 / 48 | 2.187 | 0.105 / 0.04 / 76% / 96% | 0.110 / 0.05 / 74% / 95% | 0.247 / 0.16 / 76% / 95% | 0.110 / 0.05 / 74% / 95% |
+| all, $10k | 173 / 89 | 1.159 | 0.105 / 0.29 / 66% / 97% | 0.116 / 0.25 / 66% / 97% | 0.167 / 0.26 / 69% / 96% | 0.125 / 0.25 / 68% / 96% |
+| all, $100k | 116 / 61 | 5.819 | 0.639 / 0.57 / 54% / 91% | 0.656 / 0.54 / 55% / 91% | 1.339 / 0.40 / 60% / 97% | 0.684 / 0.41 / 59% / 97% |
+| liquid, $10k | 90 / 45 | 0.314 | 0.050 / 0.50 / 57% / 99% | 0.051 / 0.52 / 58% / 98% | 0.070 / 0.37 / 61% / 97% | 0.070 / 0.37 / 61% / 97% |
+| liquid, $100k | 77 / 41 | 2.681 | 0.662 / 0.97 / 44% / 87% | 0.657 / 0.86 / 45% / 88% | 0.816 / 0.57 / 52% / 96% | 0.816 / 0.57 / 52% / 96% |
+| long-tail, $10k | 83 / 44 | 5.281 | 0.521 / 0.03 / 76% / 95% | 0.539 / 0.04 / 76% / 95% | 0.820 / 0.14 / 78% / 95% | 0.539 / 0.04 / 76% / 95% |
+| long-tail, $100k | 39 / 20 | 23.804 | 0.315 / 0.01 / 74% / 97% | 0.355 / 0.02 / 74% / 97% | 2.860 / 0.14 / 77% / 100% | 0.355 / 0.02 / 74% / 97% |
+
+Reading:
+
+- **Liquid tokens, where the gate applies**: v3 lowers the median |log ratio| from 0.41 (single-pool) to 0.35 overall, from
+  0.50 to 0.37 at $10k and from 0.97 to 0.57 at $100k, and within 2x goes from 44% to 52% at $100k. The median |error| in pp is
+  slightly *worse* (0.043 vs 0.034 overall; 0.816 vs 0.662 pp at $100k) because the larger impacts are
+  reproduced more often, which costs absolute error on the big ones.
+- **v3 hurts long-tail and single-venue tokens** if applied everywhere: long-tail median |log ratio| 0.16 vs 0.04 (single-pool),
+  and 0.14 vs 0.01 at $100k (median |error| 2.860 pp vs 0.315 pp); single-venue 0.11 vs 0.02. For those tokens the listed
+  reserve is already the usable depth, and v3's extra freedom adds noise. That is why the Risk Card gates it.
+- **Gated** (the live rule) recovers the long-tail rows (0.05 / 0.02 at $100k, same as token-wide) and keeps the liquid
+  gains. Overall it is still not better than single-pool in median |error| (0.058 vs 0.046 pp) and about equal in median
+  |log ratio| (0.24 vs 0.22): the improvement is confined to liquid tokens at $10k and above, and to multi-venue tokens
+  (0.48 vs 0.52).
+- Band coverage on the test tokens is 95-98% for v3 and gated overall (96% / 97%), wide like the earlier bands; single-pool
+  at $100k on liquid tokens covers only 87%, v3 96%.
+
+### Examples (both are train tokens, so their fit is in-sample)
+
+| token, size | Jupiter % | single-pool % | token-wide % | v3 % (90% band) | D_eff / R_deep |
+| --- | --- | --- | --- | --- | --- |
+| BONK, $1k | 0.174 | 0.116 | 0.105 | 0.075 (0.003-1.093) | 1.50 |
+| BONK, $10k | 0.517 | 1.375 | 1.270 | 0.785 (0.059-6.412) | 1.69 |
+| SOL, $1k | 0.000 | 0.001 | 0.001 | 0.000 (0-0.215) | 64.43 |
+| SOL, $10k | 0.000 | 0.009 | 0.009 | 0.000 (0-0.141) | 72.60 |
+
+BONK: Jupiter's route runs through venues CoinGecko does not list; v3 raises its effective depth to about 1.7x the
+deepest pool's reserve at $10k and moves the estimate from 1.375% toward Jupiter's 0.517%, but it is still 1.5x too high.
+SOL: the effective depth is about 70x the deepest listed pool, so the estimate matches Jupiter's near-zero impact. Both
+numbers are in-sample; the held-out evidence is the table above.
+
+### Caveats
+
+- **One day** (2026-12-07), one market regime; Jupiter quotes are best-route quotes, not fills, and impact is measured
+  relative to the $1 quote.
+- **The test set was looked at more than once.** The held-out table was printed for the final fit in `final.log`, again
+  in `final-look1.log` (identical numbers), and again in `final2.log` after the gate had been added, so the gated column
+  was designed after seeing v3 hurt long-tail and single-venue tokens on the test tokens. The CV runs (`cv2`-`cv9`) did not
+  print a test table. Read the gated numbers as optimistic; the CV and calibration numbers were computed without the
+  test tokens.
+- v3 hurts long-tail and single-venue tokens (above), so it only replaces the token-wide fallback for liquid tokens; the
+  per-token gain for liquid tokens is real in median log ratio but the median |error| in pp does not improve.
+- 94 test tokens, 46 of them liquid; $100k has 61 tokens (41 liquid). The 15 coefficients are fitted on 151 tokens.
+- The gate at $1M is a threshold on listed reserve, not a fitted parameter, and it was chosen after the test table showed the long-tail loss (above).
+- The band is wide (log ratio -1.95 to 2.28, roughly 1/7x to 10x), so the divergence flag is a coarse check.
+
 ## Known limitations of the death model
 
 **What changed.** v1 under-predicted for silent pools: it was trained only on pool-days before a hindsight-dated death,

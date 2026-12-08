@@ -150,14 +150,18 @@ export default function RiskPage() {
   void connection;
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
-  async function copyBlink(kind: "dial" | "raw") {
+  async function copyBlink(kind: "site" | "dial" | "raw") {
     if (!card) return;
-    const actionUrl = `${siteUrl}/api/actions/riskcard?pool=${encodeURIComponent(card.card.pool.address)}&sizeUsd=${card.sizeUsd}&bankrollUsd=${card.bankrollUsd}`;
-    const text = kind === "raw" ? actionUrl : `https://dial.to/?action=solana-action:${encodeURIComponent(actionUrl)}`;
+    const pool = encodeURIComponent(card.card.pool.address);
+    const params = `sizeUsd=${card.sizeUsd}&bankrollUsd=${card.bankrollUsd}`;
+    const actionUrl = `${siteUrl}/api/actions/riskcard?pool=${pool}&${params}`;
+    // Primary share link is our own page URL: actions.json maps /risk/* to the Action, so Blink clients
+    // unfurl it without depending on a third-party host. dial.to is kept as an optional preview.
+    const text = kind === "raw" ? actionUrl : kind === "site" ? `${siteUrl}/risk/${pool}?${params}` : `https://dial.to/?action=solana-action:${encodeURIComponent(actionUrl)}`;
     try {
       await navigator.clipboard.writeText(text);
       setBlinkMsg(`Copied: ${text}`);
-      toast.success(kind === "raw" ? "Action URL copied to clipboard" : "Blink link copied to clipboard");
+      toast.success(kind === "raw" ? "Action URL copied to clipboard" : kind === "dial" ? "dial.to preview link copied" : "Blink link copied to clipboard");
     } catch {
       setBlinkMsg(`Copy failed; here it is: ${text}`);
       toast.error("Clipboard unavailable", { description: "The link is shown below the buttons." });
@@ -360,13 +364,14 @@ export default function RiskPage() {
 
             <Panel title="Share as a Solana Blink" attribution={false}>
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => copyBlink("dial")}><Link2 aria-hidden />Share as Blink (dial.to link)</Button>
+                <Button variant="outline" onClick={() => copyBlink("site")} data-testid="copy-blink"><Link2 aria-hidden />Copy Blink link</Button>
                 <Button variant="ghost" onClick={() => copyBlink("raw")}><Copy aria-hidden />Copy raw action URL</Button>
+                <Button variant="ghost" onClick={() => copyBlink("dial")}><Copy aria-hidden />dial.to preview (third-party)</Button>
               </div>
               {blinkMsg && <p className="num mt-3 rounded-2xl border bg-surface p-2 text-[11px] break-all text-foreground/90">{blinkMsg}</p>}
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
                 The Blink shows this card (death probabilities, slippage, verdict) and builds a devnet Memo receipt for the wallet to sign. Base URL: <span className="num text-foreground/90">{siteUrl}</span> (set NEXT_PUBLIC_SITE_URL).
-                Blinks only render inline on X for domains registered with the Blinks directory and served over HTTPS; dial.to works for testing, and a localhost URL only works from a browser on this machine.
+                The Blink link is this site&apos;s own page URL; our actions.json maps it to the Action, so Phantom and Blink-enabled clients unfurl it. Inline rendering on X needs the domain registered with the Blinks directory. The dial.to preview is a third-party site and may be unavailable. A localhost URL only works from a browser on this machine.
               </p>
             </Panel>
           </div>

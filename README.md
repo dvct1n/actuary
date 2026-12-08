@@ -38,8 +38,8 @@ Paper trading and Solana **devnet** only. Not financial advice.
    same-window unfiltered baseline.
 3. **/risk.** Press one of the examples: *Dead pool* (LILPEPE / SOL, silent for over a year: BLOCK), *Crashed, still
    trading* (ZEREBRO / SOL: CAUTION) or *Healthy pool* (JUP / SOL on Meteora: OK). Or paste any pool address or token mint
-   and press *Analyze*. You get the card, a live Jupiter quote and a paper trade. *Share as Blink* copies a
-   dial.to link for the same card.
+   and press *Analyze*. You get the card, a live Jupiter quote and a paper trade. *Copy Blink link* copies
+   this site's `/risk/<pool>` URL, which `/actions.json` maps to the Blink for the same card.
 4. **/autopsy.** Press the *Active trader* example, or enter any wallet (takes 2 to 5 seconds).
 5. **/lp** and **/hedge.** Net expected value of an LP position after impermanent loss and death, then the perp funding cost to hedge it.
 6. **/receipts.** Hash any result and anchor it on devnet with the Memo program, then verify it from the signature.
@@ -253,7 +253,7 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   (and map NaN/Infinity to null), so a v1 MATCH cannot detect edits smaller than 1e-10; the Verify tab says so.
   Receipts and the Blink refuse to write unless the RPC's genesis hash is devnet.
 - **Blink / Solana Actions.** `/api/actions/riskcard` returns the Risk Card as an Action (GET) and a devnet Memo receipt
-  transaction (POST); `/actions.json` maps `/risk/*` to it. The Risk page copies a dial.to link. Blinks render inline on X only for
+  transaction (POST); `/actions.json` maps `/risk/*` to it. The Risk page copies the site's own `/risk/<pool>` URL (dial.to preview kept as an optional third-party link). Blinks render inline on X only for
   registered HTTPS domains; on localhost, test with dial.to from the same machine.
 
 ## Honest numbers

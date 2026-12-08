@@ -200,9 +200,9 @@ async function main() {
     await p.getByRole("button", { name: "Record paper trade" }).click();
     c("paper trade recorded", await p.getByText(/Paper trade recorded locally/).isVisible());
     await p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE }).catch(() => {});
-    await p.getByRole("button", { name: /Share as Blink/ }).click();
-    await p.getByText(/Copied: https:\/\/dial\.to|Copy failed; here it is/).waitFor(T);
-    c("Share as Blink produced a dial.to link", true);
+    await p.getByTestId("copy-blink").click();
+    await p.getByText(/Copied: https?:\/\/[^ ]+\/risk\/[^ ]+sizeUsd=|Copy failed; here it is/).waitFor(T);
+    c("Copy Blink link produced our own /risk/<pool> URL", true);
     // Blink endpoints
     const get = await p.request.get(`${BASE}/api/actions/riskcard?pool=${POOL}&sizeUsd=100&bankrollUsd=1000`);
     const gj = await get.json();

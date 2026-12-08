@@ -5,7 +5,7 @@ import { upstreamMessage } from "@/lib/server/response-cache";
 import { BadInputError, NotFoundError } from "@/lib/server/riskcard";
 import { receiptVerifyUrl } from "@/lib/solana/receipt-draft";
 import { errorResponse } from "@/lib/server/dataset";
-import { NotDevnetError, blinkHeaders, buildReceiptTransaction, cardSummaryText, getCard, parseAccount, parseCardQuery, siteUrl } from "@/lib/server/blink";
+import { NotDevnetError, blinkHeaders, buildReceiptTransaction, cardSummaryText, getCardCached, parseAccount, staleNote, parseCardQuery, siteUrl } from "@/lib/server/blink";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -31,7 +31,9 @@ export async function GET(req: Request) {
   const q = parseCardQuery(u);
   if ("error" in q) return fail(q.error, 400);
   try {
-    const r = await getCard(q);
+    const cr = await getCardCached(q);
+    const r = cr.value;
+    const stale = staleNote(cr);
     const base = siteUrl(req);
     const enc = encodeURIComponent(q.pool);
     // Same query for the icon, the transaction and the full card, so the image shows the numbers the text describes.
@@ -43,7 +45,7 @@ export async function GET(req: Request) {
       icon: `${base}/api/og/riskcard?${qs}`,
       title: `Actuary Risk Card: ${sym}`,
       description:
-        `${cardSummaryText(r, q.sizeUsd)} ` +
+        `${stale ? `${stale} ` : ""}${cardSummaryText(r, q.sizeUsd)} ` +
         `Data ${c.dataVersion.slice(0, 12)}, model ${c.modelVersion}. Data: CoinGecko. Devnet receipt only; not financial advice.`,
       label: "Write receipt on devnet",
       links: {
@@ -78,7 +80,9 @@ export async function POST(req: Request) {
   if ("error" in acc) return fail(acc.error, 400);
   const payer = acc.account;
   try {
-    const r = await getCard(q);
+    const cr = await getCardCached(q);
+    const r = cr.value;
+    const stale = staleNote(cr);
     const { tx, memo, hash, canonical } = await buildReceiptTransaction(q, r, payer);
     const verifyUrl = receiptVerifyUrl(siteUrl(req), canonical);
     const res = await createPostResponse({
@@ -86,7 +90,7 @@ export async function POST(req: Request) {
         type: "transaction",
         transaction: tx,
         message:
-          `Devnet receipt for the ${r.baseToken.symbol} risk card (verdict ${r.card.verdict}). Memo: ${memo.slice(0, 30)}... = sha256 of the canonical card payload ` +
+          `${stale ? `${stale} ` : ""}Devnet receipt for the ${r.baseToken.symbol} risk card (verdict ${r.card.verdict}). Memo: ${memo.slice(0, 30)}... = sha256 of the canonical card payload ` +
           `(data as of ${new Date(r.live.asOf * 1000).toISOString().slice(0, 19)}Z). Verify it with this exact payload: ${verifyUrl}`,
       },
     });

@@ -14,6 +14,9 @@ export interface CacheResult<T> {
   status: "fresh" | "hit" | "stale";
   /** The refresh error message, when status is "stale". */
   staleReason?: string;
+  /** false: an incomplete result (keep() said no). It is returned and shared with concurrent callers but not stored,
+   * so the next request recomputes; cdnHeaders makes it no-store. */
+  stored?: boolean;
 }
 
 interface Entry<T> {
@@ -32,7 +35,17 @@ export class ResponseCache<T> {
     private readonly now: () => number = Date.now,
   ) {}
 
-  async get(key: string, compute: () => Promise<T>, isCacheableError: (e: unknown) => boolean = () => true): Promise<CacheResult<T>> {
+  /**
+   * @param isCacheableError errors for which a stale value may be served (default: all). Bad input / not found: false.
+   * @param keep whether a computed value is complete enough to store (default: always). An incomplete value is still
+   *   returned, but the next request recomputes, and a stored older value is not replaced by it.
+   */
+  async get(
+    key: string,
+    compute: () => Promise<T>,
+    isCacheableError: (e: unknown) => boolean = () => true,
+    keep: (v: T) => boolean = () => true,
+  ): Promise<CacheResult<T>> {
     const hit = this.done.get(key);
     const t = this.now();
     if (hit && t - hit.at < this.ttlMs) return { value: hit.value, computedAt: hit.at, status: "hit" };
@@ -43,6 +56,7 @@ export class ResponseCache<T> {
       this.inflight.set(key, p);
       p.then(
         (e) => {
+          if (!keep(e.value)) return;
           this.done.delete(key);
           this.done.set(key, e);
           while (this.done.size > this.maxEntries) this.done.delete(this.done.keys().next().value as string);
@@ -52,7 +66,8 @@ export class ResponseCache<T> {
     }
     try {
       const e = await p;
-      return { value: e.value, computedAt: e.at, status: mine ? "fresh" : "hit" };
+      const stored = keep(e.value);
+      return { value: e.value, computedAt: e.at, status: mine ? "fresh" : "hit", ...(stored ? {} : { stored: false }) };
     } catch (err) {
       // Bad input / not found are answers, not outages: rethrow so the route returns 400 / 404.
       const prev = this.done.get(key);
@@ -74,10 +89,10 @@ export class ResponseCache<T> {
  * repeats for sMaxAge s, serves a stale copy while it refreshes, and a stale copy for up to 30 min if the function errors.
  * Browsers get must-revalidate, so they never run their own stale-while-revalidate on these responses.
  */
-export function cdnHeaders(sMaxAgeSec: number, swrSec: number, r?: Pick<CacheResult<unknown>, "status" | "computedAt">): Record<string, string> {
+export function cdnHeaders(sMaxAgeSec: number, swrSec: number, r?: Pick<CacheResult<unknown>, "status" | "computedAt" | "stored">): Record<string, string> {
   const h: Record<string, string> = {};
-  if (r?.status === "stale") {
-    // A stale fallback is not cached at the CDN, so the next visitor triggers a new refresh.
+  if (r?.status === "stale" || r?.stored === false) {
+    // A stale fallback or an incomplete result is not cached at the CDN, so the next visitor triggers a new refresh.
     h["cache-control"] = "no-store";
   } else {
     h["cache-control"] = "public, max-age=0, must-revalidate";
@@ -92,9 +107,9 @@ export function cdnHeaders(sMaxAgeSec: number, swrSec: number, r?: Pick<CacheRes
 
 /** A CoinGecko failure in words a visitor can act on; keeps the HTTP status, never the upstream URL or body. */
 export function upstreamMessage(status: number): string {
-  const code = `HTTP ${status || "network"}`;
-  if (status === 429) return `CoinGecko is rate-limiting requests right now (${code}). Please try again in a minute.`;
-  if (status === 401 || status === 403) return `CoinGecko rejected the server's data request (${code}). Live data is unavailable; the backtester and survival curves still work.`;
-  if (status === 0 || status >= 500) return `CoinGecko did not answer in time (${code}). Please try again in a minute.`;
-  return `CoinGecko request failed (${code}).`;
+  if (status === 429) return `CoinGecko is rate-limiting requests right now (HTTP 429). Please try again in a minute.`;
+  if (status === 401 || status === 403) return `CoinGecko rejected the server's data request (HTTP ${status}). Live data is unavailable; the backtester and survival curves still work.`;
+  if (status === 0) return "Could not reach CoinGecko (network error or timeout). Please try again in a minute.";
+  if (status >= 500) return `CoinGecko returned a server error (HTTP ${status}). Please try again in a minute.`;
+  return `CoinGecko request failed (HTTP ${status}).`;
 }

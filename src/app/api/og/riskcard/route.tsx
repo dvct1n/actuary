@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { CoinGeckoError } from "@/lib/coingecko";
-import { getCard, parseCardQuery, pct } from "@/lib/server/blink";
+import { getCardCached, parseCardQuery, pct } from "@/lib/server/blink";
 import { poolStateText } from "@/lib/server/riskcard";
 
 export const runtime = "nodejs";
@@ -45,8 +45,10 @@ export async function GET(req: Request) {
   const q = parseCardQuery(new URL(req.url));
   if ("error" in q) return new Response(q.error, { status: 400, headers: CORS });
   try {
-    const r = await getCard(q);
+    const cr = await getCardCached(q);
+    const r = cr.value;
     const c = r.card;
+    const stale = cr.status === "stale";
     const img = new ImageResponse(
       (
         <Frame>
@@ -67,6 +69,7 @@ export async function GET(req: Request) {
             ).map((t) => (
               <span key={t} style={{ display: "flex" }}>{clip(t, 95)}</span>
             ))}
+            {stale && <span style={{ display: "flex", color: "#fbbf24" }}>{`Last good card from ${new Date(cr.computedAt).toISOString().slice(11, 16)} UTC: live data is temporarily unavailable.`}</span>}
             {!c.death && <span style={{ display: "flex", color: "#a1a1aa" }}>Both sides are majors/stablecoins: death probabilities not applicable.</span>}
             {c.poolState.status === "dead" && <span style={{ display: "flex", color: "#a1a1aa" }}>Pool already dead: the model&apos;s probabilities below do not apply.</span>}
             {c.sizing && c.sizing.fraction === 0 && c.sizing.status !== "dead" && (
@@ -84,7 +87,8 @@ export async function GET(req: Request) {
           </div>
         </Frame>
       ),
-      { width: W, height: H, headers: { ...CORS, "cache-control": "public, max-age=60" } },
+      // A stale or incomplete card is not cached anywhere, so the next view gets a fresh image.
+      { width: W, height: H, headers: { ...CORS, "cache-control": stale || cr.stored === false ? "no-store" : "public, max-age=60" } },
     );
     return img;
   } catch (e) {
@@ -96,7 +100,8 @@ export async function GET(req: Request) {
           <div style={{ display: "flex", fontSize: 28, color: "#a1a1aa", marginTop: 16 }}>{msg}</div>
         </Frame>
       ),
-      { width: W, height: H, status: 502, headers: CORS },
+      // Errors are never cached (ImageResponse's default is public, immutable, max-age one year).
+      { width: W, height: H, status: 502, headers: { ...CORS, "cache-control": "no-store" } },
     );
   }
 }

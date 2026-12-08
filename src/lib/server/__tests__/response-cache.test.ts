@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ResponseCache, cdnHeaders } from "../response-cache";
+import { ResponseCache, cdnHeaders, upstreamMessage } from "../response-cache";
 
 describe("ResponseCache", () => {
   it("dedups concurrent callers, serves hits within ttl, recomputes after", async () => {
@@ -44,5 +44,43 @@ describe("ResponseCache", () => {
     expect(cdnHeaders(60, 300)["vercel-cdn-cache-control"]).toBe("max-age=60, stale-while-revalidate=300, stale-if-error=1800");
     expect(cdnHeaders(60, 300, { status: "stale", computedAt: 0 })["vercel-cdn-cache-control"]).toBeUndefined();
     expect(cdnHeaders(60, 300, { status: "stale", computedAt: 0 })["cache-control"]).toBe("no-store");
+  });
+});
+
+describe("ResponseCache: incomplete values and messages", () => {
+  it("keep=false: returned (shared with concurrent callers) but not stored, and never replaces a stored value", async () => {
+    let t = 0;
+    const c = new ResponseCache<{ ok: boolean; n: number }>(1000, 10_000, 10, () => t);
+    let n = 0;
+    const keep = (v: { ok: boolean }) => v.ok;
+    const [a, b] = await Promise.all([
+      c.get("k", async () => ({ ok: false, n: ++n }), undefined, keep),
+      c.get("k", async () => ({ ok: false, n: ++n }), undefined, keep),
+    ]);
+    expect(n).toBe(1);
+    expect(a.stored).toBe(false);
+    expect(b.stored).toBe(false);
+    expect(c.size()).toBe(0);
+    expect(cdnHeaders(60, 300, a)["cache-control"]).toBe("no-store");
+    // The next request recomputes; a complete value is stored.
+    const full = await c.get("k", async () => ({ ok: true, n: ++n }), undefined, keep);
+    expect(full.value.n).toBe(2);
+    expect(full.stored).toBeUndefined();
+    // After ttl, an incomplete refresh is returned but the stored complete value stays as the stale fallback.
+    t = 1500;
+    const part = await c.get("k", async () => ({ ok: false, n: ++n }), undefined, keep);
+    expect(part.value.n).toBe(3);
+    t = 2000;
+    const s = await c.get("k", async () => { throw new Error("HTTP 429"); }, undefined, keep);
+    expect(s).toMatchObject({ status: "stale", value: { n: 2 } });
+  });
+
+  it("upstreamMessage names the cause", () => {
+    expect(upstreamMessage(429)).toMatch(/rate-limiting/);
+    expect(upstreamMessage(401)).toMatch(/rejected/);
+    expect(upstreamMessage(503)).toMatch(/server error \(HTTP 503\)/);
+    expect(upstreamMessage(0)).toMatch(/Could not reach CoinGecko/);
+    expect(upstreamMessage(0)).not.toMatch(/HTTP network/);
+    expect(upstreamMessage(500)).not.toMatch(/did not answer in time/);
   });
 });

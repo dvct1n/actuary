@@ -111,7 +111,7 @@ export interface DerivSnapshot {
 }
 
 function loadDerivatives(): Promise<DerivSnapshot> {
-  return cached("derivs", 60_000, async () => {
+  const p = cached("derivs", 60_000, async () => {
     const c = cg();
     const [global, ...ex] = await Promise.allSettled([
       c.get<RawGlobalTicker[]>("/derivatives", {}, { ttlSec: 0 }),
@@ -162,6 +162,11 @@ function loadDerivatives(): Promise<DerivSnapshot> {
     if (!tickers.length) throw new Error("CoinGecko derivatives data unavailable");
     return { tickers, venuesOk, venuesFailed, fetchedAt: Date.now(), globalTickers };
   });
+  // A snapshot with failed venues is shared with concurrent callers but not kept: the next request retries those venues.
+  void p.then((snap) => {
+    if (snap.venuesFailed.length && mem.get("derivs")?.v === p) mem.delete("derivs");
+  }, () => undefined);
+  return p;
 }
 
 export interface PerpRow {

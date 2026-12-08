@@ -32,6 +32,9 @@ interface ApiResp {
   perpsError?: string;
   xstocks?: XStocksResponse;
   xstocksError?: string;
+  /** How the server served each panel; "stale" = the last good panel while CoinGecko fails. */
+  perpsServed?: { status: "fresh" | "hit" | "stale"; computedAt: number };
+  xstocksServed?: { status: "fresh" | "hit" | "stale"; computedAt: number };
   error?: string;
   /** On a 400 for an unknown token: the tokens that do have perps. */
   tokens?: PerpsResponse["tokens"];
@@ -54,6 +57,8 @@ export default function HedgeClient() {
   const [lpPos, setLpPos] = useState(Number(sp.get("lpPositionUsd")) > 0 ? Number(sp.get("lpPositionUsd")) : 0);
   const [perps, setPerps] = useState<PerpsResponse | null>(null);
   const [perpsErr, setPerpsErr] = useState<string | null>(null);
+  const [perpsStaleAt, setPerpsStaleAt] = useState<number | null>(null);
+  const [xsStaleAt, setXsStaleAt] = useState<number | null>(null);
   const [perpsBusy, setPerpsBusy] = useState(false);
   const [xs, setXs] = useState<XStocksResponse | null>(null);
   const [xsErr, setXsErr] = useState<string | null>(null);
@@ -71,6 +76,7 @@ export default function HedgeClient() {
         if (j.perps) setKnownTokens(j.perps.tokens);
         else if (j.tokens) setKnownTokens(j.tokens);
         setPerpsErr(j.perpsError ?? j.error ?? null);
+        setPerpsStaleAt(j.perpsServed?.status === "stale" ? j.perpsServed.computedAt : null);
       })
       .catch((e) => !dead && setPerpsErr(String(e)))
       .finally(() => !dead && setPerpsBusy(false));
@@ -87,6 +93,7 @@ export default function HedgeClient() {
         if (dead) return;
         if (j.xstocks) setXs(j.xstocks);
         setXsErr(j.xstocksError ?? j.error ?? null);
+        setXsStaleAt(j.xstocksServed?.status === "stale" ? j.xstocksServed.computedAt : null);
       })
       .catch((e) => !dead && setXsErr(String(e)));
     return () => {
@@ -159,6 +166,7 @@ export default function HedgeClient() {
             <AlertDescription>{perpsErr}</AlertDescription>
           </Alert>
         )}
+        {perpsStaleAt !== null && <StaleNote at={perpsStaleAt} className="mt-3" />}
         {perpsBusy && !perps && (
           <div className="mt-4 space-y-3" aria-busy="true" aria-label="Loading perps from CoinGecko">
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
@@ -240,6 +248,7 @@ export default function HedgeClient() {
             <AlertDescription>{xsErr}</AlertDescription>
           </Alert>
         )}
+        {xsStaleAt !== null && <StaleNote at={xsStaleAt} />}
         {!xs && !xsErr && (
           <div className="space-y-2" aria-busy="true" aria-label="Loading xStocks from CoinGecko">
             <Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /><Skeleton className="mt-3 h-56" />
@@ -299,5 +308,15 @@ export default function HedgeClient() {
         )}
       </Panel>
     </div>
+  );
+}
+
+function StaleNote({ at, className }: { at: number; className?: string }) {
+  return (
+    <Alert className={className} data-testid="stale-panel">
+      <TriangleAlert aria-hidden />
+      <AlertTitle>Showing the last good data</AlertTitle>
+      <AlertDescription>CoinGecko is not answering right now, so this panel shows data from {new Date(at).toLocaleTimeString()}. Reload in a minute for live numbers.</AlertDescription>
+    </Alert>
   );
 }

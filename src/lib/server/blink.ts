@@ -56,12 +56,20 @@ export function getCardCached(q: CardQuery): Promise<CacheResult<RiskCardRespons
   return cardCache.get(`${q.pool}|${q.sizeUsd}|${q.bankrollUsd}`, async () => {
     const [model, ds] = await Promise.all([getModel(), getDataMeta()]);
     return buildLiveRiskCard(q.pool, q.sizeUsd, q.bankrollUsd, model, ds.dataVersion);
-  }, isOutage);
+  }, isOutage, isCompleteCard);
 }
 
-export async function getCard(q: CardQuery): Promise<RiskCardResponse> {
-  return (await getCardCached(q)).value;
+/** A card whose token pool list failed or came late is returned but not stored: the next request fetches the list. */
+export function isCompleteCard(r: RiskCardResponse): boolean {
+  return !/CoinGecko's pool list for the token/.test(r.card.tokenCostUnavailableReason ?? "");
 }
+
+/** One sentence for a stale card (shown in the Blink text), or "" when the card is current. */
+export function staleNote(r: Pick<CacheResult<unknown>, "status" | "computedAt">): string {
+  if (r.status !== "stale") return "";
+  return `Live data is temporarily unavailable: this is the last good card, computed ${new Date(r.computedAt).toISOString().slice(11, 16)} UTC.`;
+}
+
 
 /**
  * Same payload shape the /risk page hands to the receipts page. createdAt is injected by the caller; the Blink

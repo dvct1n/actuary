@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bench:daily": "tsx scripts/bench-daily.ts"
   },
   "dependencies": {
     "@solana/actions": "^1.6.6",

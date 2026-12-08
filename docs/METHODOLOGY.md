@@ -1041,6 +1041,41 @@ numbers are in-sample; the held-out evidence is the table above.
 - The gate at $1M is a threshold on listed reserve, not a fitted parameter, and it was chosen after the test table showed the long-tail loss (above).
 - The band is wide (log ratio -1.95 to 2.28, roughly 1/7x to 10x), so the divergence flag is a coarse check.
 
+## Out-of-sample over days
+
+The held-out tables above come from one day (2026-12-07). To see whether the frozen models hold across days and market
+regimes, `npm run bench:daily` re-quotes a **fixed panel** every day and scores the models as they ship, without refitting
+anything:
+
+- **Panel** (`data/benchmarks/daily-panel.json`, 115 tokens, fixed on 2026-12-08): all 94 test tokens of the learned-depth
+  benchmark plus 21 tokens of the same test split (hash of the mint) that no benchmark had quoted or fitted, added round robin
+  over (DEX family of the deepest venue, liquid / long-tail) cells, the thinnest first. Family and class are frozen from the
+  2026-12-07 pool lists so the groups stay fixed; the live gate is evaluated on each day's pool lists.
+- **Quotes**: Jupiter lite-api best route (quotes only, about 1 request/s): a $1 buy and the matching $1 sell (references),
+  buys at $100 / $1k / $10k / $100k up to half the total venue reserve, sells at every other of those sizes (alternating by
+  a hash of the mint): 854 planned requests, about 15 minutes. Measured impact = 1 - rate / rate of the $1 quote on the same
+  side; tokens whose $1 best-route round trip loses more than 20% are pathological (counted, not scored).
+- **Models** (frozen): single-pool calibrated on the deepest venue (with the single-pool band of the held-out table above,
+  log-ratio quantiles -2.93 / 2.47 from the calibration tokens), token-wide (its multi / single-venue band), learned depth v3
+  on every token (its per-size band), and **gated** = the Risk Card's rule on that day's pool lists (v3 when the total venue
+  reserve is >= $1M, else token-wide, else single-pool). CoinGecko token -> pools lists are fetched the same day.
+- **Record**: `data/benchmarks/daily/<date>.json` holds aggregates only (metrics by group and model, coverage, pathological
+  count, D_eff by class and its per-token drift vs the first daily run). The per-token D_eff baseline is derived from
+  CoinGecko reserves and stays out of git (`data/cache/daily/`).
+- **Unattended**: Jupiter 429 / 5xx / network errors are retried with backoff (5, 15, 30, 60 s); three requests in a row
+  that still fail, an exhausted request budget (900), CoinGecko failing for more than 20% of the panel or fewer than half
+  of the planned quotes coming back abort the run. The command stages its output and only writes the record and this table
+  after the quote run, the report and the benchmark tests all passed; on failure it exits non-zero with the repo unchanged.
+
+The original held-out numbers to compare with are in "Held-out results (94 test tokens, 593 quotes)" above (all tokens:
+single-pool 0.046 / 0.22 / 68% / 96%, gated 0.058 / 0.24 / 69% / 97%). The daily references are all $1 quotes; part of
+the original table used the pool benchmark's $10 / $100 best-route buys as references, so the two are close but not
+identical designs.
+
+<!-- daily-benchmark:start -->
+_No daily run yet._
+<!-- daily-benchmark:end -->
+
 ## Known limitations of the death model
 
 **What changed.** v1 under-predicted for silent pools: it was trained only on pool-days before a hindsight-dated death,

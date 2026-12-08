@@ -1,0 +1,2041 @@
+{
+ "version": "daily-panel-2026-12-08",
+ "builtOn": "2026-12-08",
+ "description": "Fixed panel of held-out Solana tokens re-quoted daily on Jupiter's best route (scripts/jupiter-daily.ts). Family = DEX family of the deepest venue and class = liquid (total venue reserve >= $1M) or long-tail, both frozen from the CoinGecko pool lists of 2026-12-07 so the groups stay fixed.",
+ "selection": {
+  "depthTest": "all 94 test tokens of data/benchmarks/jupiter-depth-2026-12-07.json with a venue (token split: test)",
+  "hashTest": "21 more tokens of the same test split (hash of the mint), never quoted or fitted: candidates of the 2026-12-07 benchmarks and base / quote tokens of the 2026-12-08 CoinGecko megafilter pages (by volume and transactions, and per DEX for the thin families), round robin over (family, class) cells, thinnest cell first, until 120 tokens or 880 planned requests",
+  "sizes": "buys at $100 / $1k / $10k / $100k up to half the total venue reserve; sells at every other of those sizes (alternating by a hash of the mint)",
+  "cells": {
+   "dlmm|long-tail": 9,
+   "clmm|liquid": 28,
+   "damm|liquid": 2,
+   "cpmm|long-tail": 26,
+   "cpmm|liquid": 13,
+   "clmm|long-tail": 6,
+   "damm|long-tail": 7,
+   "dlmm|liquid": 4,
+   "bonding|long-tail": 19,
+   "other|liquid": 1
+  }
+ },
+ "singlePoolBand": {
+  "impact": [
+   -2.928657,
+   2.470151
+  ],
+  "provenance": "split-conformal 5% / 95% log-ratio quantiles of the single-pool model on the depth benchmark's calibration tokens (2026-12-07), as used in its held-out table"
+ },
+ "sizesUsd": [
+  100,
+  1000,
+  10000,
+  100000
+ ],
+ "plannedRequests": 854,
+ "entries": [
+  {
+   "mint": "QQQvDYxG7g11Rr4rnaJqDddmP9ocH74YhE3mDaG37R9",
+   "symbol": "QQQ",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+   "symbol": "HYPE",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "6FrrzDk5mQARGc1TDYoyVnSyRdds1t4PbtohCD6p3tgG",
+   "symbol": "USX",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+   "symbol": "ZEC",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+   "symbol": "WETH",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "GooGLMvZtJZXHdNZy95RUrAMCCKxV6ghK3qE5ddBgVm5",
+   "symbol": "GOOGL",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+   "symbol": "MET",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
+   "symbol": "USDS",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "BLVxek8YMXUQhcKmMvrFTrzh5FXg8ec88Crp6otEaCMf",
+   "symbol": "BELIEVE",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
+   "symbol": "PEPE",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
+   "symbol": "jellyjelly",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+   "symbol": "wXMR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
+   "symbol": "SPX",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "HNg5PYJmtqcmzXrv6S9zP1CDKk5BgDuyFBxbvNApump",
+   "symbol": "ALCH",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "8wXtPeU6557ETkp9WHFY1n1EcU6NxDvbAggHGsMYiHsB",
+   "symbol": "GME",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
+   "symbol": "SKR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "ARXwZkNAtzPfdcoqQiduJn8EPv9fKiDfGn2KyggyDrFs",
+   "symbol": "ARX",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
+   "symbol": "1WIN",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "5z3EqYQo9HiCEs3R84RCDMu2n7anpDMxRhdK8PSWmrRC",
+   "symbol": "PONKE",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "AGazYig7A8Co6ZapAPterBRLitdiP6AAaWiPH8jWLend",
+   "symbol": "LENDR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "J3mfHoQb27xHL1xUYsoPfU1vZHbzCeK7fZYvsWeYdoge",
+   "symbol": "DOBERMANN",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+   "symbol": "USD1",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "DBRiDgJAMsM95moTzJs7M9LnkGErpbv9v6CUR1DXnUu5",
+   "symbol": "DBR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+   "symbol": "NVDAx",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5",
+   "symbol": "MEW",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+   "symbol": "ANT",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "76ULxxCQPM6rfND1hyABWkL46e7zxfirMrSdtLonnQWM",
+   "symbol": "ETN",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "kvxDkEQnxcWhoDoxzpnFTuegjstDQyQp44rRAsypump",
+   "symbol": "NOAF",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "7h9izmrH9zxdzDqnxEi63iwo1ALbSpjnBbfzJ8BiTv15",
+   "symbol": "USAR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "BLbiCHXhX4McdHFLFQxntk8muZf1SAp34gXi4xrPpump",
+   "symbol": "Gates",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "3Tg6YnNrfPdFfsY14MaNsDMWLseAyrUDS3myJtbaJN6f",
+   "symbol": "BASKET",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "DqLEfuN1msGBb8nBmcALBygaSerseidnbWgqo1tfpump",
+   "symbol": "DOOROC",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "LQqEyF7brJ4BK6wUowYaJNCG3M9pvWyHtb83mCupump",
+   "symbol": "ACR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "64RAhMkFeqy3WjERfbYEPCWa2rWj9ggVzkg5oAGcpump",
+   "symbol": "USOV",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7",
+   "symbol": "vSOL",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY",
+   "symbol": "MOODENG",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+   "symbol": "ORCA",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+   "symbol": "Pnut",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+   "symbol": "USDT",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "other",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ",
+   "symbol": "W",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "CzLSujWBLFsSjncfkh59rUFqvafWcY5tzedWJSuypump",
+   "symbol": "GOAT",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+   "symbol": "POPCAT",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+   "symbol": "SAMO",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "6Yn92EP2RUysmYU8Rh1CRXuJ7nhn2rhn4sstxsH5pump",
+   "symbol": "UBF",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "GVzhPxhxLNBvV7jQJBBa5RvzGexxm6PxcE2NGohLpump",
+   "symbol": "FUNNY",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "DCBmg7rht4Nq97Hk9MLwQojaNxBqMN5VP5unYjFapump",
+   "symbol": "UBF",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "RZJskm7pApxMveHm7wZeUCcPv8a2UzPqQx52t6Npump",
+   "symbol": "UBF",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "YMZtKPKNp7e8oWVPNCn66UCA6ozPjMuVBU97Mm9pump",
+   "symbol": "GOTF",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "24wZwCMRFeqrgt7CyBsALmFgx3LxXWKEKZwPkQjYpump",
+   "symbol": "NAUGHTY",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "ngwxpGYdkauMcxLFrNTKp8qBgK7JV53zVvd7F2spump",
+   "symbol": "duh",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
+   "symbol": "mihao",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+   "symbol": "XAUt0",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "DnfNRX2zzuqJRfUdRVYofw1Bneppkvkx6V8PGiQ4pump",
+   "symbol": "QRL",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+   "symbol": "SPCX",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8",
+   "symbol": "Poppy",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "FBZjKfyDuWRBHqfq93w3WmCAvJGJCkPnueQ8Vtgppump",
+   "symbol": "USOV",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "FZqdw6oSDCbHtKYxmhnfbi97SnyVy8jaYpdCoMrrjKa2",
+   "symbol": "Pistacio",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "2V1VcRwbu9qpdfApnZ8iMwX8dTjZJK8eRy55jR5Upump",
+   "symbol": "Blip",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc",
+   "symbol": "TRX",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "2UfBjNeDwzZsoUnr3hNKF4vkzAgiGmBNYCAxLq72cPa2",
+   "symbol": "THEROS",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "DC3rgVzDQNNxz14XvuvdWQmVTTNsXBd9F5nXXuqMv7mD",
+   "symbol": "MONERO",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "CohyNMVQHwi5emsxchEMuaVzmCVcVWzud4hpF1uNNs41",
+   "symbol": "ABRCOIN",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
+   "symbol": "TROLL",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "SATqS9DYpLQsM2z51P4QCoqJRHa5wboV4qjJerJRUSH",
+   "symbol": "RUSH",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "euro5sNHrZC2wu2RoLvy6xxoVMc3Qnd1vjxoWf4MftA",
+   "symbol": "EUROP",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "747gCfpoBV8MiV3f7da6jYsTQknKauuUGYiR9HBW9xV8",
+   "symbol": "QEPE",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+   "symbol": "PUMP",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "9xEkLJDb7rmFBfT7GLNNNBYy3awKBXDTYDCNAmk6KACR",
+   "symbol": "ACR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "2F8sUmEs1BCHYDfNkuXNs6X2dNfPgC93XnzMFwdeyZfA",
+   "symbol": "KAS",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+   "symbol": "QQQx",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+   "symbol": "BRK.Bx",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "HAYQtfJEQ9DbDbaHEhxfGsWbSZ3ywthdsVB3PuB72DYe",
+   "symbol": "apxUSD",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "ACJ7CMq4VdEMizikocBMVsxk48p6PZTarTszqs4npump",
+   "symbol": "ACR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "H1tVfbY4VLthfbkwV4BCxDb2f7EJ2Z28F39PYmrDpump",
+   "symbol": "USFF",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "GU3XhmXdANCqjdzienhaFhaC8zzqrmWYsNtM82Jipump",
+   "symbol": "HENRY",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ",
+   "symbol": "MSTRx",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "J6pQQ3FAcJQeWPPGppWRb4nM8jU3wLyYbRrLh7feMfvd",
+   "symbol": "2Z",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF",
+   "symbol": "DJT",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "TSPXcLV76s6V2zDiZQ18kBfcbnjaE2ZzNT3ga2Pd99v",
+   "symbol": "tSpaceX",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "BFgdzMkTPdKKJeTipv2njtDEwhKxkgFueJQfJGt1jups",
+   "symbol": "URANUS",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu",
+   "symbol": "METAx",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
+   "symbol": "baton",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "8NCVy1vpbu5TqyUGKXAK1rJfi8qDjZg9QAc15iuLERY",
+   "symbol": "XMAS",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "h6DA6zovbV5bjkMW9Pfy7YSzdHXhiJ8DpwRtLDXWCSR",
+   "symbol": "WCSR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "HUMA1821qVDKta3u2ovmfDQeW2fSQouSKE8fkF44wvGw",
+   "symbol": "HUMA",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "6N7aaD1NdJoxXGKVAPdt2Ajbnz862e2dXFt426YPNaKb",
+   "symbol": "VBC",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "J8pSvKUJxjmDtaQjVz5kNapQYw3PuSmJxzschpVrpump",
+   "symbol": "RINO",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "5oG1DBFZLmeVKa66fYTU7pVZ6i7x9B6dEqRsdxjZpump",
+   "symbol": "DOOB",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "9zH6HaM57qjeFKcCXMcAZNFL3TwjvwTNPzvbNzmApump",
+   "symbol": "sxxxy",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "HfMbPyDdZH6QMaDDUokjYCkHxzjoGBMpgaUvpLWGbF5p",
+   "symbol": "PBTC",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "F4muryBmiPm5CzPb4ExNUx88rvkiCRkeri6cm71VgQmt",
+   "symbol": "ENA",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "AMrQ6x84AhUwvCqYn5AH92d5EUkJKZhmWwEdtnSmpump",
+   "symbol": "PumpFrog",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+   "symbol": "CRCLx",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "clmm",
+   "class": "liquid",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "HhLS3ZTVMp2nE1dQ1W5dJVikVx5BuxabmqwMihdHTMZp",
+   "symbol": "KKIKKI",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "depth-test",
+   "buySizesUsd": [
+    100,
+    1000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "EndVzZAh2f1VhnqjXqeq31XE2YzyDja3712o7AcZhBWA",
+   "symbol": "kUSD",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "liquid",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "3STApFSfFDiCWnfV5eimnCeoHZqmLzqu9hqcGnsZ4XoN",
+   "symbol": "ՍЅⅮΤ",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "dlmm",
+   "class": "liquid",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "GZsghJaJL8QEKoCe2ZpNkomHjuw4jCoptHznjeLW9ptW",
+   "symbol": "farter",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "CNXk66T6wAr2k2LEHPqyE2R9Nw5NaS58kzFte7Zqzbwp",
+   "symbol": "MEME",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "H11oKF84XwhcV68QcKQDvTbqprDFxLUn4xUVN7AnQp9n",
+   "symbol": "BASALT",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "damm",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "2mCdJHdPdyNVB6UZ58tM54p5vofMm3Bng8TgjzrMpump",
+   "symbol": "CHIMP",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "8iquyKcShVFeocHryhjtqp6prN3Q9sQjF2WyAHTRpump",
+   "symbol": "mustache",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "JSEcFdVh3eLRSbLd6FLvnH4KGnVgox1EM8t59fEpump",
+   "symbol": "Truth",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "Hb6zPnkXnRBFYrvpFDxgDogcjZmSxetttrT3JGtypump",
+   "symbol": "$HKH",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "DqRg8NKQM18SJqz5LBNTg2MhbJsGU1nuwxG6ojCMpump",
+   "symbol": "att",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "GA6LUjZsGKihniPsLwAq9HEw44Uke9GamvJND5pdpump",
+   "symbol": "GETPAID",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "21286u2JqKz88u6SJxC1y75Pb4r3VHi6bZY8DWRcpump",
+   "symbol": "$dog",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "Bqn7L2iZ2mjcNso8y1FyPXdiG3vcwBX9XhrpRMiDpump",
+   "symbol": "thanos",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "HmsEBmQEAhRG8kTL4X4KAQdTgd2VQ8bpkyJir1arpump",
+   "symbol": "ai",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "HgQUY2iGjua8rnNCRVa5njg3M9uxfxxzw9hv4dEpump",
+   "symbol": "HENRY",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "CKAJBWoQbrRcoq8fyc2AiiGXgwqH7gbkBM27E68wpump",
+   "symbol": "LaMisery",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "6fZmJrDaMYd4kUeboS6hqHfQJ1uz2xtiXCySA3xipump",
+   "symbol": "MAYHEM",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "bonding",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  },
+  {
+   "mint": "133GD7eQN2pbCvaoBkm5o5U81JHViWddtnDNKZv4pump",
+   "symbol": "ABR",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000,
+    100000
+   ],
+   "sellSizesUsd": [
+    1000,
+    100000
+   ]
+  },
+  {
+   "mint": "5QfUiUiEq9Dj71D9tqfhXn5Wx18TRvvp4Ue8zZGppaHm",
+   "symbol": "QBTC",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "CcGypbPxD7Q4iMBNjwwsNyLQoMLdZVJyy4kYDqDMpump",
+   "symbol": "BitJesus",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    1000
+   ]
+  },
+  {
+   "mint": "Zjyz1KevvGGYJ5FFyQtdGb3EHTHgaHLvDW8cnrGn4Zf",
+   "symbol": "Popdog",
+   "inputMint": "So11111111111111111111111111111111111111112",
+   "family": "cpmm",
+   "class": "long-tail",
+   "origin": "hash-test",
+   "buySizesUsd": [
+    100,
+    1000,
+    10000
+   ],
+   "sellSizesUsd": [
+    100,
+    10000
+   ]
+  }
+ ]
+}

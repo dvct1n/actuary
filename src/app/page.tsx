@@ -531,6 +531,84 @@ function Honest({ story }: { story: NonNullable<HomeStats["story"]> }) {
   );
 }
 
+/**
+ * What held up and what did not, side by side: the death model works, the edge does not. Every number comes from a
+ * committed derived file (getHomeStats().findings); a card whose file is missing is left out.
+ */
+function Findings({ f }: { f: HomeStats["findings"] }) {
+  const pct1 = (x: number) => `${x > 0 ? "+" : ""}${x.toFixed(1)}%`;
+  const cards: { held: boolean; title: string; big: string; body: React.ReactNode; href: string; link: string }[] = [];
+  if (f.deathModel)
+    cards.push({
+      held: true,
+      title: "Death model",
+      big: `AUC ${f.deathModel.auc7.toFixed(2)}`,
+      body: <>Predicting death within 7 days, out of time, on {fmtInt(f.deathModel.observations)} pool-days that still traded that day (so silence cannot give it away). Pool age alone scores {f.deathModel.ageOnly7.toFixed(2)}. 1 day {f.deathModel.auc1.toFixed(2)}, 30 days {f.deathModel.auc30.toFixed(2)}.</>,
+      href: "/#survival",
+      link: "Survival curves",
+    });
+  if (f.filter)
+    cards.push({
+      held: false,
+      title: "Death filter as a trading edge",
+      big: `p = ${f.filter.pOneSided.toFixed(2)}`,
+      body: <>Skipping pools with P(death 7d) above {Math.round(f.filter.maxP7d * 100)}% at the typical setting: {pct1(f.filter.filterPct)} vs {pct1(f.filter.placeboPct)} for random skips of the same count. Not significant. Across {f.filter.settings} settings, {f.filter.significantAfterRw} survive a multiple-testing correction.</>,
+      href: "/backtest",
+      link: "Backtester",
+    });
+  if (f.kelly)
+    cards.push({
+      held: false,
+      title: "Position sizing edge",
+      big: `${f.kelly.replicated} of ${f.kelly.buckets}`,
+      body: <>Buckets of similar pools (age × volume × death risk) whose positive past return held after the out-of-time split. So the Risk Card&apos;s historical max size is $0, and it says so.</>,
+      href: "/risk",
+      link: "Risk Card",
+    });
+  if (f.cost)
+    cards.push({
+      held: false,
+      title: "Learned depth model",
+      big: `${f.cost.learnedDepth.toFixed(2)} vs ${f.cost.singlePool.toFixed(2)}`,
+      body: <>Median error against Jupiter on {f.cost.tokens} clean held-out liquid tokens (|log ratio|, lower is better): the fancier model lost to the simple one, so it is shown for reference only. Live Jupiter quotes price every card.</>,
+      href: "/risk",
+      link: "Risk Card",
+    });
+  if (!cards.length) return null;
+  return (
+    <section className="py-20 md:py-28" aria-labelledby="findings-h" data-testid="findings">
+      <SectionTitle id="findings-h" eyebrow="What held up, what didn't" title={<>We report the <span className="text-gradient">misses</span> too</>}>
+        Every claim was tested out of time against a baseline. Some held. Some did not, and the app changes its behavior
+        because of it.
+      </SectionTitle>
+      <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((c, i) => (
+          <article key={c.title} className="flex flex-col rounded-2xl border bg-card p-6 shadow-card" data-reveal data-reveal-delay={i * 70} data-testid="finding">
+            <span
+              className={cn(
+                "inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase",
+                c.held ? "border-success/40 bg-success/10 text-success" : "border-warning/40 bg-warning/10 text-warning",
+              )}
+            >
+              {c.held ? <BadgeCheck className="size-3.5" aria-hidden /> : <Ghost className="size-3.5" aria-hidden />}
+              {c.held ? "Held up" : "Not supported"}
+            </span>
+            <h3 className="mt-4 text-base font-bold">{c.title}</h3>
+            <div className="num mt-2 text-3xl font-semibold tracking-tight">{c.big}</div>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{c.body}</p>
+            <Link href={c.href} className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-medium text-brand hover:underline">
+              {c.link} <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </article>
+        ))}
+      </div>
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        Methods, data and every caveat: <a href="https://github.com/dvct1n/actuary/blob/main/docs/METHODOLOGY.md" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-brand">docs/METHODOLOGY.md</a>
+      </p>
+    </section>
+  );
+}
+
 function BuiltWith() {
   const cards: { name: string; body: string; href: string; icon: LucideIcon; tint: string }[] = [
     {
@@ -584,6 +662,8 @@ export default async function Home() {
       <Hero s={s} />
       <HotFeatures s={s} />
       <StatRow s={s} />
+      {s.story && <Honest story={s.story} />}
+      <Findings f={s.findings} />
       <Endings s={s} />
       <section className="scroll-mt-24" id="survival" aria-labelledby="survival-h">
         <SectionTitle id="survival-h" eyebrow="Kaplan–Meier life table" title={<>How long do Solana pools <span className="text-gradient">live</span>?</>}>
@@ -594,7 +674,6 @@ export default async function Home() {
         </div>
       </section>
       <Modules />
-      {s.story && <Honest story={s.story} />}
       <BuiltWith />
     </div>
   );

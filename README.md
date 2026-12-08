@@ -2,6 +2,13 @@
 
 **Live demo:** https://actuary-six.vercel.app (Solana devnet for receipts; data from CoinGecko)
 
+> **In five lines**
+> 1. **What:** survival analysis (life tables) for 3,160 Solana pools from CoinGecko onchain data, used to price death risk before you backtest, swap or LP.
+> 2. **Headline:** the same strategy returns **+118%** on survivors without costs and **−91%** once the graveyard and real costs are counted.
+> 3. **What held up:** the point-in-time death model predicts 7-day death with AUC 0.88 on pools still trading (pool age alone: 0.62).
+> 4. **What did not:** the death filter does not beat a random placebo at the typical setting (p = 0.62), and no position-sizing edge held out of time, so the app sizes long-tail trades at $0 and says so.
+> 5. **Try it:** open the site and press *Dead pool*, *Crashed, still trading* or *Healthy pool* on the Risk Card. Every card is priced with a live Jupiter quote and can be anchored as a devnet receipt or shared as a Blink.
+
 Insurers price death with **life tables**: out of a cohort born together, how many are still alive at each age?
 Actuary does the same for Solana liquidity pools. A pool "dies" when it goes silent, or its price falls more than 95% and
 never recovers. From CoinGecko onchain data (3,160 Solana pools with full daily history) we estimate survival curves and a
@@ -23,15 +30,17 @@ Paper trading and Solana **devnet** only. Not financial advice.
 
 ## 3-minute demo
 
-1. **/ (landing).** The Kaplan-Meier survival curve of 2,701 Solana pools: 86% survive 7 days, 74% survive 30 days,
-   32% survive a year (numbers below). "Stratify by" splits the curve by pool groups.
+1. **/ (landing).** "Same strategy. Two ledgers." (naive vs honest backtest) and "We report the misses too" (what held
+   up and what did not) sit right under the hero. Further down, the Kaplan-Meier survival curve of 2,701 Solana pools:
+   86% survive 7 days, 74% survive 30 days, 32% survive a year (numbers below). "Stratify by" splits the curve by pool groups.
 2. **/backtest.** Press *Run backtest* with the defaults (buy pools that traded at least $20k in the 24h up to day 2,
    hold 30 days). Naive and honest sit side by side. Tick *Survival filter* and run again to see the filter against a
    same-window unfiltered baseline.
-3. **/risk.** Paste a pool address, for example `3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp` (ZEREBRO / SOL on
-   Raydium), press *Analyze*. You get the card, a live Jupiter quote and a paper trade. *Share as Blink* copies a
+3. **/risk.** Press one of the examples: *Dead pool* (LILPEPE / SOL, silent for over a year: BLOCK), *Crashed, still
+   trading* (ZEREBRO / SOL: CAUTION) or *Healthy pool* (JUP / SOL on Meteora: OK). Or paste any pool address or token mint
+   and press *Analyze*. You get the card, a live Jupiter quote and a paper trade. *Share as Blink* copies a
    dial.to link for the same card.
-4. **/autopsy.** Enter a wallet, for example `F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe` (takes 2 to 5 seconds).
+4. **/autopsy.** Press the *Active trader* example, or enter any wallet (takes 2 to 5 seconds).
 5. **/lp** and **/hedge.** Net expected value of an LP position after impermanent loss and death, then the perp funding cost to hedge it.
 6. **/receipts.** Hash any result and anchor it on devnet with the Memo program, then verify it from the signature.
 
@@ -49,6 +58,46 @@ Paper trading and Solana **devnet** only. Not financial advice.
 | Blink | `/api/actions/riskcard`, `/actions.json` | The Risk Card as a Solana Action: GET returns the card, POST builds a devnet Memo receipt transaction for the wallet to sign. |
 
 Results show the data version (hash of the snapshot) and model version, and can be written as receipts.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Offline["Offline (scripts/, reproducible)"]
+    CG1[("CoinGecko onchain API<br/>megafilter + daily OHLCV")] --> DS["build-dataset<br/>3,160 pools"]
+    DS --> TR["train: Kaplan-Meier +<br/>point-in-time logistic"]
+    DS --> BT["backtest grid, bootstrap,<br/>placebo, Romano-Wolf"]
+    JB[("Jupiter quotes")] --> CAL["cost-model calibration<br/>+ daily benchmark"]
+  end
+  subgraph Repo["Committed derived data (no raw CoinGecko series)"]
+    M["data/models/*.json"]
+    P["data/precomputed/*.json.gz"]
+    B["data/benchmarks/*.json"]
+  end
+  TR --> M
+  BT --> P
+  CAL --> B
+  subgraph App["Next.js on Vercel"]
+    API["API routes<br/>route cache + CDN cache,<br/>last good result on errors"]
+    UI["Pages: survival, backtest,<br/>Risk Card, Autopsy, LP, Hedge"]
+  end
+  M --> API
+  P --> API
+  B --> API
+  CG2[("CoinGecko live:<br/>pools, OHLCV, trades,<br/>derivatives, xStocks")] --> API
+  JL[("Jupiter live quotes")] --> API
+  API --> UI
+  UI --> W["Wallet: devnet Memo receipt"]
+  API --> BL["Solana Action / Blink"]
+```
+
+- **Shared core** (`src/lib/core`): survival model, death rule, features, cost models, sizing. Pure functions, used by the
+  offline scripts and the live API alike, so the backtest and the Risk Card see the same model.
+- **Live path** (`src/lib/server`): each card pages the pool's full candle history, applies the app's death rule, scores
+  the model, and prices the trade with a live Jupiter quote. Concurrent visitors share one computation; when CoinGecko
+  fails the last good result is served and marked stale; partial, stale and error responses are never CDN-cached.
+- **Receipts and Blink** (`src/lib/solana`, `/api/actions/riskcard`): canonical JSON, sha256, Memo program on devnet,
+  verifiable by anyone on `/receipts`.
 
 ## Quick start
 
@@ -344,7 +393,7 @@ A Risk Card for ZEREBRO/SOL was hashed and written from the live app with a Phan
 | | |
 |---|---|
 | ![Backtest](docs/screenshots/02-backtest-naive-vs-honest.png) | ![Risk card](docs/screenshots/03-risk-card.png) |
-| ![Receipts](docs/screenshots/07-receipts.png) | |
+| ![What held up, what didn't](docs/screenshots/09-findings.png) | ![Receipts](docs/screenshots/07-receipts.png) |
 
 More: [Wallet Autopsy](docs/screenshots/04-autopsy.png), [LP Lab](docs/screenshots/05-lp-lab.png), [Hedge & RWA](docs/screenshots/06-hedge.png).
 

@@ -31,6 +31,17 @@ export interface HomeStats {
     naive: Ledger;
     honest: Ledger;
   } | null;
+  /** What the data does and does not support, each number read from a committed derived file. */
+  findings: {
+    /** Death model AUC on pools that traded on their last observed day (silence cannot help), v2 vs age only. */
+    deathModel: { auc1: number; auc7: number; auc30: number; ageOnly7: number; observations: number } | null;
+    /** Death filter vs a random placebo at the representative backtest setting and across the sweep. */
+    filter: { maxP7d: number; filterPct: number; placeboPct: number; pOneSided: number; settings: number; significantAfterRw: number } | null;
+    /** Empirical death-aware Kelly: buckets whose edge replicated after the out-of-time split. */
+    kelly: { buckets: number; replicated: number } | null;
+    /** Cost models vs Jupiter on clean held-out liquid tokens (median |log ratio|, lower is better). */
+    cost: { tokens: number; singlePool: number; learnedDepth: number } | null;
+  };
 }
 export interface Ledger { trades: number; totalReturnPct: number; winRatePct: number; maxDrawdownPct: number; graveyardTradesPct: number }
 
@@ -44,10 +55,13 @@ async function readJson<T>(file: string): Promise<T | null> {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function getHomeStats(): Promise<HomeStats> {
-  const [ev, story, meta] = await Promise.all([
+  const [ev, story, meta, stats, sizing, depth] = await Promise.all([
     readJson<any>(path.join(MODEL_DIR, "eval-latest.json")),
     readJson<any>(path.join(MODEL_DIR, "story-latest.json")),
     readJson<any>(path.join(PRECOMPUTED_DIR, "dataset-meta.json")),
+    readJson<any>(path.join(MODEL_DIR, "stats-latest.json")),
+    readJson<any>(path.join(MODEL_DIR, "sizing-latest.json")),
+    readJson<any>(path.join(process.cwd(), "data", "benchmarks", "jupiter-depth-2026-12-07.json")),
   ]);
   const ov = ev?.km?.overall;
   const sm = ov?.summary;
@@ -89,5 +103,45 @@ export async function getHomeStats(): Promise<HomeStats> {
           honest: ledger(rep.test.honest),
         }
       : null,
+    findings: findings(ev, stats, sizing, depth),
+  };
+}
+
+function findings(ev: any, stats: any, sizing: any, depth: any): HomeStats["findings"] {
+  const safe = <T>(f: () => T): T | null => {
+    try {
+      const v = f();
+      return v && Object.values(v as object).every((x) => typeof x === "number" && Number.isFinite(x)) ? v : null;
+    } catch {
+      return null;
+    }
+  };
+  const auc = (arr: any[], h: number) => arr.find((m: any) => m.horizonDays === h).auc as number;
+  return {
+    deathModel: safe(() => {
+      const m = ev.activeOnly.metrics;
+      return { auc1: auc(m.pit, 1), auc7: auc(m.pit, 7), auc30: auc(m.pit, 30), ageOnly7: auc(m["age-only"], 7), observations: ev.activeOnly.observations };
+    }),
+    filter: safe(() => {
+      const cut = stats.sweep.primaryMaxP7d as number;
+      const k = String(cut);
+      const pt = stats.representative.point;
+      return {
+        maxP7d: cut,
+        filterPct: pt.filterTotalReturnPct[k],
+        placeboPct: pt.placeboMedianPct[k],
+        pOneSided: stats.representative.byPool[`filterMinusPlaceboPp@${k}`].pOneSided,
+        settings: stats.sweep.settings,
+        significantAfterRw: stats.sweep.byPool.filterBeatsPlacebo[k].significantRomanoWolfAt5pct,
+      };
+    }),
+    kelly: safe(() => {
+      const d = sizing.deployedStatus as Record<string, number>;
+      return { buckets: Object.values(d).reduce((a, b) => a + b, 0), replicated: d.replicated ?? 0 };
+    }),
+    cost: safe(() => {
+      const row = depth.heldOutClean.table.find((r: any) => /^liquid \(/.test(r.group));
+      return { tokens: row.tokens, singlePool: row.singlePool.medAbsLogRatio, learnedDepth: row.learnedDepth.medAbsLogRatio };
+    }),
   };
 }

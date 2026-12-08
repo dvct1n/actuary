@@ -84,6 +84,7 @@ async function main() {
     c("survival curve and snapshot caption rendered", true);
     const ex = p.getByTestId("examples").first();
     c(`one-click Risk Card examples on the landing (${await ex.getByRole("link").count()})`, (await ex.getByRole("link").count()) === 3);
+    c(`honest findings block (${await p.getByTestId("finding").count()} cards)`, (await p.getByTestId("finding").count()) === 4);
     c(`every module states its question (${await p.getByTestId("module-question").count()})`, (await p.getByTestId("module-question").count()) >= 6);
     // Stratify is a pill radio group on desktop (a native select below the sm breakpoint).
     const group = p.getByRole("radiogroup", { name: "Stratify by" });

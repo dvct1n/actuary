@@ -277,7 +277,7 @@ function HotFeatures({ s }: { s: HomeStats }) {
             <span className="truncate">memo · devnet · verifiable by anyone</span>
           </p>
           <div className="mt-auto pt-6">
-          <Button asChild size="lg" variant="outline" className="h-11 w-full">
+          <Button asChild size="lg" className="h-11 w-full">
             <Link href="/receipts">Verify a receipt <ArrowRight aria-hidden /></Link>
           </Button>
           </div>

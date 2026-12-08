@@ -1197,7 +1197,8 @@ anything:
 - **Unattended**: Jupiter 429 / 5xx / network errors are retried with backoff (5, 15, 30, 60 s); three requests in a row
   that still fail, an exhausted request budget (900), CoinGecko failing for more than 20% of the panel or fewer than half
   of the planned quotes coming back abort the run. The command stages its output and only writes the record and this table
-  after the quote run, the report and the benchmark tests all passed; on failure it exits non-zero with the repo unchanged.
+  after the quote run, the report and the benchmark tests all passed, together (temp files in the destination folders
+  renamed into place, rolled back if any step fails); on failure it exits non-zero with the repo unchanged.
 
 The original held-out numbers to compare with are in "Clean held-out" above (43 clean test tokens: single-pool 0.042 / 0.04
 / 74% / 95%, gated 0.079 / 0.12 / 74% / 95%; the all-token table, 0.046 / 0.22 / 68% / 96% and 0.058 / 0.24 / 69% / 97%, is

@@ -4,15 +4,17 @@
  *   1. scripts/jupiter-daily.ts       re-quotes the fixed panel and scores the frozen models (output staged in a temp dir),
  *   2. scripts/jupiter-daily-report.ts merges every daily record (committed + staged) into the METHODOLOGY table (staged),
  *   3. vitest on the benchmark code (src/lib/bench) against the staged record,
- *   4. only then copies the staged files into the repo: data/benchmarks/daily/<date>.json, docs/METHODOLOGY.md and, on the
- *      first run, the per-token D_eff baseline (data/cache/daily/, git-ignored).
+ *   4. only then installs the staged files into the repo, together (temp files in the destination folders, renamed into
+ *      place, rolled back on any error: scripts/lib/atomic-install.ts): data/benchmarks/daily/<date>.json,
+ *      docs/METHODOLOGY.md and, on the first run, the per-token D_eff baseline (data/cache/daily/, git-ignored).
  * Any failing step exits non-zero and leaves the repo unchanged. A record that already exists for the date is not
  * overwritten unless --force=1. Options: --date=YYYY-MM-DD --scratch=<dir> (Jupiter / CoinGecko same-day cache, raw quotes).
  */
 import { spawnSync } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { installAtomically } from "./lib/atomic-install";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=") as [string, string]));
 const ROOT = process.cwd();
@@ -39,16 +41,15 @@ async function main() {
     const doc = path.join(stage, "METHODOLOGY.md");
     step("report", tsx, ["scripts/jupiter-daily-report.ts", `--extra=${staged}`, `--out=${doc}`]);
     step("tests", path.join(ROOT, "node_modules", ".bin", "vitest"), ["run", "src/lib/bench"], { DAILY_STAGED_RECORD: staged, DAILY_STAGED_DOC: doc });
-    // Every step passed: install the staged files.
-    await mkdir(path.dirname(record), { recursive: true });
-    await copyFile(staged, record);
-    await copyFile(doc, path.join(ROOT, "docs", "METHODOLOGY.md"));
+    // Every step passed: install the staged files together (temp files in the destination folders, then renames;
+    // rolled back if any step fails, so the record and METHODOLOGY never get out of step).
     const base = path.join(stage, "deff-day1.json");
     const baseDest = path.join(ROOT, "data", "cache", "daily", "deff-day1.json");
-    if ((await exists(base)) && !(await exists(baseDest))) {
-      await mkdir(path.dirname(baseDest), { recursive: true });
-      await copyFile(base, baseDest);
-    }
+    await installAtomically([
+      { src: staged, dest: record },
+      { src: doc, dest: path.join(ROOT, "docs", "METHODOLOGY.md") },
+      ...((await exists(base)) && !(await exists(baseDest)) ? [{ src: base, dest: baseDest }] : []),
+    ]);
     console.log(`\nbench:daily ${DATE}: wrote ${path.relative(ROOT, record)} and docs/METHODOLOGY.md in ${Math.round((Date.now() - t0) / 1000)} s`);
   } finally {
     await rm(stage, { recursive: true, force: true });

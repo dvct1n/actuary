@@ -277,10 +277,11 @@ honest result halved (15.0 → 7.2 points), and no filtered setting is profitabl
 In the representative setting the filtered result at 0.1 is -87.8% against a placebo median of -85.2%, and at 0.05 it is -81.9% against
 -82.6%.
 
-Those are counts of point estimates. Corrected for testing 192 settings, the filter's advantage over a random filter is **not robust at the
-primary cutoff**: Reality Check p = 0.031 with pools resampled and 0.072 with entry days resampled, and only 12 of 192 settings (0 by entry
-day) stay significant one by one after Romano-Wolf. It is significant at 0.05 (p < 0.002; 31 / 16 settings) and not at 0.2 (p = 0.081 / 0.041;
-0 / 1). In the representative setting the filter-minus-placebo difference is -11.3 to +9.8 points (95%) at 0.1: not significant.
+Those are counts of point estimates. Corrected for testing 192 settings, the filter's advantage over a random filter is **weak at 0.1 (the
+primary cutoff) and at 0.2 alike**: each is significant under one of the two clusterings only (White's Reality Check p = 0.031 with pools
+resampled and 0.072 with entry days resampled at 0.1; 0.081 and 0.041 at 0.2), and Romano-Wolf keeps 12 / 0 settings of 192 at 0.1 and
+0 / 1 at 0.2 (pools / entry days). It is significant under both at 0.05 (p = 0.0005 / 0.0015; 31 / 16 settings). In the representative
+setting the filter-minus-placebo difference is -11.3 to +9.8 points (95%) at 0.1: not significant.
 We do not claim that the model makes this strategy profitable. What the data supports is that the survivorship gap is large and
 robust; the filter is at best a modest risk reducer at strict cutoffs ([details](docs/METHODOLOGY.md#statistical-tests)).
 

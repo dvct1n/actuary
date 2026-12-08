@@ -389,10 +389,11 @@ The point-in-time filter beats a same-size random filter more often at the pre-d
 at maxP7d 0.1, against 97 under bt3) and a little less often at 0.05 (161 against 168), but its typical gain is half
 as large (7.2 pp against 15.0 pp) and it rarely makes a setting profitable: no filtered setting is
 positive at 0.1, and 3 are at 0.05 (bt3: 28 and 53). These are counts of point estimates. After correcting for the 192
-settings ([Statistical tests](#statistical-tests)) the evidence is weak at the primary threshold: White's Reality Check
-p = 0.031 with pools resampled and 0.072 with entry days resampled, and only 12 of 192 settings (0 by entry day) are
-significant one by one after the Romano-Wolf correction. It is stronger at 0.05 (p = 0.0005 / 0.0015; 31 / 16 settings)
-and absent at 0.2 (p = 0.081 / 0.041; 0 / 1 settings). In the representative setting the filter does not beat the
+settings ([Statistical tests](#statistical-tests)) the evidence is weak at the primary threshold 0.1 and at 0.2 alike:
+each is significant under one of the two clusterings only (White's Reality Check p = 0.031 with pools resampled and 0.072
+with entry days resampled at 0.1; 0.081 and 0.041 at 0.2), and the Romano-Wolf correction keeps 12 / 0 of 192 settings at
+0.1 and 0 / 1 at 0.2 (pools / entry days). It is significant under both at 0.05 (p = 0.0005 / 0.0015; 31 / 16 settings).
+In the representative setting the filter does not beat the
 placebo (95% interval of the difference −11.3 to +9.8 pp at 0.1). The filter is at best a modest risk reducer at strict
 thresholds, not an edge.
 
@@ -467,10 +468,11 @@ Reading:
   few naive trades (the survivors of a strict volume filter), so their own intervals are wide. The claim "honest is below
   naive in every setting" is a statement about point estimates; "the survivorship gap is real" is the statistically
   supported one.
-- *Filter beats placebo* is weak at the pre-declared primary threshold: significant as a family with pools resampled
-  (p = 0.031) but not with entry days resampled (p = 0.072), and only 12 (or 0) individual settings survive the
-  correction. It is significant at the strictest cutoff (0.05) and not at 0.2. The 141-of-192 count in the Story is a
-  count of point estimates and should not be read as 141 significant wins.
+- *Filter beats placebo* is weak at the pre-declared primary threshold 0.1 and at 0.2 alike: each is significant as a
+  family under one of the two clusterings only (0.1: p = 0.031 with pools resampled, 0.072 with entry days; 0.2: p = 0.081
+  with pools, 0.041 with entry days), and Romano-Wolf keeps 12 / 0 settings at 0.1 and 0 / 1 at 0.2 (pools / entry days).
+  It is significant under both clusterings only at the strictest cutoff, 0.05 (p = 0.0005 / 0.0015; 31 / 16 settings).
+  The 141-of-192 count in the Story is a count of point estimates and should not be read as 141 significant wins.
 - The SPA and Reality Check p-values coincide here because the best setting's statistic is far above the threshold at
   which SPA stops re-centring poor settings.
 

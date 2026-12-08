@@ -175,6 +175,9 @@ export interface VerdictInput {
   probePathological?: { feePct: number | null };
 }
 
+export const NO_EDGE_NOTE =
+  "Sizing note: no positive edge found historically for pools like this (empirical Kelly 0, max size $0); any size is speculation. The verdict above reflects this pool's own risk, not expected profit.";
+
 /** Human-readable state, e.g. "inactive: no day with >= $100 volume since 2026-11-17". */
 export function poolStateText(s: PoolLiveState): string {
   const vol = usd0(s.minActiveVolumeUsd);
@@ -236,9 +239,11 @@ export function assessVerdict(x: VerdictInput): { verdict: RiskCard["verdict"]; 
   }
   // Oversized order: larger than the empirical Kelly / impact cap recommends. With no historical edge the Kelly cap is $0.
   if (x.sizeUsd !== undefined && x.maxSizeUsd !== undefined && x.sizeUsd > x.maxSizeUsd && st?.status !== "dead") {
-    if (x.noEdge && x.binding !== "impact")
-      cautions.push("CAUTION: no positive edge found historically for pools like this (empirical Kelly 0); any size is speculation");
-    else {
+    // No historical edge (empirical Kelly 0) is shown as a note (NO_EDGE_NOTE in caveats), not a verdict change:
+    // the verdict reflects the pool's own risk (death, cost, state). Shin chose this on 2026-12-08.
+    if (x.noEdge && x.binding !== "impact") {
+      /* note only */
+    } else {
       const cap = x.binding === "impact" ? `the ${SIZING_ASSUMPTIONS.maxImpactPct}% price-impact cap` : "the empirical Kelly cap";
       cautions.push(`CAUTION: size ${usd0(x.sizeUsd)} above ${cap} of ${usd0(x.maxSizeUsd)}`);
     }
@@ -697,6 +702,7 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
     );
   } else if (poolState.status === "silent" || poolState.status === "migrated") caveats.push(bothMajor ? SILENT_NO_MODEL_CAVEAT : SILENT_POOL_CAVEAT);
   if (bothMajor) caveats.push(BOTH_MAJOR_CAVEAT);
+  if (kellyFraction === 0 && poolState.status !== "dead") caveats.push(NO_EDGE_NOTE);
   caveats.push(...costCaveats(card));
   if (x.securityMissing) caveats.push("Token security data was unavailable (holder concentration and authority flags; the death model does not use them).");
   if (rec.candles.length < 8) caveats.push("Fewer than 8 daily candles: return and volatility features are weak.");

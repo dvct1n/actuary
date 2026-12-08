@@ -532,8 +532,9 @@ the test in the training window (alpha 0.1) **and** again in the later window at
 fraction is the smaller of the two windows' half-Kelly fractions. On this snapshot 0 of 48 buckets qualify (19 had an edge
 in training that did not hold; 29 had none), so every long-tail pool gets an empirical Kelly of 0. The card then says so:
 "No positive edge found historically for pools like this (<bucket>): mean 7-day return after costs X before 2026-01-09
-(n trades) and Y after (m). Any size is speculation.", `maxSizeUsd` is $0, and any requested size adds the CAUTION
-"no positive edge found historically for pools like this (empirical Kelly 0); any size is speculation". Dead pools stay
+(n trades) and Y after (m). Any size is speculation.", `maxSizeUsd` is $0, and a sizing note is added to the caveats.
+This is a note, not a verdict change: the verdict reflects the pool's own risk (death state and probability, price
+impact, all-in cost), not expected profit (a product decision made on 2026-12-08). Dead pools stay
 BLOCK (size 0). Pools whose two sides are majors (SOL/USDC/USDT) are not in the data: no Kelly cap, only the 2%
 price-impact cap. The size is always also capped so that price impact <= 2%.
 

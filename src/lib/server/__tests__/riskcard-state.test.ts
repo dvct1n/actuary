@@ -4,7 +4,7 @@ import { DAY, computeFeatures } from "@/lib/core";
 import type { Candle, PoolRecord } from "@/lib/types";
 import { getModel } from "../dataset";
 import type { JupiterCost } from "../jupiter-cost";
-import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, costCaveats, livePoolState, sizingSummary } from "../riskcard";
+import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, NO_EDGE_NOTE, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, costCaveats, livePoolState, sizingSummary } from "../riskcard";
 import { LEARNED_DEPTH_CALIBRATION, SIZING_TABLE, sizingBucket } from "@/lib/core";
 
 const NOW = 1_765_000_000 - (1_765_000_000 % DAY); // midnight UTC
@@ -70,9 +70,9 @@ describe("assessVerdict reasons", () => {
     expect(v.reasons).toEqual(["CAUTION: size $100 above the empirical Kelly cap of $38"]);
     expect(assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, sizeUsd: 25, maxSizeUsd: 38.4 })).toEqual({ verdict: "ok", reasons: [] });
   });
-  it("says so plainly when no positive edge was found historically (empirical Kelly 0)", () => {
+  it("no positive edge (empirical Kelly 0) is a note, not a verdict change", () => {
     const v = assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, sizeUsd: 25, maxSizeUsd: 0, binding: "kelly", noEdge: true });
-    expect(v).toEqual({ verdict: "caution", reasons: ["CAUTION: no positive edge found historically for pools like this (empirical Kelly 0); any size is speculation"] });
+    expect(v).toEqual({ verdict: "ok", reasons: [] });
     // The impact cap binding keeps its own wording.
     expect(assessVerdict({ p7d: 0.02, priceImpactPct: 0.01, sizeUsd: 100, maxSizeUsd: 40, binding: "impact", noEdge: false }).reasons).toEqual([
       "CAUTION: size $100 above the 2% price-impact cap of $40",
@@ -201,7 +201,8 @@ describe("assembleRiskCard", async () => {
     expect(r.card.maxSizeUsd).toBeCloseTo(Math.min(row.fraction * r.bankrollUsd, r.kelly.impactCapUsd), 9);
     if (row.fraction === 0) {
       expect(sz.text).toMatch(/^No positive edge found historically for pools like this .*Any size is speculation\.$/);
-      expect(r.card.verdictReasons).toContain("CAUTION: no positive edge found historically for pools like this (empirical Kelly 0); any size is speculation");
+      expect(r.card.verdictReasons.join(" ")).not.toMatch(/no positive edge/);
+      expect(r.caveats).toContain(NO_EDGE_NOTE);
     } else expect(sz.text).toMatch(/^Empirical half-Kelly/);
   });
   it("sizingSummary wording per status", () => {

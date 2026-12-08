@@ -314,8 +314,8 @@ snapshot, so the card shows a $0 Kelly cap and "no positive edge found historica
   graveyard share are end-of-data states by definition. One snapshot, one market regime and a small parameter grid.
   METHODOLOGY.md documents the bt1 reserve-proxy lookahead and the bt3 death-exit and security lookahead that were found and fixed.
 - **Risk Card sizing.** The size cap comes from past 7-day returns of similar pools (one snapshot, essentially two market regimes). No bucket's
-  edge held out of time, so for a long-tail pool any size reads "CAUTION: no positive edge found historically for pools like this (empirical
-  Kelly 0); any size is speculation". When a bucket does qualify after a data refresh, a size above its cap reads "CAUTION: size $X above the
+  edge held out of time, so a long-tail pool shows max size $0 with the note "no positive edge found historically for pools like this; any
+  size is speculation". The note does not change the verdict, which reflects the pool's own risk, not expected profit. When a bucket does qualify after a data refresh, a size above its cap reads "CAUTION: size $X above the
   empirical Kelly cap of $Y". Pools whose two sides are both majors (e.g. SOL/USDC) get no death probabilities (n/a), no Kelly cap (only the
   2% impact cap) and a cost-only verdict.
 - **Devnet and paper trading only.** Jupiter has no devnet liquidity, so real swaps are mainnet-only and disabled by default.

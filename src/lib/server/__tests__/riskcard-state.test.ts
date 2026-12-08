@@ -4,7 +4,7 @@ import { DAY, computeFeatures } from "@/lib/core";
 import type { Candle, PoolRecord } from "@/lib/types";
 import { getModel } from "../dataset";
 import type { JupiterCost } from "../jupiter-cost";
-import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, NO_EDGE_NOTE, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, costCaveats, livePoolState, sizingSummary } from "../riskcard";
+import { ACTIVE_TRADING, BOTH_MAJOR_CAVEAT, LEARNED_DEPTH_AS_FALLBACK, NO_EDGE_NOTE, SILENT_CAUTION_DAYS, SILENT_NO_MODEL_CAVEAT, SILENT_POOL_CAVEAT, assembleRiskCard, assessVerdict, costCaveats, livePoolState, sizingSummary } from "../riskcard";
 import { LEARNED_DEPTH_CALIBRATION, SIZING_TABLE, sizingBucket } from "@/lib/core";
 
 const NOW = 1_765_000_000 - (1_765_000_000 % DAY); // midnight UTC
@@ -304,26 +304,28 @@ describe("assembleRiskCard", async () => {
     expect(alone.card.tokenCost?.venues).toBe(1);
   });
 
-  it("learned depth: the fallback for a liquid token, its band drives the divergence flag; reference only below the gate", () => {
+  it("learned depth: reference only even for a liquid token (lost on clean held-out tokens); the token-wide model is the fallback", () => {
     const r = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 50_000, jupiter: null, tokenPools: others });
     const l = r.card.learnedCost!;
     expect(l.venues).toBe(3);
-    expect(l.applies).toBe(true); // $5.8M of venues >= the $1M gate
-    expect(r.card.modelBasis).toBe("learned-depth");
-    expect(r.card.priceImpactPct).toBeCloseTo(l.priceImpactPct, 12);
-    expect(r.kelly.impactCapUsd).toBeCloseTo(l.impactCapUsd, 6);
+    expect(LEARNED_DEPTH_AS_FALLBACK).toBe(false);
+    expect(l.applies).toBe(false); // $5.8M of venues clears the $1M gate, but v3 is off as a fallback
+    expect(r.card.modelBasis).toBe("token-wide");
+    expect(r.card.priceImpactPct).toBeCloseTo(r.card.tokenCost!.priceImpactPct, 12);
     expect(l.impactBandPct[0]).toBeLessThanOrEqual(l.priceImpactPct);
     expect(l.impactBandPct[1]).toBeGreaterThanOrEqual(l.priceImpactPct);
     expect(l.slippagePct).toBeGreaterThanOrEqual(l.priceImpactPct);
-    expect(r.caveats.some((c) => /learned-depth estimate/.test(c) && /No live Jupiter quote/.test(c))).toBe(true);
-    // With Jupiter: the verdict uses Jupiter; the flag compares Jupiter to the learned-depth band.
+    expect(r.caveats.some((c) => /learned-depth estimate/.test(c) && /reference only/.test(c))).toBe(true);
+    // With Jupiter: the verdict uses Jupiter; withinLearnedBand is still reported for reference.
     const inside = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 50_000, tokenPools: others, jupiter: jup({ priceImpactPct: l.priceImpactPct }) });
     expect(inside.card.costSource).toBe("jupiter");
     expect(inside.card.jupiter?.withinLearnedBand).toBe(true);
     expect(inside.caveats.some((c) => /On-chain depth differs/.test(c))).toBe(false);
     const off = assembleRiskCard({ ...base, rec: healthy(), sizeUsd: 50_000, tokenPools: others, jupiter: jup({ priceImpactPct: 90 }) });
     expect(off.card.jupiter?.withinLearnedBand).toBe(false);
-    expect(off.caveats.some((c) => /differs from the learned-depth estimate/.test(c))).toBe(true);
+    // The flag follows the fallback model (token-wide), not the reference-only learned depth.
+    expect(off.caveats.some((c) => /differs from the learned-depth estimate/.test(c))).toBe(false);
+    expect(off.caveats.some((c) => /outside the 90% band over all 3 pools/.test(c))).toBe(true);
     // A long-tail token (venues below the gate): the learned depth is reference only, the token-wide model is the fallback.
     const small = [{ ...others[0], reserveUsd: 200_000 }];
     const t = assembleRiskCard({ ...base, rec: { ...healthy(), reserveUsd: 300_000 }, sizeUsd: 5_000, jupiter: null, tokenPools: small });

@@ -175,6 +175,9 @@ export interface VerdictInput {
   probePathological?: { feePct: number | null };
 }
 
+/** v3 learned depth as the no-Jupiter fallback for liquid tokens. Off: it lost to the single-pool model on clean held-out tokens. */
+export const LEARNED_DEPTH_AS_FALLBACK = false;
+
 export const NO_EDGE_NOTE =
   "Sizing note: no positive edge found historically for pools like this (empirical Kelly 0, max size $0); any size is speculation. The verdict above reflects this pool's own risk, not expected profit.";
 
@@ -403,7 +406,7 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
   const lBand = l ? `${l.impactBandPct[0].toFixed(2)}-${l.impactBandPct[1].toFixed(2)}%` : "";
   const lEst = l
     ? `learned-depth estimate ${l.priceImpactPct.toFixed(2)}% (${Math.round(l.bandLevel * 100)}% band ${lBand}; effective depth ${l.depthMultiple.toFixed(2)}x the deepest pool's reserve` +
-      `${l.applies ? "" : "; not used for this token: below the liquid-token gate, where it was less accurate"})`
+      `${l.applies ? "" : "; reference only: worse than the single-pool model on clean held-out tokens"})`
     : "";
   if (!m) return [];
   const tBand = t ? `${t.impactBandPct[0].toFixed(2)}-${t.impactBandPct[1].toFixed(2)}%` : "";
@@ -439,7 +442,7 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
     out.push(
       `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${tEst}: the order split across the token's pools ` +
         `${t!.venues > 1 && t!.secondaryWeight !== 1 ? `(pools other than the deepest at a fitted ${t!.secondaryWeight}x of their listed reserve) ` : ""}` +
-        `see docs/METHODOLOGY.md, "Token-wide impact"; single-pool ${est}.`,
+        `see docs/METHODOLOGY.md, "Token-wide impact"; single-pool ${est}${l ? `; ${lEst}` : ""}.`,
     );
   } else {
     out.push(
@@ -587,13 +590,15 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
         deepestDex: lc.deepestDex,
         venues: lc.venues,
         impactCapUsd: learnedDepthMaxSize(SIZING_ASSUMPTIONS.maxImpactPct, f, ldc, cal),
-        applies: learnedDepthApplies(f, ldc),
+        // Reference only (2026-12-08): on clean held-out tokens v3 is worse than the single-pool model even above the
+        // liquid-token gate (median |log ratio| 0.29 vs 0.19; at $100k 0.41 vs 0.15), so it is never the fallback.
+        applies: LEARNED_DEPTH_AS_FALLBACK && learnedDepthApplies(f, ldc),
         calibration: lc.calibration,
       };
     }
   }
-  // Fallback cost without Jupiter: the learned depth for a liquid token (venues >= the calibration's gate), else the
-  // token-wide model when it has an estimate, else the single-pool model (docs/METHODOLOGY.md, "Learned depth"). With
+  // Fallback cost without Jupiter: the token-wide model when it has an estimate, else the single-pool model (the learned
+  // depth would be used for a liquid token only if LEARNED_DEPTH_AS_FALLBACK were on) (docs/METHODOLOGY.md, "Learned depth"). With
   // Jupiter, the verdict uses Jupiter.
   const modelBasis: RiskCard["modelBasis"] = learnedCost?.applies ? "learned-depth" : tokenCost ? "token-wide" : "single-pool";
   const fb = modelBasis === "learned-depth" ? learnedCost! : modelBasis === "token-wide" ? tokenCost! : null;

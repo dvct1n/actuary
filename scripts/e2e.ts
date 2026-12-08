@@ -178,7 +178,7 @@ async function main() {
     const ld = ((await mvj.getByTestId("learned-depth").first().textContent({ timeout: 2000 }).catch(() => "")) ?? "").trim();
     c(
       `Model vs Jupiter section has the learned-depth row (${ld.slice(0, 80) || (tw || twNote ? "absent" : "missing")})`,
-      /Learned depth \(model v3, (the fallback|reference only: long-tail token)\)\s*\d+\.\d+%/.test(ld) || (ld === "" && (twNote || !tw)),
+      /Learned depth \(model v3, (the fallback|reference only)\)\s*\d+\.\d+%/.test(ld) || (ld === "" && (twNote || !tw)),
     );
     await p.evaluate(() => window.scrollTo(0, 330));
     await p.waitForTimeout(300);

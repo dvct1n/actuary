@@ -116,7 +116,7 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
         )}
         {l && (
           <div data-testid="learned-depth">
-            <div className="text-xs text-muted-foreground">Learned depth (model v3{l.applies ? ", the fallback" : ", reference only: long-tail token"})</div>
+            <div className="text-xs text-muted-foreground">Learned depth (model v3{l.applies ? ", the fallback" : ", reference only"})</div>
             <div className="num text-lg font-semibold text-foreground" data-testid="learned-depth-impact">{l.priceImpactPct.toFixed(3)}%</div>
             <div className="text-xs text-muted-foreground">
               {Math.round(l.bandLevel * 100)}% band {lBand} · {lDepth}

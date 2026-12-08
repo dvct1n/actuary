@@ -377,7 +377,7 @@ export function renderDailyMarkdown(records: DailyRecord[]): string {
   lines.push("");
   lines.push("Per day (clean held-out quotes). Cells: median |error| pp / median |log ratio| / within 2x / 90% band coverage.");
   lines.push("");
-  lines.push("| day | SOL $ | clean tokens scored / clean panel | quotes scored / planned (whole panel) | pathological | gate: learned depth | D_eff drift vs day 1 (median log, median abs) | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |");
+  lines.push("| day | SOL $ | clean tokens scored / clean panel | quotes scored / planned (whole panel) | pathological | gate: learned depth | D_eff drift vs day 1 (median log, median abs) | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |");
   lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const r of rs) {
     const a = r.metrics.find((g) => g.group === "all")!;
@@ -392,7 +392,7 @@ export function renderDailyMarkdown(records: DailyRecord[]): string {
     lines.push("");
     lines.push("In-sample control (panel tokens with a pool in a fit / calibration set; not held-out, shown for transparency).");
     lines.push("");
-    lines.push("| day | tokens scored | quotes | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |");
+    lines.push("| day | tokens scored | quotes | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |");
     lines.push("| --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const r of withControl) {
       const a = r.metricsInSample.find((g) => g.group === "all")!;
@@ -406,7 +406,7 @@ export function renderDailyMarkdown(records: DailyRecord[]): string {
   lines.push("");
   lines.push(`Pooled over ${rs.length} day(s) by group, clean tokens (per-day statistics averaged with quote-count weights; n = quotes over all days).`);
   lines.push("");
-  lines.push("| group | n | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |");
+  lines.push("| group | n | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |");
   lines.push("| --- | --- | --- | --- | --- | --- | --- |");
   const pooled = pooledMetrics(rs);
   for (const g of REPORT_GROUPS) {

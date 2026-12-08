@@ -1025,10 +1025,13 @@ venue, 7 with no route. Of the 310 tokens, 124 are "liquid" (venue reserves >= $
   test 94 / 593. Coefficients use train only, the band uses calibration only, the test tokens are used for the table below.
 - **Conformal band** (split conformal on calibration tokens, 90%): log((Jupiter + 0.02) / (model + 0.02)) in
   [-1.95, 2.28] overall (per-size bands are in the calibration file). Its coverage on the calibration tokens is 92.0%.
-- **Gating rule (what the Risk Card uses)**: v3 is used as the fallback cost only where the token's total listed venue
-  reserve is >= $1M (`learnedDepthApplies`, gate `minTotalReserveUsd` = 1,000,000). Below that, the card keeps the token-wide
-  model (or the single-pool model), and shows the v3 number labelled "reference only". With Jupiter available, verdict and sizing
-  still use Jupiter; the divergence flag compares Jupiter with the fallback model's band.
+- **Gating rule (designed; switched off 2026-12-08)**: v3 was used as the fallback cost only where the token's total listed
+  venue reserve is >= $1M (`learnedDepthApplies`, gate `minTotalReserveUsd` = 1,000,000). The clean held-out evaluation
+  (below) showed v3 losing to the single-pool model even on liquid clean tokens, so `LEARNED_DEPTH_AS_FALLBACK = false`
+  in `src/lib/server/riskcard.ts`: the Risk Card shows the v3 number labelled "reference only" for every token, and the
+  fallback without Jupiter is the token-wide model (or the single-pool model). With Jupiter available, verdict and sizing
+  use Jupiter; the divergence flag compares Jupiter with the fallback model's band. The daily benchmark still reports the
+  "gated (v3 if liquid)" column so the rule can be re-enabled if clean data ever supports it.
 - Fitted D_eff / R_deep at $10k: liquid tokens median 0.99 (p10 0.71, p90 36.2; the tail is the proprietary-venue
   tokens), long-tail median 1.10 (p10 0.39, p90 1.43).
 
@@ -1041,7 +1044,7 @@ Cells: median |error| (pp) / median |log ratio| of impact (Jupiter / model) / wi
 and token-wide are the earlier models (single-pool band, token-wide band); v3 and gated use the v3 band (gated = v3 where
 the gate applies, else token-wide). The multi-venue group is only printed overall (not per size).
 
-| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |
 | --- | --- | --- | --- | --- | --- | --- |
 | all | 593 / 94 | 0.283 | 0.046 / 0.22 / 68% / 96% | 0.050 / 0.23 / 67% / 96% | 0.086 / 0.25 / 70% / 96% | 0.058 / 0.24 / 69% / 97% |
 | multi-venue | 346 / 49 | 0.222 | 0.107 / 0.52 / 57% / 94% | 0.126 / 0.52 / 56% / 94% | 0.125 / 0.47 / 61% / 95% | 0.116 / 0.48 / 60% / 95% |
@@ -1087,7 +1090,7 @@ tables are in `data/benchmarks/jupiter-depth-2026-12-07.json` (`heldOutClean`, `
 
 Clean test tokens (43 tokens, 280 quotes):
 
-| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |
 | --- | --- | --- | --- | --- | --- | --- |
 | all | 280 / 43 | 0.569 | 0.042 / 0.04 / 74% / 95% | 0.047 / 0.05 / 73% / 95% | 0.132 / 0.17 / 75% / 95% | 0.079 / 0.12 / 74% / 95% |
 | multi-venue | 113 / 17 | 0.607 | 0.393 / 0.67 / 51% / 89% | 0.525 / 0.71 / 49% / 88% | 0.585 / 0.54 / 55% / 87% | 0.514 / 0.70 / 50% / 88% |
@@ -1103,7 +1106,7 @@ Clean test tokens (43 tokens, 280 quotes):
 
 In-sample test tokens (control; 51 tokens, 313 quotes):
 
-| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |
 | --- | --- | --- | --- | --- | --- | --- |
 | all | 313 / 51 | 0.107 | 0.046 / 0.38 / 62% / 96% | 0.051 / 0.38 / 62% / 96% | 0.058 / 0.34 / 65% / 98% | 0.048 / 0.34 / 65% / 98% |
 | multi-venue | 233 / 32 | 0.102 | 0.046 / 0.47 / 60% / 97% | 0.063 / 0.48 / 60% / 97% | 0.053 / 0.41 / 64% / 98% | 0.051 / 0.39 / 64% / 99% |
@@ -1156,7 +1159,7 @@ numbers are in-sample; the held-out evidence is the table above.
   was designed after seeing v3 hurt long-tail and single-venue tokens on the test tokens. The CV runs (`cv2`-`cv9`) did not
   print a test table. Read the gated numbers as optimistic; the CV and calibration numbers were computed without the
   test tokens.
-- v3 hurts long-tail and single-venue tokens (above), so it only replaces the token-wide fallback for liquid tokens; the
+- v3 hurts long-tail and single-venue tokens (above), so the gate limited it to liquid tokens; the
   per-token gain for liquid tokens shows in median log ratio on all 94 test tokens but not on the 17 clean liquid tokens
   (see "Clean held-out"), and the median |error| in pp does not improve on either.
 - 94 test tokens, 46 of them liquid; $100k has 61 tokens (41 liquid). The 15 coefficients are fitted on 151 tokens.
@@ -1221,13 +1224,13 @@ Held-out metrics use **clean tokens only**: no pool of the token in any shipped 
 
 Per day (clean held-out quotes). Cells: median |error| pp / median |log ratio| / within 2x / 90% band coverage.
 
-| day | SOL $ | clean tokens scored / clean panel | quotes scored / planned (whole panel) | pathological | gate: learned depth | D_eff drift vs day 1 (median log, median abs) | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| day | SOL $ | clean tokens scored / clean panel | quotes scored / planned (whole panel) | pathological | gate: learned depth | D_eff drift vs day 1 (median log, median abs) | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-08 | 59.46 | 55 ¹ / 64 | 265 / 853 | 1 | 46 | baseline | 0.865 | 0.044 / 0.04 / 74% / 95% | 0.062 / 0.05 / 74% / 95% | 0.141 / 0.15 / 78% / 95% | 0.102 / 0.08 / 75% / 95% |
 
 In-sample control (panel tokens with a pool in a fit / calibration set; not held-out, shown for transparency).
 
-| day | tokens scored | quotes | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| day | tokens scored | quotes | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-08 | 50 | 262 | 0.199 | 0.071 / 0.38 / 63% / 95% | 0.076 / 0.39 / 63% / 95% | 0.072 / 0.37 / 65% / 94% | 0.063 / 0.40 / 63% / 94% |
 
@@ -1235,7 +1238,7 @@ In-sample control (panel tokens with a pool in a fit / calibration set; not held
 
 Pooled over 1 day(s) by group, clean tokens (per-day statistics averaged with quote-count weights; n = quotes over all days).
 
-| group | n | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| group | n | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (v3 if liquid) |
 | --- | --- | --- | --- | --- | --- | --- |
 | all | 265 | 0.865 | 0.044 / 0.04 / 74% / 95% | 0.062 / 0.05 / 74% / 95% | 0.141 / 0.15 / 78% / 95% | 0.102 / 0.08 / 75% / 95% |
 | liquid | 94 | 0.190 | 0.029 / 0.48 / 59% / 97% | 0.055 / 0.50 / 62% / 97% | 0.115 / 0.42 / 65% / 95% | 0.115 / 0.42 / 65% / 95% |

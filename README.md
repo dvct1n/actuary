@@ -187,12 +187,13 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   slightly better than the single-pool model (median |log ratio| 0.86 vs 0.97 at $100k) because most of the missing depth sits in venues
   CoinGecko does not list. Only 8 of those 34 tokens are clean held-out (no pool in any model's fit / calibration set), too few
   to confirm even that ([METHODOLOGY](docs/METHODOLOGY.md#token-wide-impact)).
-- **Learned effective depth (impact model v3).** The fallback cost for liquid tokens (venues >= $1M) is the deepest venue's curve on an effective
-  depth learned from Jupiter best-route quotes (ridge, grouped CV, conformal band). On the 94 test tokens it looked better on liquid
+- **Learned effective depth (impact model v3), reference only.** The deepest venue's curve on an effective depth learned
+  from Jupiter best-route quotes (ridge, grouped CV, conformal band). On the 94 test tokens it looked better on liquid
   tokens (median |log ratio| at $100k 0.57 vs 0.97 single-pool), but 51 of them trade in a pool that fitted or calibrated the models;
-  on the 16 clean liquid tokens at $100k it is worse (0.41 vs 0.15), so its liquid-token gain is not supported held out. It hurts
-  long-tail and single-venue tokens, so they keep the token-wide model; one day of data; a daily benchmark on a fixed panel scores
-  clean tokens only ([METHODOLOGY](docs/METHODOLOGY.md#learned-effective-depth-v3)).
+  on the clean liquid tokens it is worse than the single-pool model (0.29 vs 0.19 over all sizes, 0.41 vs 0.15 at $100k).
+  So since 2026-12-08 the Risk Card shows v3 for reference only and never uses it as the fallback cost; without Jupiter
+  the fallback is the token-wide model, else the single-pool model. A daily benchmark on a fixed panel keeps scoring it on
+  clean tokens ([METHODOLOGY](docs/METHODOLOGY.md#learned-effective-depth-v3)).
 - **Mainnet swap is gated.** The "Swap via Jupiter (mainnet)" button stays disabled unless `NEXT_PUBLIC_ENABLE_MAINNET_SWAP=true`
   **and** `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`. The shipped configuration is devnet and paper trading.
 - **Receipts on devnet.** A result is serialized as canonical JSON (sorted keys, numbers written exactly as JS's shortest

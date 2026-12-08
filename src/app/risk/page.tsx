@@ -4,7 +4,7 @@ import { ExampleChips } from "@/components/ExampleChips";
 import { EXAMPLE_BANKROLL_USD, EXAMPLE_SIZE_USD, RISK_EXAMPLES } from "@/lib/examples";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
-import { ArrowRightLeft, BadgeCheck, CircleCheck, Copy, Info, Link2, NotebookPen, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowRightLeft, BadgeCheck, CircleCheck, Copy, Info, Link2, NotebookPen, ShieldAlert, TriangleAlert, Zap } from "lucide-react";
 import { toast } from "sonner";
 import type { RiskCard } from "@/lib/types";
 import { Panel } from "@/components/Attribution";
@@ -366,12 +366,15 @@ export default function RiskPage() {
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={() => copyBlink("site")} data-testid="copy-blink"><Link2 aria-hidden />Copy Blink link</Button>
                 <Button variant="ghost" onClick={() => copyBlink("raw")}><Copy aria-hidden />Copy raw action URL</Button>
+                <Button asChild variant="outline" data-testid="open-blink-preview">
+                  <a href={`/blink?url=${encodeURIComponent(`/risk/${card.card.pool.address}?sizeUsd=${card.sizeUsd}&bankrollUsd=${card.bankrollUsd}`)}`}><Zap aria-hidden />Open in Blink preview</a>
+                </Button>
                 <Button variant="ghost" onClick={() => copyBlink("dial")}><Copy aria-hidden />dial.to preview (third-party)</Button>
               </div>
               {blinkMsg && <p className="num mt-3 rounded-2xl border bg-surface p-2 text-[11px] break-all text-foreground/90">{blinkMsg}</p>}
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
                 The Blink shows this card (death probabilities, slippage, verdict) and builds a devnet Memo receipt for the wallet to sign. Base URL: <span className="num text-foreground/90">{siteUrl}</span> (set NEXT_PUBLIC_SITE_URL).
-                The Blink link is this site&apos;s own page URL; our actions.json maps it to the Action, so Phantom and Blink-enabled clients unfurl it. Inline rendering on X needs the domain registered with the Blinks directory. The dial.to preview is a third-party site and may be unavailable. A localhost URL only works from a browser on this machine.
+                The Blink link is this site&apos;s own page URL; our actions.json maps it to the Action, so Phantom and Blink-enabled clients unfurl it. Inline rendering on X needs the domain registered with the Blinks directory. Open in Blink preview shows the Blink exactly as a client renders it and lets your wallet sign the devnet receipt, with no third-party site. The dial.to preview is a third-party site and may be unavailable. A localhost URL only works from a browser on this machine.
               </p>
             </Panel>
           </div>

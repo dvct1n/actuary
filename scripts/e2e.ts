@@ -15,6 +15,8 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { Keypair, Transaction } from "@solana/web3.js";
+import { checkReceiptTransaction } from "../src/lib/solana/blink-client";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=") as [string, string]));
 const BASE = (args.base ?? "http://localhost:3200").replace(/\/$/, "");
@@ -209,6 +211,25 @@ async function main() {
     c("GET /api/actions/riskcard returns a Solana Action", get.ok() && typeof gj.title === "string" && Array.isArray(gj.links?.actions));
     const aj = await (await p.request.get(`${BASE}/actions.json`)).json();
     c("/actions.json has rules", Array.isArray(aj.rules) && aj.rules.length > 0);
+  });
+
+  await run("blink", `/blink?url=${encodeURIComponent(`/risk/${POOL}?sizeUsd=500&bankrollUsd=10000`)}`, async (p, c) => {
+    await p.getByTestId("blink-card").waitFor(T);
+    c("Blink preview renders the Action card", /Actuary Risk Card/.test((await p.getByTestId("blink-title").textContent()) ?? ""));
+    c("Blink preview shows the actions.json -> GET -> POST steps", await p.getByTestId("blink-steps").isVisible());
+    c("transaction button asks to connect a wallet first", /Connect wallet/.test((await p.getByTestId("blink-action").textContent()) ?? ""));
+    const img = p.getByTestId("blink-card").locator("img");
+    await p.waitForFunction((el: Element) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0, await img.elementHandle(), { timeout: 30000 });
+    c("Blink image (OG risk card) loaded", true);
+    // The POST a wallet would sign: memo-only, paid by the wallet.
+    const payer = Keypair.generate().publicKey;
+    const post = await p.request.post(`${BASE}/api/actions/riskcard?pool=${POOL}&sizeUsd=500&bankrollUsd=10000`, { data: { account: payer.toBase58() } });
+    const pj = await post.json();
+    const tx = pj.transaction ? Transaction.from(Buffer.from(pj.transaction, "base64")) : null;
+    c("POST returns a memo-only devnet tx the preview would sign", post.ok() && !!tx && checkReceiptTransaction(tx, payer).ok);
+    const r = await p.request.get(`${BASE}/risk/${POOL}?sizeUsd=777&bankrollUsd=9000`, { maxRedirects: 0 });
+    const loc = r.headers()["location"] ?? "";
+    c("/risk/<pool> keeps sizeUsd and bankrollUsd", /sizeUsd=777/.test(loc) && /bankrollUsd=9000/.test(loc));
   });
 
   await run("autopsy", "/autopsy", async (p, c) => {

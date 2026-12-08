@@ -1,7 +1,13 @@
 import { redirect } from "next/navigation";
 
-/** Shareable page URL that /actions.json maps to the Blink: /risk/<pool or mint> -> /risk?pool=... */
-export default async function Page({ params }: { params: Promise<{ pool: string }> }) {
+/** Shareable page URL that /actions.json maps to the Blink: /risk/<pool or mint>?sizeUsd=..&bankrollUsd=.. -> /risk?pool=...&... */
+export default async function Page({ params, searchParams }: { params: Promise<{ pool: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { pool } = await params;
-  redirect(`/risk?pool=${encodeURIComponent(pool)}`);
+  const sp = await searchParams;
+  const q = new URLSearchParams({ pool });
+  for (const k of ["sizeUsd", "bankrollUsd"]) {
+    const v = sp[k];
+    if (typeof v === "string" && v) q.set(k, v);
+  }
+  redirect(`/risk?${q.toString()}`);
 }

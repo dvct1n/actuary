@@ -253,7 +253,7 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   (and map NaN/Infinity to null), so a v1 MATCH cannot detect edits smaller than 1e-10; the Verify tab says so.
   Receipts and the Blink refuse to write unless the RPC's genesis hash is devnet.
 - **Blink / Solana Actions.** `/api/actions/riskcard` returns the Risk Card as an Action (GET) and a devnet Memo receipt
-  transaction (POST); `/actions.json` maps `/risk/*` to it. The Risk page copies the site's own `/risk/<pool>` URL (dial.to preview kept as an optional third-party link). Blinks render inline on X only for
+  transaction (POST); `/actions.json` maps `/risk/*` to it. The Risk page copies the site's own `/risk/<pool>` URL (dial.to preview kept as an optional third-party link). `/blink` is a built-in minimal Blink client: it resolves the link through `/actions.json`, renders the Action, POSTs the wallet, checks the returned transaction is memo-only and paid by the wallet, and signs it on devnet. Blinks render inline on X only for
   registered HTTPS domains; on localhost, test with dial.to from the same machine.
 
 ## Honest numbers

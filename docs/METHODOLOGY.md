@@ -859,6 +859,9 @@ DAMM v2, Raydium, Scorch (101), Hadron (95).
 
 ### Held-out results (34 test tokens)
 
+**Partly in-sample**: 26 of these 34 tokens trade in a pool that fitted or calibrated a model (see "Clean held-out" at the
+end of this section; 8 are clean).
+
 Single-pool = the calibrated model on the token's deepest venue (family curve; no Jupiter probe). Plain split = all
 venues at full reserve, k = 1. Token-wide = the fitted model. Cells: median |error| (pp) / median |log ratio| / median
 log ratio (Jupiter / model; < 0: the model overstates impact) / within 2x / 90% band coverage.
@@ -896,6 +899,49 @@ shrank single-venue tokens; worse); (3) the weight w, with the criterion on quot
 (mean over sizes) and the exclusion of pools where the token is the quote of another non-major token (it let a $1.6B
 fake-stablecoin pool become a token's deepest venue) came after those looks, so the test tokens are no longer a clean
 hold-out: read the table as optimistic.
+
+**Clean held-out (added 2026-12-08).** The token split hashes the mint (`tok:<mint>`), while the single-pool calibration split hashes the **pool address**. The
+two splits are independent, and many labelled tokens were taken from the pool benchmark's pools, so a test token can trade
+in a pool whose Jupiter quotes fitted the single-pool family curves (train-fit) or their band (train-calibration). The
+token-wide and learned-depth models evaluate those same family curves on the token's venues, so such a token is partly
+in-sample for all of them. `data/benchmarks/fitcal-pools.json` (`scripts/fitcal-pools.ts`) lists every pool in a shipped
+model's fit / calibration set: the single-pool model's 210 train-fit / train-cal pools, the venues of the token-wide
+model's 90 train + calibration tokens (281 pools) and the venues of the learned-depth model's 216 train + calibration
+tokens (1,151 pools). A test token is **clean** when no pool of its CoinGecko token -> pools list is in that set. Only **8 of the 34 test tokens are clean** (60 quotes); 26 (185 quotes)
+have a pool in a fit / calibration set. The tables below are recomputed from the 2026-12-07 quotes with the shipped
+calibration (no refit, no new quote: `npx tsx scripts/jupiter-token-benchmark.ts --phase=heldout-clean`, which first checks
+that it reproduces the table above exactly); both are in `data/benchmarks/jupiter-token-2026-12-07.json`
+(`heldOutClean`, `heldOutInSample`).
+
+Clean test tokens:
+
+| group | quotes / tokens | Jupiter median % | single-pool | plain split | token-wide |
+| --- | --- | --- | --- | --- | --- |
+| all | 60 / 8 | 0.581 | 0.040 / 0.01 / -0.00 / 65% / 83% | 0.064 / 0.15 / +0.00 / 65% / — | 0.027 / 0.01 / +0.00 / 63% / 83% |
+| multi-venue | 36 / 5 | 0.427 | 0.354 / 1.33 / +0.13 / 42% / 72% | 0.490 / 1.19 / +0.17 / 42% / — | 0.374 / 1.41 / +0.14 / 39% / 72% |
+| single-venue (control) | 24 / 3 | 0.854 | 0.002 / 0.00 / -0.00 / 100% / 100% | 0.002 / 0.00 / -0.00 / 100% / — | 0.002 / 0.00 / -0.00 / 100% / 100% |
+| all, ≥ $10k | 28 / 8 | 7.876 | 0.117 / 0.01 / -0.00 / 71% / 86% | 0.490 / 0.14 / +0.00 / 68% / — | 0.074 / 0.01 / -0.00 / 64% / 86% |
+| multi, $100 | 10 / 5 | 0.056 | 0.190 / 1.45 / +0.14 / 40% / 80% | 0.054 / 1.18 / -0.00 / 40% / — | 0.103 / 1.18 / +0.14 / 50% / 80% |
+| multi, $1k | 10 / 5 | 0.315 | 2.059 / 2.50 / +0.59 / 30% / 60% | 0.217 / 1.97 / +0.17 / 40% / — | 1.451 / 2.25 / +0.60 / 30% / 60% |
+| multi, $10k | 9 / 5 | 3.036 | 14.928 / 1.61 / -0.01 / 44% / 56% | 1.229 / 1.79 / +0.20 / 33% / — | 11.840 / 1.75 / +0.01 / 33% / 56% |
+| multi, $100k | 7 / 4 | 23.858 | 5.035 / 0.62 / +0.13 / 57% / 100% | 3.094 / 0.46 / +0.37 / 57% / — | 4.788 / 0.72 / +0.15 / 43% / 100% |
+
+In-sample test tokens (control):
+
+| group | quotes / tokens | Jupiter median % | single-pool | plain split | token-wide |
+| --- | --- | --- | --- | --- | --- |
+| all | 185 / 26 | 0.120 | 0.041 / 0.41 / -0.00 / 63% / 98% | 0.072 / 0.55 / +0.12 / 58% / — | 0.050 / 0.38 / +0.02 / 63% / 97% |
+| multi-venue | 140 / 18 | 0.118 | 0.044 / 0.48 / -0.00 / 60% / 98% | 0.099 / 0.62 / +0.30 / 54% / — | 0.060 / 0.48 / +0.03 / 61% / 97% |
+| single-venue (control) | 45 / 8 | 0.131 | 0.034 / 0.09 / +0.00 / 71% / 98% | 0.034 / 0.09 / +0.00 / 71% / — | 0.034 / 0.09 / +0.00 / 71% / 98% |
+| all, ≥ $10k | 87 / 25 | 0.667 | 0.236 / 0.63 / -0.27 / 53% / 95% | 0.371 / 0.74 / +0.01 / 48% / — | 0.366 / 0.58 / -0.16 / 54% / 94% |
+| multi, $100 | 36 / 18 | 0.014 | 0.007 / 0.20 / -0.00 / 75% / 100% | 0.017 / 0.45 / +0.21 / 69% / — | 0.010 / 0.20 / +0.07 / 75% / 100% |
+| multi, $1k | 36 / 18 | 0.073 | 0.023 / 0.43 / +0.00 / 67% / 100% | 0.041 / 0.57 / +0.45 / 61% / — | 0.030 / 0.41 / +0.17 / 67% / 100% |
+| multi, $10k | 36 / 18 | 0.379 | 0.112 / 0.56 / -0.26 / 58% / 100% | 0.269 / 0.80 / +0.27 / 44% / — | 0.120 / 0.46 / -0.14 / 58% / 97% |
+| multi, $100k | 32 / 16 | 3.431 | 1.320 / 1.01 / -0.72 / 38% / 91% | 1.633 / 1.01 / +0.10 / 41% / — | 1.312 / 0.88 / -0.60 / 41% / 91% |
+
+Eight tokens (5 multi-venue) are too few to say anything about the token-wide model held out: on them it is about equal to
+the single-pool model (multi-venue median |log ratio| 1.41 vs 1.33), and the all-token row is dominated by three
+single-venue tokens where both are exact. The table above is mostly in-sample for the family curves both models use.
 
 ### How the Risk Card uses it
 
@@ -978,6 +1024,9 @@ venue, 7 with no route. Of the 310 tokens, 124 are "liquid" (venue reserves >= $
 
 ### Held-out results (94 test tokens, 593 quotes)
 
+**Partly in-sample**: 51 of these 94 tokens trade in a pool that fitted or calibrated a model; the clean held-out table
+(43 tokens) is in "Clean held-out" below and changes the liquid-token conclusion.
+
 Cells: median |error| (pp) / median |log ratio| of impact (Jupiter / model) / within 2x / 90% band coverage. Single-pool
 and token-wide are the earlier models (single-pool band, token-wide band); v3 and gated use the v3 band (gated = v3 where
 the gate applies, else token-wide). The multi-venue group is only printed overall (not per size).
@@ -1012,6 +1061,68 @@ Reading:
 - Band coverage on the test tokens is 95-98% for v3 and gated overall (96% / 97%), wide like the earlier bands; single-pool
   at $100k on liquid tokens covers only 87%, v3 96%.
 
+### Clean held-out (added 2026-12-08)
+
+The token split hashes the mint (`tok:<mint>`), while the single-pool calibration split hashes the **pool address**. The
+two splits are independent, and many labelled tokens were taken from the pool benchmark's pools, so a test token can trade
+in a pool whose Jupiter quotes fitted the single-pool family curves (train-fit) or their band (train-calibration). The
+token-wide and learned-depth models evaluate those same family curves on the token's venues, so such a token is partly
+in-sample for all of them. `data/benchmarks/fitcal-pools.json` (`scripts/fitcal-pools.ts`) lists every pool in a shipped
+model's fit / calibration set: the single-pool model's 210 train-fit / train-cal pools, the venues of the token-wide
+model's 90 train + calibration tokens (281 pools) and the venues of the learned-depth model's 216 train + calibration
+tokens (1,151 pools). A test token is **clean** when no pool of its CoinGecko token -> pools list is in that set. **51 of the 94 test tokens** (313 quotes) have such a pool; **43 are clean** (280 quotes). Recomputed from the
+2026-12-07 quotes with the shipped calibration (no refit, no new quote:
+`npx tsx scripts/jupiter-depth-benchmark.ts --phase=heldout-clean`, which first reproduces the table above exactly); both
+tables are in `data/benchmarks/jupiter-depth-2026-12-07.json` (`heldOutClean`, `heldOutInSample`).
+
+Clean test tokens (43 tokens, 280 quotes):
+
+| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| --- | --- | --- | --- | --- | --- | --- |
+| all | 280 / 43 | 0.569 | 0.042 / 0.04 / 74% / 95% | 0.047 / 0.05 / 73% / 95% | 0.132 / 0.17 / 75% / 95% | 0.079 / 0.12 / 74% / 95% |
+| multi-venue | 113 / 17 | 0.607 | 0.393 / 0.67 / 51% / 89% | 0.525 / 0.71 / 49% / 88% | 0.585 / 0.54 / 55% / 87% | 0.514 / 0.70 / 50% / 88% |
+| single-venue | 167 / 26 | 0.550 | 0.013 / 0.01 / 90% / 99% | 0.013 / 0.01 / 90% / 99% | 0.067 / 0.10 / 89% / 100% | 0.029 / 0.04 / 90% / 99% |
+| all, $10k | 78 / 42 | 2.337 | 0.100 / 0.03 / 72% / 95% | 0.174 / 0.04 / 73% / 94% | 0.206 / 0.14 / 74% / 94% | 0.172 / 0.11 / 73% / 94% |
+| all, $100k | 56 / 32 | 16.667 | 0.285 / 0.02 / 68% / 98% | 0.414 / 0.05 / 68% / 98% | 2.351 / 0.23 / 70% / 100% | 0.977 / 0.11 / 68% / 98% |
+| liquid (≥ $1M) | 111 / 17 | 0.171 | 0.016 / 0.19 / 70% / 98% | 0.024 / 0.23 / 70% / 97% | 0.076 / 0.29 / 71% / 97% | 0.076 / 0.29 / 71% / 97% |
+| long-tail (< $1M) | 169 / 26 | 2.235 | 0.094 / 0.04 / 77% / 93% | 0.094 / 0.04 / 75% / 93% | 0.190 / 0.15 / 78% / 93% | 0.094 / 0.04 / 75% / 93% |
+| liquid, $10k | 29 / 17 | 0.894 | 0.024 / 0.31 / 59% / 100% | 0.054 / 0.44 / 62% / 97% | 0.092 / 0.34 / 62% / 97% | 0.092 / 0.34 / 62% / 97% |
+| liquid, $100k | 26 / 16 | 9.707 | 0.525 / 0.15 / 58% / 100% | 0.897 / 0.40 / 58% / 100% | 1.156 / 0.41 / 58% / 100% | 1.156 / 0.41 / 58% / 100% |
+| long-tail, $10k | 49 / 25 | 4.767 | 0.316 / 0.03 / 80% / 92% | 0.500 / 0.03 / 80% / 92% | 0.354 / 0.09 / 82% / 92% | 0.500 / 0.03 / 80% / 92% |
+| long-tail, $100k | 30 / 16 | 23.366 | 0.229 / 0.01 / 77% / 97% | 0.177 / 0.01 / 77% / 97% | 2.776 / 0.11 / 80% / 100% | 0.177 / 0.01 / 77% / 97% |
+
+In-sample test tokens (control; 51 tokens, 313 quotes):
+
+| group | quotes / tokens | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| --- | --- | --- | --- | --- | --- | --- |
+| all | 313 / 51 | 0.107 | 0.046 / 0.38 / 62% / 96% | 0.051 / 0.38 / 62% / 96% | 0.058 / 0.34 / 65% / 98% | 0.048 / 0.34 / 65% / 98% |
+| multi-venue | 233 / 32 | 0.102 | 0.046 / 0.47 / 60% / 97% | 0.063 / 0.48 / 60% / 97% | 0.053 / 0.41 / 64% / 98% | 0.051 / 0.39 / 64% / 99% |
+| single-venue | 80 / 19 | 0.147 | 0.042 / 0.11 / 69% / 96% | 0.042 / 0.11 / 69% / 96% | 0.075 / 0.16 / 69% / 96% | 0.048 / 0.11 / 69% / 96% |
+| all, $10k | 95 / 47 | 0.434 | 0.110 / 0.45 / 61% / 99% | 0.110 / 0.41 / 61% / 99% | 0.144 / 0.31 / 65% / 98% | 0.116 / 0.31 / 64% / 98% |
+| all, $100k | 60 / 29 | 2.016 | 0.695 / 1.00 / 42% / 83% | 0.660 / 0.88 / 43% / 85% | 0.671 / 0.59 / 52% / 95% | 0.606 / 0.60 / 52% / 95% |
+| liquid (≥ $1M) | 220 / 29 | 0.045 | 0.041 / 0.48 / 57% / 95% | 0.044 / 0.48 / 58% / 95% | 0.038 / 0.40 / 62% / 98% | 0.038 / 0.40 / 62% / 98% |
+| long-tail (< $1M) | 93 / 22 | 2.017 | 0.115 / 0.24 / 73% / 100% | 0.159 / 0.17 / 73% / 99% | 0.337 / 0.19 / 71% / 98% | 0.159 / 0.17 / 73% / 99% |
+| liquid, $10k | 61 / 28 | 0.102 | 0.051 / 0.60 / 56% / 98% | 0.051 / 0.52 / 56% / 98% | 0.057 / 0.51 / 61% / 97% | 0.057 / 0.51 / 61% / 97% |
+| liquid, $100k | 51 / 25 | 0.407 | 0.692 / 1.17 / 37% / 80% | 0.654 / 0.94 / 39% / 82% | 0.591 / 0.73 / 49% / 94% | 0.591 / 0.73 / 49% / 94% |
+| long-tail, $10k | 34 / 19 | 5.477 | 0.617 / 0.26 / 71% / 100% | 0.634 / 0.20 / 71% / 100% | 1.143 / 0.15 / 74% / 100% | 0.634 / 0.20 / 71% / 100% |
+| long-tail, $100k | 9 / 4 | 23.957 | 2.476 / 0.37 / 67% / 100% | 2.576 / 0.41 / 67% / 100% | 3.207 / 0.34 / 67% / 100% | 2.576 / 0.41 / 67% / 100% |
+
+Reading (old table vs clean):
+
+- **The clean set is a different mix**: 26 of its 43 tokens are single-venue and 26 long-tail, where the deepest pool is
+  the route and every model is close to exact. So the all-token rows *improve* on clean tokens (single-pool median |log
+  ratio| 0.22 → 0.04) while the in-sample tokens score worse (0.38). The contamination did not flatter the old table
+  overall; it mixed two populations.
+- **Liquid tokens, where v3 is gated in**: the old table showed v3 better than single-pool (median |log ratio| 0.35 vs
+  0.41 overall, 0.57 vs 0.97 at $100k). On the **17 clean liquid tokens** it is not: 0.29 vs 0.19 overall, 0.34 vs 0.31
+  at $10k and 0.41 vs 0.15 at $100k (16 tokens); the median |error| in pp is also worse (1.156 vs 0.525 at $100k). The
+  liquid gain of the old table comes from the in-sample tokens (0.40 vs 0.48; 0.73 vs 1.17 at $100k). With 17 tokens this
+  is weak evidence, but the claim that v3 improves liquid tokens is **not supported on clean held-out tokens**. The gate is
+  unchanged (no refit); the daily benchmark below scores clean tokens only and will add evidence over days.
+- **Long-tail tokens**: the old conclusion holds on clean tokens: v3 hurts (0.15 vs 0.04), the gated rule recovers
+  token-wide's numbers (0.04).
+- Band coverage on clean tokens: 92-100% by group for every model, except multi-venue (87-89%).
+
 ### Examples (both are train tokens, so their fit is in-sample)
 
 | token, size | Jupiter % | single-pool % | token-wide % | v3 % (90% band) | D_eff / R_deep |
@@ -1036,7 +1147,8 @@ numbers are in-sample; the held-out evidence is the table above.
   print a test table. Read the gated numbers as optimistic; the CV and calibration numbers were computed without the
   test tokens.
 - v3 hurts long-tail and single-venue tokens (above), so it only replaces the token-wide fallback for liquid tokens; the
-  per-token gain for liquid tokens is real in median log ratio but the median |error| in pp does not improve.
+  per-token gain for liquid tokens shows in median log ratio on all 94 test tokens but not on the 17 clean liquid tokens
+  (see "Clean held-out"), and the median |error| in pp does not improve on either.
 - 94 test tokens, 46 of them liquid; $100k has 61 tokens (41 liquid). The 15 coefficients are fitted on 151 tokens.
 - The gate at $1M is a threshold on listed reserve, not a fitted parameter, and it was chosen after the test table showed the long-tail loss (above).
 - The band is wide (log ratio -1.95 to 2.28, roughly 1/7x to 10x), so the divergence flag is a coarse check.
@@ -1051,51 +1163,80 @@ anything:
   benchmark plus 21 tokens of the same test split (hash of the mint) that no benchmark had quoted or fitted, added round robin
   over (DEX family of the deepest venue, liquid / long-tail) cells, the thinnest first. Family and class are frozen from the
   2026-12-07 pool lists so the groups stay fixed; the live gate is evaluated on each day's pool lists.
+- **Clean held-out tokens only** (added 2026-12-08, after the first run): a test-split token can still trade in a pool that
+  fitted or calibrated a model (see "Clean held-out" under the learned-depth section), so each panel token carries its pool
+  addresses (CoinGecko lists of 2026-12-07 and 2026-12-08) and a flag: **65 clean** tokens are the held-out panel, **50
+  in-sample** tokens (every one of them a depth-benchmark test token) stay as an **in-sample control group**, quoted and
+  reported separately, never in the held-out metrics. A clean token whose pool list of the day holds a fit / calibration
+  pool is scored with the control group that day. Replacing the in-sample tokens was tried from the cached candidates: of the
+  test-split tokens never quoted, three were clean with a venue and two of those were fake listings (FDV $49B and $10T), so
+  one in-sample token (HUMA, DAMM long-tail) was replaced by the remaining one (USCR, same cell, checked with 2 Jupiter
+  quotes): panel version `daily-panel-2026-12-08-r2`, 852 planned requests. A test
+  (`src/lib/bench/__tests__/daily.test.ts`) asserts that no clean token has a pool in the fit / calibration list.
 - **Quotes**: Jupiter lite-api best route (quotes only, about 1 request/s): a $1 buy and the matching $1 sell (references),
   buys at $100 / $1k / $10k / $100k up to half the total venue reserve, sells at every other of those sizes (alternating by
-  a hash of the mint): 854 planned requests, about 15 minutes. Measured impact = 1 - rate / rate of the $1 quote on the same
+  a hash of the mint): 852 planned requests (854 before the replacement above), about 15 minutes. Measured impact = 1 - rate / rate of the $1 quote on the same
   side; tokens whose $1 best-route round trip loses more than 20% are pathological (counted, not scored).
 - **Models** (frozen): single-pool calibrated on the deepest venue (with the single-pool band of the held-out table above,
   log-ratio quantiles -2.93 / 2.47 from the calibration tokens), token-wide (its multi / single-venue band), learned depth v3
   on every token (its per-size band), and **gated** = the Risk Card's rule on that day's pool lists (v3 when the total venue
   reserve is >= $1M, else token-wide, else single-pool). CoinGecko token -> pools lists are fetched the same day.
 - **Record**: `data/benchmarks/daily/<date>.json` holds aggregates only (metrics by group and model, coverage, pathological
-  count, D_eff by class and its per-token drift vs the first daily run). The per-token D_eff baseline is derived from
+  count, D_eff by class and its per-token drift vs the first daily run); `metrics` are the clean tokens', `metricsInSample` the control group's. The per-token D_eff baseline is derived from
   CoinGecko reserves and stays out of git (`data/cache/daily/`).
 - **Unattended**: Jupiter 429 / 5xx / network errors are retried with backoff (5, 15, 30, 60 s); three requests in a row
   that still fail, an exhausted request budget (900), CoinGecko failing for more than 20% of the panel or fewer than half
   of the planned quotes coming back abort the run. The command stages its output and only writes the record and this table
   after the quote run, the report and the benchmark tests all passed; on failure it exits non-zero with the repo unchanged.
 
-The original held-out numbers to compare with are in "Held-out results (94 test tokens, 593 quotes)" above (all tokens:
-single-pool 0.046 / 0.22 / 68% / 96%, gated 0.058 / 0.24 / 69% / 97%). The daily references are all $1 quotes; part of
+The original held-out numbers to compare with are in "Clean held-out" above (43 clean test tokens: single-pool 0.042 / 0.04
+/ 74% / 95%, gated 0.079 / 0.12 / 74% / 95%; the all-token table, 0.046 / 0.22 / 68% / 96% and 0.058 / 0.24 / 69% / 97%, is
+partly in-sample).
+
+**2026-12-08 record, before and after the clean filter.** The first run scored all 105 routed tokens as held-out (527
+quotes: single-pool 0.058 / 0.18 / 69% / 95%, token-wide 0.073 / 0.20 / 69% / 95%, v3 0.102 / 0.23 / 71% / 95%, gated
+0.073 / 0.20 / 69% / 95%). Re-scored from that run's own observations (`npx tsx scripts/jupiter-daily.ts
+--rescore=<scratch> --date=2026-12-08`; it first checks that they reproduce the committed metrics exactly; no new quote, no
+refit): 55 clean tokens / 265 quotes and 50 in-sample tokens / 262 quotes, in the tables below. As in the depth benchmark,
+the clean tokens are mostly long-tail (38 of 55), so the all-token row improves (single-pool median |log ratio| 0.18 → 0.04)
+while the liquid rows are close to the old ones (single-pool 0.42 → 0.48, v3 0.43 → 0.42 on 17 clean liquid tokens). The daily references are all $1 quotes; part of
 the original table used the pool benchmark's $10 / $100 best-route buys as references, so the two are close but not
 identical designs.
 
 <!-- daily-benchmark:start -->
 Days: 1 (2026-12-08 to 2026-12-08); panel daily-panel-2026-12-08. Generated by `npm run bench:daily`.
 
-Per day (all panel quotes). Cells: median |error| pp / median |log ratio| / within 2x / 90% band coverage.
+Held-out metrics use **clean tokens only**: no pool of the token in any shipped model's fit / calibration set (`data/benchmarks/fitcal-pools.json`). The in-sample control tokens are quoted the same way and reported separately below.
 
-| day | SOL $ | tokens scored / panel | quotes scored / planned | pathological | gate: learned depth | D_eff drift vs day 1 (median log, median abs) | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+Per day (clean held-out quotes). Cells: median |error| pp / median |log ratio| / within 2x / 90% band coverage.
+
+| day | SOL $ | clean tokens scored / clean panel | quotes scored / planned (whole panel) | pathological | gate: learned depth | D_eff drift vs day 1 (median log, median abs) | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-08 | 59.46 | 105 / 115 | 527 / 853 | 1 | 46 | baseline | 0.327 | 0.058 / 0.18 / 69% / 95% | 0.073 / 0.20 / 69% / 95% | 0.102 / 0.23 / 71% / 95% | 0.073 / 0.20 / 69% / 95% |
+| 2026-12-08 | 59.46 | 55 ¹ / 64 | 265 / 853 | 1 | 46 | baseline | 0.865 | 0.044 / 0.04 / 74% / 95% | 0.062 / 0.05 / 74% / 95% | 0.141 / 0.15 / 78% / 95% | 0.102 / 0.08 / 75% / 95% |
 
-Pooled over 1 day(s) by group (per-day statistics averaged with quote-count weights; n = quotes over all days).
+In-sample control (panel tokens with a pool in a fit / calibration set; not held-out, shown for transparency).
+
+| day | tokens scored | quotes | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-08 | 50 | 262 | 0.199 | 0.071 / 0.38 / 63% / 95% | 0.076 / 0.39 / 63% / 95% | 0.072 / 0.37 / 65% / 94% | 0.063 / 0.40 / 63% / 94% |
+
+¹ No new quote, no refit: 2026-12-08: filter applied on 2026-12-08, after the run, from its 527 scored quotes on 105 tokens (the original record scored all of them as held-out).
+
+Pooled over 1 day(s) by group, clean tokens (per-day statistics averaged with quote-count weights; n = quotes over all days).
 
 | group | n | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |
 | --- | --- | --- | --- | --- | --- | --- |
-| all | 527 | 0.327 | 0.058 / 0.18 / 69% / 95% | 0.073 / 0.20 / 69% / 95% | 0.102 / 0.23 / 71% / 95% | 0.073 / 0.20 / 69% / 95% |
-| liquid | 261 | 0.102 | 0.042 / 0.42 / 61% / 96% | 0.049 / 0.42 / 62% / 96% | 0.056 / 0.43 / 64% / 95% | 0.056 / 0.43 / 64% / 95% |
-| long-tail | 266 | 1.831 | 0.115 / 0.05 / 76% / 94% | 0.147 / 0.05 / 75% / 94% | 0.189 / 0.15 / 79% / 94% | 0.147 / 0.05 / 75% / 94% |
-| size:$100 | 138 | 0.034 | 0.008 / 0.11 / 72% / 96% | 0.010 / 0.13 / 72% / 95% | 0.021 / 0.22 / 74% / 94% | 0.010 / 0.13 / 72% / 95% |
-| size:$1k | 152 | 0.265 | 0.039 / 0.18 / 69% / 95% | 0.049 / 0.21 / 69% / 95% | 0.059 / 0.19 / 72% / 94% | 0.049 / 0.19 / 70% / 93% |
-| size:$10k | 133 | 1.961 | 0.168 / 0.13 / 71% / 95% | 0.205 / 0.17 / 74% / 96% | 0.210 / 0.17 / 74% / 95% | 0.205 / 0.18 / 74% / 95% |
-| size:$100k | 104 | 7.263 | 0.709 / 0.41 / 59% / 92% | 0.765 / 0.41 / 57% / 93% | 1.479 / 0.40 / 63% / 95% | 0.980 / 0.42 / 59% / 94% |
-| liquid $100k | 69 | 2.903 | 0.674 / 0.66 / 51% / 90% | 0.651 / 0.66 / 51% / 91% | 0.923 / 0.65 / 54% / 93% | 0.923 / 0.65 / 54% / 93% |
-| long-tail $100k | 35 | 24.064 | 2.614 / 0.05 / 74% / 97% | 3.861 / 0.09 / 69% / 97% | 3.480 / 0.21 / 80% / 100% | 3.861 / 0.09 / 69% / 97% |
-| buys | 381 | 0.337 | 0.054 / 0.17 / 69% / 96% | 0.061 / 0.19 / 69% / 95% | 0.105 / 0.23 / 71% / 95% | 0.071 / 0.20 / 69% / 95% |
-| sells | 146 | 0.287 | 0.065 / 0.18 / 68% / 92% | 0.103 / 0.22 / 66% / 95% | 0.090 / 0.23 / 72% / 93% | 0.090 / 0.21 / 69% / 94% |
+| all | 265 | 0.865 | 0.044 / 0.04 / 74% / 95% | 0.062 / 0.05 / 74% / 95% | 0.141 / 0.15 / 78% / 95% | 0.102 / 0.08 / 75% / 95% |
+| liquid | 94 | 0.190 | 0.029 / 0.48 / 59% / 97% | 0.055 / 0.50 / 62% / 97% | 0.115 / 0.42 / 65% / 95% | 0.115 / 0.42 / 65% / 95% |
+| long-tail | 171 | 2.201 | 0.049 / 0.03 / 83% / 94% | 0.087 / 0.04 / 81% / 95% | 0.161 / 0.12 / 85% / 95% | 0.087 / 0.04 / 81% / 95% |
+| size:$100 | 70 | 0.098 | 0.007 / 0.03 / 80% / 96% | 0.008 / 0.05 / 79% / 96% | 0.021 / 0.16 / 81% / 94% | 0.008 / 0.06 / 79% / 96% |
+| size:$1k | 79 | 0.320 | 0.041 / 0.04 / 71% / 92% | 0.057 / 0.07 / 71% / 95% | 0.090 / 0.16 / 76% / 92% | 0.049 / 0.12 / 73% / 92% |
+| size:$10k | 67 | 4.563 | 0.221 / 0.05 / 79% / 94% | 0.367 / 0.05 / 81% / 94% | 0.253 / 0.06 / 82% / 94% | 0.323 / 0.05 / 81% / 94% |
+| size:$100k | 49 | 15.844 | 0.289 / 0.05 / 65% / 98% | 0.650 / 0.13 / 63% / 98% | 2.272 / 0.21 / 69% / 100% | 0.928 / 0.14 / 65% / 98% |
+| liquid $100k | 27 | 9.701 | 0.359 / 0.26 / 52% / 100% | 0.650 / 0.60 / 52% / 100% | 1.053 / 0.43 / 56% / 100% | 1.053 / 0.43 / 56% / 100% |
+| long-tail $100k | 22 | 23.136 | 0.260 / 0.01 / 82% / 95% | 0.436 / 0.01 / 77% / 95% | 2.549 / 0.12 / 86% / 100% | 0.436 / 0.01 / 77% / 95% |
+| buys | 195 | 0.779 | 0.035 / 0.04 / 74% / 96% | 0.049 / 0.05 / 74% / 96% | 0.135 / 0.14 / 78% / 95% | 0.076 / 0.07 / 76% / 96% |
+| sells | 70 | 1.368 | 0.081 / 0.03 / 76% / 91% | 0.100 / 0.05 / 73% / 93% | 0.167 / 0.16 / 76% / 93% | 0.133 / 0.10 / 73% / 91% |
 <!-- daily-benchmark:end -->
 
 ## Known limitations of the death model

@@ -183,13 +183,16 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   coverage 61%, $1M (3 points). The backtest's honest mode uses this model (since bt3). Tables and caveats:
   [METHODOLOGY](docs/METHODOLOGY.md#cost-model-vs-jupiter).
 - **Token-wide impact.** The Risk Card also splits the order across all of the token's CoinGecko pools (`src/lib/core/token-impact.ts`,
-  water-filling on marginal cost; fallback cost when Jupiter is unavailable); on 34 held-out tokens vs Jupiter's best route it is only
+  water-filling on marginal cost; fallback cost when Jupiter is unavailable); on 34 test tokens vs Jupiter's best route it is only
   slightly better than the single-pool model (median |log ratio| 0.86 vs 0.97 at $100k) because most of the missing depth sits in venues
-  CoinGecko does not list ([METHODOLOGY](docs/METHODOLOGY.md#token-wide-impact)).
+  CoinGecko does not list. Only 8 of those 34 tokens are clean held-out (no pool in any model's fit / calibration set), too few
+  to confirm even that ([METHODOLOGY](docs/METHODOLOGY.md#token-wide-impact)).
 - **Learned effective depth (impact model v3).** The fallback cost for liquid tokens (venues >= $1M) is the deepest venue's curve on an effective
-  depth learned from Jupiter best-route quotes (ridge, grouped CV, conformal band; 94 held-out tokens: median |log ratio| at $100k on liquid
-  tokens 0.57 vs 0.97 single-pool). It hurts long-tail and single-venue tokens, so they keep the token-wide model; one day of data
-  ([METHODOLOGY](docs/METHODOLOGY.md#learned-effective-depth-v3)).
+  depth learned from Jupiter best-route quotes (ridge, grouped CV, conformal band). On the 94 test tokens it looked better on liquid
+  tokens (median |log ratio| at $100k 0.57 vs 0.97 single-pool), but 51 of them trade in a pool that fitted or calibrated the models;
+  on the 16 clean liquid tokens at $100k it is worse (0.41 vs 0.15), so its liquid-token gain is not supported held out. It hurts
+  long-tail and single-venue tokens, so they keep the token-wide model; one day of data; a daily benchmark on a fixed panel scores
+  clean tokens only ([METHODOLOGY](docs/METHODOLOGY.md#learned-effective-depth-v3)).
 - **Mainnet swap is gated.** The "Swap via Jupiter (mainnet)" button stays disabled unless `NEXT_PUBLIC_ENABLE_MAINNET_SWAP=true`
   **and** `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`. The shipped configuration is devnet and paper trading.
 - **Receipts on devnet.** A result is serialized as canonical JSON (sorted keys, numbers written exactly as JS's shortest

@@ -27,6 +27,7 @@ import {
   type TokenImpactCalibration,
   type TokenVenue,
 } from "../core";
+import type { FitCalSource } from "./fitcal";
 
 export const DAILY_SIZES_USD = [100, 1000, 10_000, 100_000] as const;
 /** Jupiter lite-api requests one daily run may spend (planned quotes + SOL price; retries count too). */
@@ -51,6 +52,16 @@ export interface PanelEntry {
   origin: "depth-test" | "hash-test";
   buySizesUsd: number[];
   sellSizesUsd: number[];
+  /**
+   * Every pool of the token's CoinGecko token -> pools lists on the build day and the first run (addresses only), and whether
+   * any of them is in a shipped model's fit / calibration set (src/lib/bench/fitcal.ts): "clean" tokens are the held-out
+   * panel; "in-sample" tokens are kept as an in-sample control group, quoted and reported separately, never in the held-out
+   * metrics.
+   */
+  pools: string[];
+  heldOut: "clean" | "in-sample";
+  /** For in-sample tokens: the models whose fit / calibration set holds one of its pools. */
+  inSampleVia?: FitCalSource[];
 }
 
 export interface DailyPanel {
@@ -62,6 +73,10 @@ export interface DailyPanel {
   singlePoolBand: { impact: [number, number]; provenance: string };
   sizesUsd: number[];
   plannedRequests: number;
+  /** The fit / calibration pool list (data/benchmarks/fitcal-pools.json) the clean flags were computed against. */
+  fitCalVersion: string;
+  /** Earlier versions of the panel (records written with them stay valid). */
+  previousVersions?: Array<{ version: string; change: string }>;
   entries: PanelEntry[];
 }
 
@@ -96,6 +111,8 @@ export function validatePanel(p: DailyPanel): string[] {
     for (const s of [...e.buySizesUsd, ...e.sellSizesUsd]) if (!(DAILY_SIZES_USD as readonly number[]).includes(s)) errs.push(`${e.mint}: size ${s}`);
     if (!e.sellSizesUsd.every((s) => e.buySizesUsd.includes(s))) errs.push(`${e.mint}: sell size without a buy`);
     if (e.class !== "liquid" && e.class !== "long-tail") errs.push(`${e.mint}: class ${e.class}`);
+    if (e.heldOut !== "clean" && e.heldOut !== "in-sample") errs.push(`${e.mint}: heldOut ${e.heldOut}`);
+    if (!Array.isArray(e.pools) || !e.pools.length) errs.push(`${e.mint}: no pools`);
   }
   const planned = plannedRequests(p.entries);
   if (planned !== p.plannedRequests) errs.push(`plannedRequests ${p.plannedRequests} != ${planned}`);
@@ -169,6 +186,8 @@ export interface DailyObs {
   sizeUsd: number;
   measPct: number;
   preds: Predictions;
+  /** Clean held-out token today: a clean panel token whose pool list of the day has no fit / calibration pool either. */
+  clean: boolean;
 }
 
 export interface Metric {
@@ -235,6 +254,18 @@ export function aggregateDay(obs: DailyObs[]): GroupMetrics[] {
   });
 }
 
+/** The clean held-out metrics and the in-sample control group's, from one day's observations ("all" first in both). */
+export function splitHeldOut(obs: DailyObs[]): { metrics: GroupMetrics[]; metricsInSample: GroupMetrics[]; cleanTokens: number; inSampleTokens: number } {
+  const clean = obs.filter((o) => o.clean);
+  const inSample = obs.filter((o) => !o.clean);
+  return {
+    metrics: aggregateDay(clean),
+    metricsInSample: aggregateDay(inSample),
+    cleanTokens: new Set(clean.map((o) => o.mint)).size,
+    inSampleTokens: new Set(inSample.map((o) => o.mint)).size,
+  };
+}
+
 /** Per-token drift of the effective depth vs the first daily run: log(D_eff today / D_eff day 1). */
 export function deffDrift(today: Map<string, number>, day1: Map<string, number>): { tokens: number; medianLogRatio: number | null; medianAbsLogRatio: number | null; p90AbsLogRatio: number | null } {
   const xs: number[] = [];
@@ -270,6 +301,23 @@ export interface DailyRecord {
     gatedLearned: number;
     classChanged: number;
   };
+  /**
+   * The clean held-out filter: `metrics` score only clean tokens (no pool of the token in any model's fit / calibration set,
+   * on the panel's frozen lists and on the day's list); `metricsInSample` scores the in-sample control tokens. Coverage counts
+   * above (tokensScored, scoredQuotes) are the clean tokens'.
+   */
+  heldOutFilter: {
+    fitCalVersion: string;
+    cleanPanelTokens: number;
+    inSamplePanelTokens: number;
+    /** Clean panel tokens whose pool list of the day holds a fit / calibration pool (scored in-sample that day). */
+    inSampleToday: number;
+    inSampleTokensScored: number;
+    inSampleQuotes: number;
+    /** Set when the filter was applied after the run, from the run's scratch observations (no new quote). */
+    rescored?: string;
+  };
+  metricsInSample: GroupMetrics[];
   deff: {
     byClass: Record<TokenClass, { tokens: number; medianDeffUsd: number | null; medianMultiple: number | null }>;
     driftVsDay1: ReturnType<typeof deffDrift> & { baselineDate: string | null };
@@ -282,10 +330,10 @@ export interface DailyRecord {
 export const DAILY_MARKERS = { start: "<!-- daily-benchmark:start -->", end: "<!-- daily-benchmark:end -->" } as const;
 
 /** Pooled metrics over days: per group and model, the n-weighted mean of each day's statistic (medians are not additive). */
-export function pooledMetrics(records: DailyRecord[]): GroupMetrics[] {
-  const groups = [...new Set(records.flatMap((r) => r.metrics.map((g) => g.group)))];
+export function pooledMetrics(records: DailyRecord[], pick: (r: DailyRecord) => GroupMetrics[] | undefined = (r) => r.metrics): GroupMetrics[] {
+  const groups = [...new Set(records.flatMap((r) => (pick(r) ?? []).map((g) => g.group)))];
   return groups.map((group) => {
-    const rows = records.map((r) => r.metrics.find((g) => g.group === group)).filter((g): g is GroupMetrics => !!g);
+    const rows = records.map((r) => (pick(r) ?? []).find((g) => g.group === group)).filter((g): g is GroupMetrics => !!g);
     const wmean = (xs: Array<[number | null, number]>) => {
       const ok = xs.filter(([v, w]) => v !== null && w > 0) as Array<[number, number]>;
       const w = ok.reduce((a, [, x]) => a + x, 0);
@@ -323,19 +371,40 @@ export function renderDailyMarkdown(records: DailyRecord[]): string {
   const lines: string[] = [];
   lines.push(`Days: ${rs.length} (${rs[0].date} to ${rs[rs.length - 1].date}); panel ${rs[rs.length - 1].panelVersion}. Generated by \`npm run bench:daily\`.`);
   lines.push("");
-  lines.push("Per day (all panel quotes). Cells: median |error| pp / median |log ratio| / within 2x / 90% band coverage.");
+  lines.push(
+    "Held-out metrics use **clean tokens only**: no pool of the token in any shipped model's fit / calibration set (`data/benchmarks/fitcal-pools.json`). The in-sample control tokens are quoted the same way and reported separately below.",
+  );
   lines.push("");
-  lines.push("| day | SOL $ | tokens scored / panel | quotes scored / planned | pathological | gate: learned depth | D_eff drift vs day 1 (median log, median abs) | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |");
+  lines.push("Per day (clean held-out quotes). Cells: median |error| pp / median |log ratio| / within 2x / 90% band coverage.");
+  lines.push("");
+  lines.push("| day | SOL $ | clean tokens scored / clean panel | quotes scored / planned (whole panel) | pathological | gate: learned depth | D_eff drift vs day 1 (median log, median abs) | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |");
   lines.push("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const r of rs) {
     const a = r.metrics.find((g) => g.group === "all")!;
     const d = r.deff.driftVsDay1;
+    const h = r.heldOutFilter;
     lines.push(
-      `| ${r.date} | ${r.solUsd.toFixed(2)} | ${r.coverage.tokensScored} / ${r.coverage.panelTokens} | ${r.coverage.scoredQuotes} / ${r.coverage.plannedQuotes} | ${r.coverage.pathologicalTokens} | ${r.coverage.gatedLearned} | ${d.tokens ? `${f3(d.medianLogRatio)}, ${f3(d.medianAbsLogRatio)} (${d.tokens} tokens)` : "baseline"} | ${f3(a.medianJupiterPct)} | ${cell(a.models.singlePool)} | ${cell(a.models.tokenWide)} | ${cell(a.models.learnedDepth)} | ${cell(a.models.gated)} |`,
+      `| ${r.date} | ${r.solUsd.toFixed(2)} | ${r.coverage.tokensScored}${h?.rescored ? " ¹" : ""} / ${h ? h.cleanPanelTokens - h.inSampleToday : r.coverage.panelTokens} | ${r.coverage.scoredQuotes} / ${r.coverage.plannedQuotes} | ${r.coverage.pathologicalTokens} | ${r.coverage.gatedLearned} | ${d.tokens ? `${f3(d.medianLogRatio)}, ${f3(d.medianAbsLogRatio)} (${d.tokens} tokens)` : "baseline"} | ${f3(a.medianJupiterPct)} | ${cell(a.models.singlePool)} | ${cell(a.models.tokenWide)} | ${cell(a.models.learnedDepth)} | ${cell(a.models.gated)} |`,
     );
   }
+  const withControl = rs.filter((r) => r.metricsInSample?.some((g) => g.group === "all" && g.n > 0));
+  if (withControl.length) {
+    lines.push("");
+    lines.push("In-sample control (panel tokens with a pool in a fit / calibration set; not held-out, shown for transparency).");
+    lines.push("");
+    lines.push("| day | tokens scored | quotes | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |");
+    lines.push("| --- | --- | --- | --- | --- | --- | --- | --- |");
+    for (const r of withControl) {
+      const a = r.metricsInSample.find((g) => g.group === "all")!;
+      lines.push(`| ${r.date} | ${r.heldOutFilter.inSampleTokensScored} | ${a.n} | ${f3(a.medianJupiterPct)} | ${cell(a.models.singlePool)} | ${cell(a.models.tokenWide)} | ${cell(a.models.learnedDepth)} | ${cell(a.models.gated)} |`);
+    }
+  }
+  if (rs.some((r) => r.heldOutFilter?.rescored)) {
+    lines.push("");
+    lines.push(`¹ No new quote, no refit: ${rs.filter((r) => r.heldOutFilter?.rescored).map((r) => `${r.date}: ${r.heldOutFilter.rescored}`).join("; ")}.`);
+  }
   lines.push("");
-  lines.push(`Pooled over ${rs.length} day(s) by group (per-day statistics averaged with quote-count weights; n = quotes over all days).`);
+  lines.push(`Pooled over ${rs.length} day(s) by group, clean tokens (per-day statistics averaged with quote-count weights; n = quotes over all days).`);
   lines.push("");
   lines.push("| group | n | Jupiter median % | single-pool | token-wide | v3 (all tokens) | gated (live) |");
   lines.push("| --- | --- | --- | --- | --- | --- | --- |");

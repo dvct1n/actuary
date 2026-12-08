@@ -19,13 +19,13 @@
   "panelTokens": 115,
   "tokensWithFeatures": 111,
   "tokensRouted": 106,
-  "tokensScored": 105,
+  "tokensScored": 55,
   "pathologicalTokens": 1,
   "noVenueTokens": 4,
   "noRouteTokens": 5,
   "plannedQuotes": 853,
   "okQuotes": 745,
-  "scoredQuotes": 527,
+  "scoredQuotes": 265,
   "gatedLearned": 46,
   "classChanged": 0
  },
@@ -53,159 +53,159 @@
  "metrics": [
   {
    "group": "all",
-   "n": 527,
-   "tokens": 105,
-   "medianJupiterPct": 0.3272,
+   "n": 265,
+   "tokens": 55,
+   "medianJupiterPct": 0.865,
    "models": {
     "singlePool": {
-     "n": 527,
-     "medAbsErrPp": 0.0576,
-     "medAbsLogRatio": 0.1752,
-     "medLogRatio": -0.0002,
-     "within2x": 0.685,
-     "bandCoverage": 0.9488
+     "n": 265,
+     "medAbsErrPp": 0.0443,
+     "medAbsLogRatio": 0.0411,
+     "medLogRatio": -0.0003,
+     "within2x": 0.7434,
+     "bandCoverage": 0.9472
     },
     "tokenWide": {
-     "n": 527,
-     "medAbsErrPp": 0.0732,
-     "medAbsLogRatio": 0.2002,
-     "medLogRatio": 0.0019,
-     "within2x": 0.685,
-     "bandCoverage": 0.9507
+     "n": 265,
+     "medAbsErrPp": 0.0622,
+     "medAbsLogRatio": 0.0529,
+     "medLogRatio": 0.0006,
+     "within2x": 0.7396,
+     "bandCoverage": 0.9547
     },
     "learnedDepth": {
-     "n": 527,
-     "medAbsErrPp": 0.1017,
-     "medAbsLogRatio": 0.2286,
-     "medLogRatio": 0.0076,
-     "within2x": 0.7135,
-     "bandCoverage": 0.945
+     "n": 265,
+     "medAbsErrPp": 0.1411,
+     "medAbsLogRatio": 0.1469,
+     "medLogRatio": 0,
+     "within2x": 0.7774,
+     "bandCoverage": 0.9472
     },
     "gated": {
-     "n": 527,
-     "medAbsErrPp": 0.0731,
-     "medAbsLogRatio": 0.2047,
-     "medLogRatio": 0.0044,
-     "within2x": 0.6926,
-     "bandCoverage": 0.945
+     "n": 265,
+     "medAbsErrPp": 0.1021,
+     "medAbsLogRatio": 0.0812,
+     "medLogRatio": -0.0003,
+     "within2x": 0.7509,
+     "bandCoverage": 0.9472
     }
    }
   },
   {
    "group": "liquid",
-   "n": 261,
-   "tokens": 46,
-   "medianJupiterPct": 0.1021,
+   "n": 94,
+   "tokens": 17,
+   "medianJupiterPct": 0.1899,
    "models": {
     "singlePool": {
-     "n": 261,
-     "medAbsErrPp": 0.0424,
-     "medAbsLogRatio": 0.4191,
-     "medLogRatio": 0.0006,
-     "within2x": 0.6054,
-     "bandCoverage": 0.9579
+     "n": 94,
+     "medAbsErrPp": 0.0294,
+     "medAbsLogRatio": 0.484,
+     "medLogRatio": 0.0021,
+     "within2x": 0.5851,
+     "bandCoverage": 0.9681
     },
     "tokenWide": {
-     "n": 261,
-     "medAbsErrPp": 0.0493,
-     "medAbsLogRatio": 0.4218,
-     "medLogRatio": 0.0051,
-     "within2x": 0.6207,
-     "bandCoverage": 0.9617
+     "n": 94,
+     "medAbsErrPp": 0.0554,
+     "medAbsLogRatio": 0.5001,
+     "medLogRatio": 0.0041,
+     "within2x": 0.617,
+     "bandCoverage": 0.9681
     },
     "learnedDepth": {
-     "n": 261,
-     "medAbsErrPp": 0.0561,
-     "medAbsLogRatio": 0.4315,
-     "medLogRatio": 0.0812,
-     "within2x": 0.636,
-     "bandCoverage": 0.9502
+     "n": 94,
+     "medAbsErrPp": 0.1152,
+     "medAbsLogRatio": 0.425,
+     "medLogRatio": 0.0521,
+     "within2x": 0.6489,
+     "bandCoverage": 0.9468
     },
     "gated": {
-     "n": 261,
-     "medAbsErrPp": 0.0561,
-     "medAbsLogRatio": 0.4315,
-     "medLogRatio": 0.0812,
-     "within2x": 0.636,
-     "bandCoverage": 0.9502
+     "n": 94,
+     "medAbsErrPp": 0.1152,
+     "medAbsLogRatio": 0.425,
+     "medLogRatio": 0.0521,
+     "within2x": 0.6489,
+     "bandCoverage": 0.9468
     }
    }
   },
   {
    "group": "long-tail",
-   "n": 266,
-   "tokens": 59,
-   "medianJupiterPct": 1.831,
+   "n": 171,
+   "tokens": 38,
+   "medianJupiterPct": 2.2011,
    "models": {
     "singlePool": {
-     "n": 266,
-     "medAbsErrPp": 0.1152,
-     "medAbsLogRatio": 0.0477,
-     "medLogRatio": -0.0011,
-     "within2x": 0.7632,
-     "bandCoverage": 0.9398
+     "n": 171,
+     "medAbsErrPp": 0.0488,
+     "medAbsLogRatio": 0.0284,
+     "medLogRatio": -0.0021,
+     "within2x": 0.8304,
+     "bandCoverage": 0.9357
     },
     "tokenWide": {
-     "n": 266,
-     "medAbsErrPp": 0.1472,
-     "medAbsLogRatio": 0.0546,
-     "medLogRatio": 0.0002,
-     "within2x": 0.7481,
-     "bandCoverage": 0.9398
+     "n": 171,
+     "medAbsErrPp": 0.0872,
+     "medAbsLogRatio": 0.0374,
+     "medLogRatio": -0.0009,
+     "within2x": 0.807,
+     "bandCoverage": 0.9474
     },
     "learnedDepth": {
-     "n": 266,
-     "medAbsErrPp": 0.1888,
-     "medAbsLogRatio": 0.146,
-     "medLogRatio": -0.0127,
-     "within2x": 0.7895,
-     "bandCoverage": 0.9398
+     "n": 171,
+     "medAbsErrPp": 0.1606,
+     "medAbsLogRatio": 0.1207,
+     "medLogRatio": -0.0151,
+     "within2x": 0.848,
+     "bandCoverage": 0.9474
     },
     "gated": {
-     "n": 266,
-     "medAbsErrPp": 0.1472,
-     "medAbsLogRatio": 0.0546,
-     "medLogRatio": 0.0002,
-     "within2x": 0.7481,
-     "bandCoverage": 0.9398
+     "n": 171,
+     "medAbsErrPp": 0.0872,
+     "medAbsLogRatio": 0.0374,
+     "medLogRatio": -0.0009,
+     "within2x": 0.807,
+     "bandCoverage": 0.9474
     }
    }
   },
   {
    "group": "family:bonding",
-   "n": 56,
-   "tokens": 19,
-   "medianJupiterPct": 1.9227,
+   "n": 39,
+   "tokens": 13,
+   "medianJupiterPct": 2.1183,
    "models": {
     "singlePool": {
-     "n": 56,
-     "medAbsErrPp": 0.0494,
-     "medAbsLogRatio": 0.0389,
-     "medLogRatio": 0.001,
+     "n": 39,
+     "medAbsErrPp": 0.0389,
+     "medAbsLogRatio": 0.0312,
+     "medLogRatio": -0.0169,
      "within2x": 1,
      "bandCoverage": 1
     },
     "tokenWide": {
-     "n": 56,
-     "medAbsErrPp": 0.0494,
-     "medAbsLogRatio": 0.0389,
-     "medLogRatio": 0.001,
+     "n": 39,
+     "medAbsErrPp": 0.0389,
+     "medAbsLogRatio": 0.0312,
+     "medLogRatio": -0.0169,
      "within2x": 1,
      "bandCoverage": 1
     },
     "learnedDepth": {
-     "n": 56,
-     "medAbsErrPp": 0.1029,
-     "medAbsLogRatio": 0.0728,
-     "medLogRatio": -0.0639,
+     "n": 39,
+     "medAbsErrPp": 0.0856,
+     "medAbsLogRatio": 0.0482,
+     "medLogRatio": -0.0482,
      "within2x": 1,
      "bandCoverage": 1
     },
     "gated": {
-     "n": 56,
-     "medAbsErrPp": 0.0494,
-     "medAbsLogRatio": 0.0389,
-     "medLogRatio": 0.001,
+     "n": 39,
+     "medAbsErrPp": 0.0389,
+     "medAbsLogRatio": 0.0312,
+     "medLogRatio": -0.0169,
      "within2x": 1,
      "bandCoverage": 1
     }
@@ -213,161 +213,1052 @@
   },
   {
    "group": "family:clmm",
-   "n": 174,
-   "tokens": 32,
-   "medianJupiterPct": 0.0664,
+   "n": 52,
+   "tokens": 10,
+   "medianJupiterPct": 0.1869,
    "models": {
     "singlePool": {
-     "n": 174,
-     "medAbsErrPp": 0.0983,
-     "medAbsLogRatio": 0.6848,
-     "medLogRatio": 0.0104,
-     "within2x": 0.5115,
-     "bandCoverage": 0.9483
+     "n": 52,
+     "medAbsErrPp": 0.2057,
+     "medAbsLogRatio": 0.8001,
+     "medLogRatio": 0.1977,
+     "within2x": 0.3846,
+     "bandCoverage": 0.9423
     },
     "tokenWide": {
-     "n": 174,
-     "medAbsErrPp": 0.0753,
-     "medAbsLogRatio": 0.6324,
-     "medLogRatio": 0.0357,
-     "within2x": 0.523,
-     "bandCoverage": 0.9598
+     "n": 52,
+     "medAbsErrPp": 0.2103,
+     "medAbsLogRatio": 0.7752,
+     "medLogRatio": 0.2064,
+     "within2x": 0.4231,
+     "bandCoverage": 0.9423
     },
     "learnedDepth": {
-     "n": 174,
-     "medAbsErrPp": 0.065,
-     "medAbsLogRatio": 0.6597,
-     "medLogRatio": 0.1768,
-     "within2x": 0.5057,
-     "bandCoverage": 0.908
+     "n": 52,
+     "medAbsErrPp": 0.1953,
+     "medAbsLogRatio": 0.8513,
+     "medLogRatio": 0.2034,
+     "within2x": 0.4615,
+     "bandCoverage": 0.9038
     },
     "gated": {
-     "n": 174,
-     "medAbsErrPp": 0.065,
-     "medAbsLogRatio": 0.6498,
-     "medLogRatio": 0.1744,
-     "within2x": 0.5172,
-     "bandCoverage": 0.931
+     "n": 52,
+     "medAbsErrPp": 0.1953,
+     "medAbsLogRatio": 0.8218,
+     "medLogRatio": 0.1207,
+     "within2x": 0.4615,
+     "bandCoverage": 0.9038
     }
    }
   },
   {
    "group": "family:cpmm",
-   "n": 193,
-   "tokens": 35,
-   "medianJupiterPct": 0.8483,
+   "n": 132,
+   "tokens": 24,
+   "medianJupiterPct": 1.4306,
    "models": {
     "singlePool": {
-     "n": 193,
-     "medAbsErrPp": 0.0187,
-     "medAbsLogRatio": 0.0082,
-     "medLogRatio": -0.0011,
-     "within2x": 0.9016,
-     "bandCoverage": 0.9845
+     "n": 132,
+     "medAbsErrPp": 0.0175,
+     "medAbsLogRatio": 0.005,
+     "medLogRatio": -0.0009,
+     "within2x": 0.9167,
+     "bandCoverage": 0.9773
     },
     "tokenWide": {
-     "n": 193,
-     "medAbsErrPp": 0.0317,
-     "medAbsLogRatio": 0.0263,
+     "n": 132,
+     "medAbsErrPp": 0.0227,
+     "medAbsLogRatio": 0.0112,
      "medLogRatio": 0.0002,
-     "within2x": 0.8912,
-     "bandCoverage": 0.9896
+     "within2x": 0.9015,
+     "bandCoverage": 0.9848
     },
     "learnedDepth": {
-     "n": 193,
-     "medAbsErrPp": 0.1156,
-     "medAbsLogRatio": 0.1189,
-     "medLogRatio": -0.0151,
-     "within2x": 0.9171,
-     "bandCoverage": 0.9741
+     "n": 132,
+     "medAbsErrPp": 0.1187,
+     "medAbsLogRatio": 0.1115,
+     "medLogRatio": -0.008,
+     "within2x": 0.9242,
+     "bandCoverage": 0.9697
     },
     "gated": {
-     "n": 193,
-     "medAbsErrPp": 0.05,
-     "medAbsLogRatio": 0.0674,
-     "medLogRatio": -0.0014,
-     "within2x": 0.9016,
-     "bandCoverage": 0.9896
+     "n": 132,
+     "medAbsErrPp": 0.0427,
+     "medAbsLogRatio": 0.0449,
+     "medLogRatio": -0.0009,
+     "within2x": 0.9091,
+     "bandCoverage": 0.9848
     }
    }
   },
   {
    "group": "family:damm",
-   "n": 33,
-   "tokens": 6,
-   "medianJupiterPct": 1.545,
+   "n": 5,
+   "tokens": 1,
+   "medianJupiterPct": 2.6496,
    "models": {
     "singlePool": {
-     "n": 33,
-     "medAbsErrPp": 0.1463,
-     "medAbsLogRatio": 0.0866,
-     "medLogRatio": -0.0049,
-     "within2x": 0.7273,
-     "bandCoverage": 0.9697
+     "n": 5,
+     "medAbsErrPp": 0.0158,
+     "medAbsLogRatio": 0.0101,
+     "medLogRatio": -0.0094,
+     "within2x": 1,
+     "bandCoverage": 1
     },
     "tokenWide": {
-     "n": 33,
-     "medAbsErrPp": 0.2169,
-     "medAbsLogRatio": 0.1412,
-     "medLogRatio": 0.0084,
-     "within2x": 0.7273,
-     "bandCoverage": 0.9394
+     "n": 5,
+     "medAbsErrPp": 0.0158,
+     "medAbsLogRatio": 0.0101,
+     "medLogRatio": -0.0094,
+     "within2x": 1,
+     "bandCoverage": 1
     },
     "learnedDepth": {
-     "n": 33,
-     "medAbsErrPp": 0.2087,
-     "medAbsLogRatio": 0.1531,
-     "medLogRatio": 0.0015,
-     "within2x": 0.7576,
-     "bandCoverage": 0.9697
+     "n": 5,
+     "medAbsErrPp": 0.0686,
+     "medAbsLogRatio": 0.1045,
+     "medLogRatio": -0.1045,
+     "within2x": 1,
+     "bandCoverage": 1
     },
     "gated": {
-     "n": 33,
-     "medAbsErrPp": 0.201,
-     "medAbsLogRatio": 0.0836,
-     "medLogRatio": 0.0068,
-     "within2x": 0.7576,
-     "bandCoverage": 0.9394
+     "n": 5,
+     "medAbsErrPp": 0.0158,
+     "medAbsLogRatio": 0.0101,
+     "medLogRatio": -0.0094,
+     "within2x": 1,
+     "bandCoverage": 1
     }
    }
   },
   {
    "group": "family:dlmm",
-   "n": 65,
-   "tokens": 12,
-   "medianJupiterPct": 0.3491,
+   "n": 37,
+   "tokens": 7,
+   "medianJupiterPct": 0.2878,
    "models": {
     "singlePool": {
-     "n": 65,
-     "medAbsErrPp": 0.4049,
-     "medAbsLogRatio": 1.5892,
-     "medLogRatio": 1.1134,
-     "within2x": 0.2615,
-     "bandCoverage": 0.8154
+     "n": 37,
+     "medAbsErrPp": 0.2608,
+     "medAbsLogRatio": 1.6184,
+     "medLogRatio": 1.4299,
+     "within2x": 0.3243,
+     "bandCoverage": 0.7838
     },
     "tokenWide": {
-     "n": 65,
-     "medAbsErrPp": 0.4049,
-     "medAbsLogRatio": 1.5892,
-     "medLogRatio": 1.1495,
-     "within2x": 0.2462,
-     "bandCoverage": 0.8
+     "n": 37,
+     "medAbsErrPp": 0.261,
+     "medAbsLogRatio": 1.6743,
+     "medLogRatio": 1.4391,
+     "within2x": 0.2973,
+     "bandCoverage": 0.8108
     },
     "learnedDepth": {
-     "n": 65,
-     "medAbsErrPp": 0.2866,
+     "n": 37,
+     "medAbsErrPp": 0.188,
      "medAbsLogRatio": 1.1096,
      "medLogRatio": 0.6612,
-     "within2x": 0.4,
-     "bandCoverage": 0.8923
+     "within2x": 0.4324,
+     "bandCoverage": 0.8649
     },
     "gated": {
-     "n": 65,
-     "medAbsErrPp": 0.4049,
-     "medAbsLogRatio": 1.4391,
-     "medLogRatio": 1.135,
-     "within2x": 0.2462,
-     "bandCoverage": 0.8
+     "n": 37,
+     "medAbsErrPp": 0.261,
+     "medAbsLogRatio": 1.6743,
+     "medLogRatio": 1.4391,
+     "within2x": 0.2973,
+     "bandCoverage": 0.8108
+    }
+   }
+  },
+  {
+   "group": "size:$100",
+   "n": 70,
+   "tokens": 55,
+   "medianJupiterPct": 0.098,
+   "models": {
+    "singlePool": {
+     "n": 70,
+     "medAbsErrPp": 0.0072,
+     "medAbsLogRatio": 0.0339,
+     "medLogRatio": 0.0189,
+     "within2x": 0.8,
+     "bandCoverage": 0.9571
+    },
+    "tokenWide": {
+     "n": 70,
+     "medAbsErrPp": 0.0079,
+     "medAbsLogRatio": 0.0485,
+     "medLogRatio": 0.0235,
+     "within2x": 0.7857,
+     "bandCoverage": 0.9571
+    },
+    "learnedDepth": {
+     "n": 70,
+     "medAbsErrPp": 0.0207,
+     "medAbsLogRatio": 0.1636,
+     "medLogRatio": -0.1053,
+     "within2x": 0.8143,
+     "bandCoverage": 0.9429
+    },
+    "gated": {
+     "n": 70,
+     "medAbsErrPp": 0.0079,
+     "medAbsLogRatio": 0.0556,
+     "medLogRatio": 0.0234,
+     "within2x": 0.7857,
+     "bandCoverage": 0.9571
+    }
+   }
+  },
+  {
+   "group": "size:$1k",
+   "n": 79,
+   "tokens": 55,
+   "medianJupiterPct": 0.3199,
+   "models": {
+    "singlePool": {
+     "n": 79,
+     "medAbsErrPp": 0.0407,
+     "medAbsLogRatio": 0.041,
+     "medLogRatio": -0.0003,
+     "within2x": 0.7089,
+     "bandCoverage": 0.9241
+    },
+    "tokenWide": {
+     "n": 79,
+     "medAbsErrPp": 0.0566,
+     "medAbsLogRatio": 0.0665,
+     "medLogRatio": 0.0005,
+     "within2x": 0.7089,
+     "bandCoverage": 0.9494
+    },
+    "learnedDepth": {
+     "n": 79,
+     "medAbsErrPp": 0.0903,
+     "medAbsLogRatio": 0.1573,
+     "medLogRatio": -0.0456,
+     "within2x": 0.7595,
+     "bandCoverage": 0.9241
+    },
+    "gated": {
+     "n": 79,
+     "medAbsErrPp": 0.0488,
+     "medAbsLogRatio": 0.1184,
+     "medLogRatio": -0.001,
+     "within2x": 0.7342,
+     "bandCoverage": 0.9241
+    }
+   }
+  },
+  {
+   "group": "size:$10k",
+   "n": 67,
+   "tokens": 54,
+   "medianJupiterPct": 4.5632,
+   "models": {
+    "singlePool": {
+     "n": 67,
+     "medAbsErrPp": 0.2208,
+     "medAbsLogRatio": 0.0474,
+     "medLogRatio": -0.0093,
+     "within2x": 0.791,
+     "bandCoverage": 0.9403
+    },
+    "tokenWide": {
+     "n": 67,
+     "medAbsErrPp": 0.3674,
+     "medAbsLogRatio": 0.0488,
+     "medLogRatio": -0.0062,
+     "within2x": 0.806,
+     "bandCoverage": 0.9403
+    },
+    "learnedDepth": {
+     "n": 67,
+     "medAbsErrPp": 0.2529,
+     "medAbsLogRatio": 0.0603,
+     "medLogRatio": 0.0244,
+     "within2x": 0.8209,
+     "bandCoverage": 0.9403
+    },
+    "gated": {
+     "n": 67,
+     "medAbsErrPp": 0.3229,
+     "medAbsLogRatio": 0.0489,
+     "medLogRatio": -0.0108,
+     "within2x": 0.806,
+     "bandCoverage": 0.9403
+    }
+   }
+  },
+  {
+   "group": "size:$100k",
+   "n": 49,
+   "tokens": 32,
+   "medianJupiterPct": 15.8444,
+   "models": {
+    "singlePool": {
+     "n": 49,
+     "medAbsErrPp": 0.2887,
+     "medAbsLogRatio": 0.0541,
+     "medLogRatio": -0.0023,
+     "within2x": 0.6531,
+     "bandCoverage": 0.9796
+    },
+    "tokenWide": {
+     "n": 49,
+     "medAbsErrPp": 0.6498,
+     "medAbsLogRatio": 0.1255,
+     "medLogRatio": -0.0004,
+     "within2x": 0.6327,
+     "bandCoverage": 0.9796
+    },
+    "learnedDepth": {
+     "n": 49,
+     "medAbsErrPp": 2.272,
+     "medAbsLogRatio": 0.2108,
+     "medLogRatio": 0.0775,
+     "within2x": 0.6939,
+     "bandCoverage": 1
+    },
+    "gated": {
+     "n": 49,
+     "medAbsErrPp": 0.9278,
+     "medAbsLogRatio": 0.1416,
+     "medLogRatio": -0.0002,
+     "within2x": 0.6531,
+     "bandCoverage": 0.9796
+    }
+   }
+  },
+  {
+   "group": "buys",
+   "n": 195,
+   "tokens": 55,
+   "medianJupiterPct": 0.7792,
+   "models": {
+    "singlePool": {
+     "n": 195,
+     "medAbsErrPp": 0.0352,
+     "medAbsLogRatio": 0.0433,
+     "medLogRatio": 0,
+     "within2x": 0.7385,
+     "bandCoverage": 0.959
+    },
+    "tokenWide": {
+     "n": 195,
+     "medAbsErrPp": 0.0488,
+     "medAbsLogRatio": 0.0529,
+     "medLogRatio": 0.0015,
+     "within2x": 0.7436,
+     "bandCoverage": 0.9641
+    },
+    "learnedDepth": {
+     "n": 195,
+     "medAbsErrPp": 0.1348,
+     "medAbsLogRatio": 0.1397,
+     "medLogRatio": -0.0066,
+     "within2x": 0.7846,
+     "bandCoverage": 0.9538
+    },
+    "gated": {
+     "n": 195,
+     "medAbsErrPp": 0.0756,
+     "medAbsLogRatio": 0.0712,
+     "medLogRatio": 0,
+     "within2x": 0.759,
+     "bandCoverage": 0.959
+    }
+   }
+  },
+  {
+   "group": "sells",
+   "n": 70,
+   "tokens": 39,
+   "medianJupiterPct": 1.3676,
+   "models": {
+    "singlePool": {
+     "n": 70,
+     "medAbsErrPp": 0.0806,
+     "medAbsLogRatio": 0.0289,
+     "medLogRatio": -0.0023,
+     "within2x": 0.7571,
+     "bandCoverage": 0.9143
+    },
+    "tokenWide": {
+     "n": 70,
+     "medAbsErrPp": 0.0996,
+     "medAbsLogRatio": 0.0538,
+     "medLogRatio": -0.0004,
+     "within2x": 0.7286,
+     "bandCoverage": 0.9286
+    },
+    "learnedDepth": {
+     "n": 70,
+     "medAbsErrPp": 0.1667,
+     "medAbsLogRatio": 0.1577,
+     "medLogRatio": 0.0038,
+     "within2x": 0.7571,
+     "bandCoverage": 0.9286
+    },
+    "gated": {
+     "n": 70,
+     "medAbsErrPp": 0.1332,
+     "medAbsLogRatio": 0.0997,
+     "medLogRatio": -0.0007,
+     "within2x": 0.7286,
+     "bandCoverage": 0.9143
+    }
+   }
+  },
+  {
+   "group": "liquid $100",
+   "n": 20,
+   "tokens": 17,
+   "medianJupiterPct": 0.0182,
+   "models": {
+    "singlePool": {
+     "n": 20,
+     "medAbsErrPp": 0.0091,
+     "medAbsLogRatio": 0.3396,
+     "medLogRatio": 0.2584,
+     "within2x": 0.7,
+     "bandCoverage": 0.95
+    },
+    "tokenWide": {
+     "n": 20,
+     "medAbsErrPp": 0.0087,
+     "medAbsLogRatio": 0.3363,
+     "medLogRatio": 0.2584,
+     "within2x": 0.7,
+     "bandCoverage": 0.95
+    },
+    "learnedDepth": {
+     "n": 20,
+     "medAbsErrPp": 0.008,
+     "medAbsLogRatio": 0.3143,
+     "medLogRatio": 0.2034,
+     "within2x": 0.7,
+     "bandCoverage": 0.95
+    },
+    "gated": {
+     "n": 20,
+     "medAbsErrPp": 0.008,
+     "medAbsLogRatio": 0.3143,
+     "medLogRatio": 0.2034,
+     "within2x": 0.7,
+     "bandCoverage": 0.95
+    }
+   }
+  },
+  {
+   "group": "long-tail $100",
+   "n": 50,
+   "tokens": 38,
+   "medianJupiterPct": 0.1488,
+   "models": {
+    "singlePool": {
+     "n": 50,
+     "medAbsErrPp": 0.0063,
+     "medAbsLogRatio": 0.0288,
+     "medLogRatio": 0.0031,
+     "within2x": 0.84,
+     "bandCoverage": 0.96
+    },
+    "tokenWide": {
+     "n": 50,
+     "medAbsErrPp": 0.0079,
+     "medAbsLogRatio": 0.0339,
+     "medLogRatio": 0.0189,
+     "within2x": 0.82,
+     "bandCoverage": 0.96
+    },
+    "learnedDepth": {
+     "n": 50,
+     "medAbsErrPp": 0.0274,
+     "medAbsLogRatio": 0.1557,
+     "medLogRatio": -0.1221,
+     "within2x": 0.86,
+     "bandCoverage": 0.94
+    },
+    "gated": {
+     "n": 50,
+     "medAbsErrPp": 0.0079,
+     "medAbsLogRatio": 0.0339,
+     "medLogRatio": 0.0189,
+     "within2x": 0.82,
+     "bandCoverage": 0.96
+    }
+   }
+  },
+  {
+   "group": "liquid $1k",
+   "n": 28,
+   "tokens": 17,
+   "medianJupiterPct": 0.1117,
+   "models": {
+    "singlePool": {
+     "n": 28,
+     "medAbsErrPp": 0.029,
+     "medAbsLogRatio": 0.6296,
+     "medLogRatio": 0.0056,
+     "within2x": 0.5357,
+     "bandCoverage": 0.9643
+    },
+    "tokenWide": {
+     "n": 28,
+     "medAbsErrPp": 0.036,
+     "medAbsLogRatio": 0.5679,
+     "medLogRatio": 0.255,
+     "within2x": 0.6071,
+     "bandCoverage": 0.9643
+    },
+    "learnedDepth": {
+     "n": 28,
+     "medAbsErrPp": 0.0304,
+     "medAbsLogRatio": 0.492,
+     "medLogRatio": 0.1083,
+     "within2x": 0.6786,
+     "bandCoverage": 0.8929
+    },
+    "gated": {
+     "n": 28,
+     "medAbsErrPp": 0.0304,
+     "medAbsLogRatio": 0.492,
+     "medLogRatio": 0.1083,
+     "within2x": 0.6786,
+     "bandCoverage": 0.8929
+    }
+   }
+  },
+  {
+   "group": "long-tail $1k",
+   "n": 51,
+   "tokens": 38,
+   "medianJupiterPct": 1.7847,
+   "models": {
+    "singlePool": {
+     "n": 51,
+     "medAbsErrPp": 0.057,
+     "medAbsLogRatio": 0.0284,
+     "medLogRatio": -0.0021,
+     "within2x": 0.8039,
+     "bandCoverage": 0.902
+    },
+    "tokenWide": {
+     "n": 51,
+     "medAbsErrPp": 0.1031,
+     "medAbsLogRatio": 0.0374,
+     "medLogRatio": -0.001,
+     "within2x": 0.7647,
+     "bandCoverage": 0.9412
+    },
+    "learnedDepth": {
+     "n": 51,
+     "medAbsErrPp": 0.1411,
+     "medAbsLogRatio": 0.113,
+     "medLogRatio": -0.046,
+     "within2x": 0.8039,
+     "bandCoverage": 0.9412
+    },
+    "gated": {
+     "n": 51,
+     "medAbsErrPp": 0.1031,
+     "medAbsLogRatio": 0.0374,
+     "medLogRatio": -0.001,
+     "within2x": 0.7647,
+     "bandCoverage": 0.9412
+    }
+   }
+  },
+  {
+   "group": "liquid $10k",
+   "n": 19,
+   "tokens": 17,
+   "medianJupiterPct": 0.6505,
+   "models": {
+    "singlePool": {
+     "n": 19,
+     "medAbsErrPp": 0.0751,
+     "medAbsLogRatio": 0.465,
+     "medLogRatio": 0.002,
+     "within2x": 0.6316,
+     "bandCoverage": 0.9474
+    },
+    "tokenWide": {
+     "n": 19,
+     "medAbsErrPp": 0.1347,
+     "medAbsLogRatio": 0.465,
+     "medLogRatio": 0.0025,
+     "within2x": 0.6842,
+     "bandCoverage": 0.9474
+    },
+    "learnedDepth": {
+     "n": 19,
+     "medAbsErrPp": 0.1156,
+     "medAbsLogRatio": 0.335,
+     "medLogRatio": -0.009,
+     "within2x": 0.6842,
+     "bandCoverage": 0.9474
+    },
+    "gated": {
+     "n": 19,
+     "medAbsErrPp": 0.1156,
+     "medAbsLogRatio": 0.335,
+     "medLogRatio": -0.009,
+     "within2x": 0.6842,
+     "bandCoverage": 0.9474
+    }
+   }
+  },
+  {
+   "group": "long-tail $10k",
+   "n": 48,
+   "tokens": 37,
+   "medianJupiterPct": 12.514,
+   "models": {
+    "singlePool": {
+     "n": 48,
+     "medAbsErrPp": 0.5497,
+     "medAbsLogRatio": 0.0312,
+     "medLogRatio": -0.0154,
+     "within2x": 0.8542,
+     "bandCoverage": 0.9375
+    },
+    "tokenWide": {
+     "n": 48,
+     "medAbsErrPp": 0.7123,
+     "medAbsLogRatio": 0.0454,
+     "medLogRatio": -0.0127,
+     "within2x": 0.8542,
+     "bandCoverage": 0.9375
+    },
+    "learnedDepth": {
+     "n": 48,
+     "medAbsErrPp": 0.3961,
+     "medAbsLogRatio": 0.0388,
+     "medLogRatio": 0.0247,
+     "within2x": 0.875,
+     "bandCoverage": 0.9375
+    },
+    "gated": {
+     "n": 48,
+     "medAbsErrPp": 0.7123,
+     "medAbsLogRatio": 0.0454,
+     "medLogRatio": -0.0127,
+     "within2x": 0.8542,
+     "bandCoverage": 0.9375
+    }
+   }
+  },
+  {
+   "group": "liquid $100k",
+   "n": 27,
+   "tokens": 17,
+   "medianJupiterPct": 9.7007,
+   "models": {
+    "singlePool": {
+     "n": 27,
+     "medAbsErrPp": 0.3591,
+     "medAbsLogRatio": 0.2643,
+     "medLogRatio": -0.0023,
+     "within2x": 0.5185,
+     "bandCoverage": 1
+    },
+    "tokenWide": {
+     "n": 27,
+     "medAbsErrPp": 0.6498,
+     "medAbsLogRatio": 0.5953,
+     "medLogRatio": 0.001,
+     "within2x": 0.5185,
+     "bandCoverage": 1
+    },
+    "learnedDepth": {
+     "n": 27,
+     "medAbsErrPp": 1.0529,
+     "medAbsLogRatio": 0.4254,
+     "medLogRatio": 0.055,
+     "within2x": 0.5556,
+     "bandCoverage": 1
+    },
+    "gated": {
+     "n": 27,
+     "medAbsErrPp": 1.0529,
+     "medAbsLogRatio": 0.4254,
+     "medLogRatio": 0.055,
+     "within2x": 0.5556,
+     "bandCoverage": 1
+    }
+   }
+  },
+  {
+   "group": "long-tail $100k",
+   "n": 22,
+   "tokens": 15,
+   "medianJupiterPct": 23.1362,
+   "models": {
+    "singlePool": {
+     "n": 22,
+     "medAbsErrPp": 0.2603,
+     "medAbsLogRatio": 0.0113,
+     "medLogRatio": -0.0023,
+     "within2x": 0.8182,
+     "bandCoverage": 0.9545
+    },
+    "tokenWide": {
+     "n": 22,
+     "medAbsErrPp": 0.4358,
+     "medAbsLogRatio": 0.0106,
+     "medLogRatio": -0.0008,
+     "within2x": 0.7727,
+     "bandCoverage": 0.9545
+    },
+    "learnedDepth": {
+     "n": 22,
+     "medAbsErrPp": 2.5489,
+     "medAbsLogRatio": 0.1218,
+     "medLogRatio": 0.0815,
+     "within2x": 0.8636,
+     "bandCoverage": 1
+    },
+    "gated": {
+     "n": 22,
+     "medAbsErrPp": 0.4358,
+     "medAbsLogRatio": 0.0106,
+     "medLogRatio": -0.0008,
+     "within2x": 0.7727,
+     "bandCoverage": 0.9545
+    }
+   }
+  }
+ ],
+ "heldOutFilter": {
+  "fitCalVersion": "fitcal-2026-12-08",
+  "cleanPanelTokens": 64,
+  "inSamplePanelTokens": 51,
+  "inSampleToday": 0,
+  "inSampleTokensScored": 50,
+  "inSampleQuotes": 262,
+  "rescored": "filter applied on 2026-12-08, after the run, from its 527 scored quotes on 105 tokens (the original record scored all of them as held-out)"
+ },
+ "metricsInSample": [
+  {
+   "group": "all",
+   "n": 262,
+   "tokens": 50,
+   "medianJupiterPct": 0.1991,
+   "models": {
+    "singlePool": {
+     "n": 262,
+     "medAbsErrPp": 0.0714,
+     "medAbsLogRatio": 0.3766,
+     "medLogRatio": 0.0003,
+     "within2x": 0.626,
+     "bandCoverage": 0.9504
+    },
+    "tokenWide": {
+     "n": 262,
+     "medAbsErrPp": 0.0759,
+     "medAbsLogRatio": 0.3883,
+     "medLogRatio": 0.0214,
+     "within2x": 0.6298,
+     "bandCoverage": 0.9466
+    },
+    "learnedDepth": {
+     "n": 262,
+     "medAbsErrPp": 0.0724,
+     "medAbsLogRatio": 0.3678,
+     "medLogRatio": 0.0478,
+     "within2x": 0.6489,
+     "bandCoverage": 0.9427
+    },
+    "gated": {
+     "n": 262,
+     "medAbsErrPp": 0.0625,
+     "medAbsLogRatio": 0.4004,
+     "medLogRatio": 0.0498,
+     "within2x": 0.6336,
+     "bandCoverage": 0.9427
+    }
+   }
+  },
+  {
+   "group": "liquid",
+   "n": 167,
+   "tokens": 29,
+   "medianJupiterPct": 0.0542,
+   "models": {
+    "singlePool": {
+     "n": 167,
+     "medAbsErrPp": 0.047,
+     "medAbsLogRatio": 0.4106,
+     "medLogRatio": -0.0016,
+     "within2x": 0.6168,
+     "bandCoverage": 0.9521
+    },
+    "tokenWide": {
+     "n": 167,
+     "medAbsErrPp": 0.0491,
+     "medAbsLogRatio": 0.4021,
+     "medLogRatio": 0.0083,
+     "within2x": 0.6228,
+     "bandCoverage": 0.9581
+    },
+    "learnedDepth": {
+     "n": 167,
+     "medAbsErrPp": 0.0382,
+     "medAbsLogRatio": 0.4413,
+     "medLogRatio": 0.0928,
+     "within2x": 0.6287,
+     "bandCoverage": 0.9521
+    },
+    "gated": {
+     "n": 167,
+     "medAbsErrPp": 0.0382,
+     "medAbsLogRatio": 0.4413,
+     "medLogRatio": 0.0928,
+     "within2x": 0.6287,
+     "bandCoverage": 0.9521
+    }
+   }
+  },
+  {
+   "group": "long-tail",
+   "n": 95,
+   "tokens": 21,
+   "medianJupiterPct": 1.071,
+   "models": {
+    "singlePool": {
+     "n": 95,
+     "medAbsErrPp": 0.1794,
+     "medAbsLogRatio": 0.2968,
+     "medLogRatio": 0.0084,
+     "within2x": 0.6421,
+     "bandCoverage": 0.9474
+    },
+    "tokenWide": {
+     "n": 95,
+     "medAbsErrPp": 0.2256,
+     "medAbsLogRatio": 0.3233,
+     "medLogRatio": 0.039,
+     "within2x": 0.6421,
+     "bandCoverage": 0.9263
+    },
+    "learnedDepth": {
+     "n": 95,
+     "medAbsErrPp": 0.2932,
+     "medAbsLogRatio": 0.2394,
+     "medLogRatio": -0.0008,
+     "within2x": 0.6842,
+     "bandCoverage": 0.9263
+    },
+    "gated": {
+     "n": 95,
+     "medAbsErrPp": 0.2256,
+     "medAbsLogRatio": 0.3233,
+     "medLogRatio": 0.039,
+     "within2x": 0.6421,
+     "bandCoverage": 0.9263
+    }
+   }
+  },
+  {
+   "group": "family:bonding",
+   "n": 17,
+   "tokens": 6,
+   "medianJupiterPct": 1.1278,
+   "models": {
+    "singlePool": {
+     "n": 17,
+     "medAbsErrPp": 0.0604,
+     "medAbsLogRatio": 0.0552,
+     "medLogRatio": 0.054,
+     "within2x": 1,
+     "bandCoverage": 1
+    },
+    "tokenWide": {
+     "n": 17,
+     "medAbsErrPp": 0.0604,
+     "medAbsLogRatio": 0.0552,
+     "medLogRatio": 0.054,
+     "within2x": 1,
+     "bandCoverage": 1
+    },
+    "learnedDepth": {
+     "n": 17,
+     "medAbsErrPp": 0.2831,
+     "medAbsLogRatio": 0.1365,
+     "medLogRatio": -0.0764,
+     "within2x": 1,
+     "bandCoverage": 1
+    },
+    "gated": {
+     "n": 17,
+     "medAbsErrPp": 0.0604,
+     "medAbsLogRatio": 0.0552,
+     "medLogRatio": 0.054,
+     "within2x": 1,
+     "bandCoverage": 1
+    }
+   }
+  },
+  {
+   "group": "family:clmm",
+   "n": 122,
+   "tokens": 22,
+   "medianJupiterPct": 0.0439,
+   "models": {
+    "singlePool": {
+     "n": 122,
+     "medAbsErrPp": 0.0512,
+     "medAbsLogRatio": 0.5249,
+     "medLogRatio": -0.0173,
+     "within2x": 0.5656,
+     "bandCoverage": 0.9508
+    },
+    "tokenWide": {
+     "n": 122,
+     "medAbsErrPp": 0.0507,
+     "medAbsLogRatio": 0.5361,
+     "medLogRatio": -0.0118,
+     "within2x": 0.5656,
+     "bandCoverage": 0.9672
+    },
+    "learnedDepth": {
+     "n": 122,
+     "medAbsErrPp": 0.0414,
+     "medAbsLogRatio": 0.6463,
+     "medLogRatio": 0.1768,
+     "within2x": 0.5246,
+     "bandCoverage": 0.9098
+    },
+    "gated": {
+     "n": 122,
+     "medAbsErrPp": 0.0441,
+     "medAbsLogRatio": 0.6137,
+     "medLogRatio": 0.1768,
+     "within2x": 0.541,
+     "bandCoverage": 0.9426
+    }
+   }
+  },
+  {
+   "group": "family:cpmm",
+   "n": 61,
+   "tokens": 11,
+   "medianJupiterPct": 0.6043,
+   "models": {
+    "singlePool": {
+     "n": 61,
+     "medAbsErrPp": 0.0427,
+     "medAbsLogRatio": 0.0436,
+     "medLogRatio": -0.0041,
+     "within2x": 0.8689,
+     "bandCoverage": 1
+    },
+    "tokenWide": {
+     "n": 61,
+     "medAbsErrPp": 0.0528,
+     "medAbsLogRatio": 0.1226,
+     "medLogRatio": 0.0003,
+     "within2x": 0.8689,
+     "bandCoverage": 1
+    },
+    "learnedDepth": {
+     "n": 61,
+     "medAbsErrPp": 0.0905,
+     "medAbsLogRatio": 0.1555,
+     "medLogRatio": -0.0417,
+     "within2x": 0.9016,
+     "bandCoverage": 0.9836
+    },
+    "gated": {
+     "n": 61,
+     "medAbsErrPp": 0.0547,
+     "medAbsLogRatio": 0.1288,
+     "medLogRatio": -0.0155,
+     "within2x": 0.8852,
+     "bandCoverage": 1
+    }
+   }
+  },
+  {
+   "group": "family:damm",
+   "n": 28,
+   "tokens": 5,
+   "medianJupiterPct": 1.5004,
+   "models": {
+    "singlePool": {
+     "n": 28,
+     "medAbsErrPp": 0.1621,
+     "medAbsLogRatio": 0.1891,
+     "medLogRatio": -0.0042,
+     "within2x": 0.6786,
+     "bandCoverage": 0.9643
+    },
+    "tokenWide": {
+     "n": 28,
+     "medAbsErrPp": 0.3064,
+     "medAbsLogRatio": 0.1618,
+     "medLogRatio": 0.0291,
+     "within2x": 0.6786,
+     "bandCoverage": 0.9286
+    },
+    "learnedDepth": {
+     "n": 28,
+     "medAbsErrPp": 0.3266,
+     "medAbsLogRatio": 0.1644,
+     "medLogRatio": 0.0028,
+     "within2x": 0.7143,
+     "bandCoverage": 0.9643
+    },
+    "gated": {
+     "n": 28,
+     "medAbsErrPp": 0.2242,
+     "medAbsLogRatio": 0.1431,
+     "medLogRatio": 0.0082,
+     "within2x": 0.7143,
+     "bandCoverage": 0.9286
+    }
+   }
+  },
+  {
+   "group": "family:dlmm",
+   "n": 28,
+   "tokens": 5,
+   "medianJupiterPct": 0.4057,
+   "models": {
+    "singlePool": {
+     "n": 28,
+     "medAbsErrPp": 0.5781,
+     "medAbsLogRatio": 1.2467,
+     "medLogRatio": 1.1109,
+     "within2x": 0.1786,
+     "bandCoverage": 0.8571
+    },
+    "tokenWide": {
+     "n": 28,
+     "medAbsErrPp": 0.5652,
+     "medAbsLogRatio": 1.2666,
+     "medLogRatio": 1.1437,
+     "within2x": 0.1786,
+     "bandCoverage": 0.7857
+    },
+    "learnedDepth": {
+     "n": 28,
+     "medAbsErrPp": 1.2675,
+     "medAbsLogRatio": 1.1166,
+     "medLogRatio": 0.6344,
+     "within2x": 0.3571,
+     "bandCoverage": 0.9286
+    },
+    "gated": {
+     "n": 28,
+     "medAbsErrPp": 0.5652,
+     "medAbsLogRatio": 1.1437,
+     "medLogRatio": 1.0828,
+     "within2x": 0.1786,
+     "bandCoverage": 0.7857
     }
    }
   },
@@ -413,561 +1304,561 @@
   },
   {
    "group": "size:$100",
-   "n": 138,
-   "tokens": 105,
-   "medianJupiterPct": 0.0337,
+   "n": 68,
+   "tokens": 50,
+   "medianJupiterPct": 0.0233,
    "models": {
     "singlePool": {
-     "n": 138,
-     "medAbsErrPp": 0.0082,
-     "medAbsLogRatio": 0.1075,
-     "medLogRatio": 0.035,
-     "within2x": 0.7246,
-     "bandCoverage": 0.9638
+     "n": 68,
+     "medAbsErrPp": 0.0105,
+     "medAbsLogRatio": 0.324,
+     "medLogRatio": 0.1858,
+     "within2x": 0.6471,
+     "bandCoverage": 0.9706
     },
     "tokenWide": {
-     "n": 138,
-     "medAbsErrPp": 0.0096,
-     "medAbsLogRatio": 0.1253,
-     "medLogRatio": 0.0587,
-     "within2x": 0.7174,
-     "bandCoverage": 0.9493
+     "n": 68,
+     "medAbsErrPp": 0.0111,
+     "medAbsLogRatio": 0.3445,
+     "medLogRatio": 0.1863,
+     "within2x": 0.6471,
+     "bandCoverage": 0.9412
     },
     "learnedDepth": {
-     "n": 138,
+     "n": 68,
      "medAbsErrPp": 0.0211,
-     "medAbsLogRatio": 0.2181,
-     "medLogRatio": -0.0279,
-     "within2x": 0.7391,
-     "bandCoverage": 0.942
+     "medAbsLogRatio": 0.3362,
+     "medLogRatio": 0.213,
+     "within2x": 0.6618,
+     "bandCoverage": 0.9412
     },
     "gated": {
-     "n": 138,
-     "medAbsErrPp": 0.0098,
-     "medAbsLogRatio": 0.1341,
-     "medLogRatio": 0.0514,
-     "within2x": 0.7174,
-     "bandCoverage": 0.9493
+     "n": 68,
+     "medAbsErrPp": 0.0128,
+     "medAbsLogRatio": 0.3616,
+     "medLogRatio": 0.213,
+     "within2x": 0.6471,
+     "bandCoverage": 0.9412
     }
    }
   },
   {
    "group": "size:$1k",
-   "n": 152,
-   "tokens": 105,
-   "medianJupiterPct": 0.2649,
+   "n": 73,
+   "tokens": 50,
+   "medianJupiterPct": 0.1529,
    "models": {
     "singlePool": {
-     "n": 152,
-     "medAbsErrPp": 0.0388,
-     "medAbsLogRatio": 0.1841,
-     "medLogRatio": 0.0056,
-     "within2x": 0.6908,
-     "bandCoverage": 0.9474
+     "n": 73,
+     "medAbsErrPp": 0.0357,
+     "medAbsLogRatio": 0.347,
+     "medLogRatio": 0.1732,
+     "within2x": 0.6712,
+     "bandCoverage": 0.9726
     },
     "tokenWide": {
-     "n": 152,
-     "medAbsErrPp": 0.0494,
-     "medAbsLogRatio": 0.2121,
-     "medLogRatio": 0.0396,
-     "within2x": 0.6908,
-     "bandCoverage": 0.9539
+     "n": 73,
+     "medAbsErrPp": 0.0427,
+     "medAbsLogRatio": 0.3727,
+     "medLogRatio": 0.1855,
+     "within2x": 0.6712,
+     "bandCoverage": 0.9589
     },
     "learnedDepth": {
-     "n": 152,
-     "medAbsErrPp": 0.059,
-     "medAbsLogRatio": 0.187,
-     "medLogRatio": 0.0073,
-     "within2x": 0.7237,
-     "bandCoverage": 0.9408
+     "n": 73,
+     "medAbsErrPp": 0.0359,
+     "medAbsLogRatio": 0.2598,
+     "medLogRatio": 0.1162,
+     "within2x": 0.6849,
+     "bandCoverage": 0.9589
     },
     "gated": {
-     "n": 152,
-     "medAbsErrPp": 0.0487,
-     "medAbsLogRatio": 0.1901,
-     "medLogRatio": 0.0321,
-     "within2x": 0.7039,
-     "bandCoverage": 0.9342
+     "n": 73,
+     "medAbsErrPp": 0.0427,
+     "medAbsLogRatio": 0.2988,
+     "medLogRatio": 0.1586,
+     "within2x": 0.6712,
+     "bandCoverage": 0.9452
     }
    }
   },
   {
    "group": "size:$10k",
-   "n": 133,
-   "tokens": 102,
-   "medianJupiterPct": 1.9609,
+   "n": 66,
+   "tokens": 48,
+   "medianJupiterPct": 0.4183,
    "models": {
     "singlePool": {
-     "n": 133,
-     "medAbsErrPp": 0.1682,
-     "medAbsLogRatio": 0.1285,
-     "medLogRatio": -0.0147,
-     "within2x": 0.7143,
-     "bandCoverage": 0.9549
+     "n": 66,
+     "medAbsErrPp": 0.1209,
+     "medAbsLogRatio": 0.3499,
+     "medLogRatio": -0.1612,
+     "within2x": 0.6364,
+     "bandCoverage": 0.9697
     },
     "tokenWide": {
-     "n": 133,
-     "medAbsErrPp": 0.2054,
-     "medAbsLogRatio": 0.1702,
-     "medLogRatio": -0.0101,
-     "within2x": 0.7368,
-     "bandCoverage": 0.9624
+     "n": 66,
+     "medAbsErrPp": 0.1197,
+     "medAbsLogRatio": 0.3487,
+     "medLogRatio": -0.0895,
+     "within2x": 0.6667,
+     "bandCoverage": 0.9848
     },
     "learnedDepth": {
-     "n": 133,
-     "medAbsErrPp": 0.2105,
-     "medAbsLogRatio": 0.1737,
-     "medLogRatio": 0.0117,
-     "within2x": 0.7444,
-     "bandCoverage": 0.9474
+     "n": 66,
+     "medAbsErrPp": 0.1687,
+     "medAbsLogRatio": 0.3262,
+     "medLogRatio": -0.0385,
+     "within2x": 0.6667,
+     "bandCoverage": 0.9545
     },
     "gated": {
-     "n": 133,
-     "medAbsErrPp": 0.2054,
-     "medAbsLogRatio": 0.1755,
-     "medLogRatio": -0.0108,
-     "within2x": 0.7368,
-     "bandCoverage": 0.9549
+     "n": 66,
+     "medAbsErrPp": 0.1216,
+     "medAbsLogRatio": 0.3433,
+     "medLogRatio": -0.0082,
+     "within2x": 0.6667,
+     "bandCoverage": 0.9697
     }
    }
   },
   {
    "group": "size:$100k",
-   "n": 104,
-   "tokens": 70,
-   "medianJupiterPct": 7.2633,
+   "n": 55,
+   "tokens": 38,
+   "medianJupiterPct": 3.0868,
    "models": {
     "singlePool": {
-     "n": 104,
-     "medAbsErrPp": 0.7088,
-     "medAbsLogRatio": 0.4142,
-     "medLogRatio": -0.0781,
-     "within2x": 0.5865,
-     "bandCoverage": 0.9231
+     "n": 55,
+     "medAbsErrPp": 0.825,
+     "medAbsLogRatio": 0.6587,
+     "medLogRatio": -0.4106,
+     "within2x": 0.5273,
+     "bandCoverage": 0.8727
     },
     "tokenWide": {
-     "n": 104,
-     "medAbsErrPp": 0.7652,
-     "medAbsLogRatio": 0.4134,
-     "medLogRatio": -0.0363,
-     "within2x": 0.5673,
-     "bandCoverage": 0.9327
+     "n": 55,
+     "medAbsErrPp": 0.8191,
+     "medAbsLogRatio": 0.6587,
+     "medLogRatio": -0.4106,
+     "within2x": 0.5091,
+     "bandCoverage": 0.8909
     },
     "learnedDepth": {
-     "n": 104,
-     "medAbsErrPp": 1.479,
-     "medAbsLogRatio": 0.4032,
-     "medLogRatio": 0.0522,
-     "within2x": 0.625,
-     "bandCoverage": 0.9519
+     "n": 55,
+     "medAbsErrPp": 1.3765,
+     "medAbsLogRatio": 0.5529,
+     "medLogRatio": -0.0603,
+     "within2x": 0.5636,
+     "bandCoverage": 0.9091
     },
     "gated": {
-     "n": 104,
-     "medAbsErrPp": 0.9802,
-     "medAbsLogRatio": 0.4153,
-     "medLogRatio": -0.0014,
-     "within2x": 0.5865,
-     "bandCoverage": 0.9423
+     "n": 55,
+     "medAbsErrPp": 1.0098,
+     "medAbsLogRatio": 0.6467,
+     "medLogRatio": -0.0737,
+     "within2x": 0.5273,
+     "bandCoverage": 0.9091
     }
    }
   },
   {
    "group": "buys",
-   "n": 381,
-   "tokens": 105,
-   "medianJupiterPct": 0.3365,
+   "n": 186,
+   "tokens": 50,
+   "medianJupiterPct": 0.2002,
    "models": {
     "singlePool": {
-     "n": 381,
-     "medAbsErrPp": 0.0542,
-     "medAbsLogRatio": 0.1745,
-     "medLogRatio": 0.0005,
-     "within2x": 0.6877,
-     "bandCoverage": 0.958
+     "n": 186,
+     "medAbsErrPp": 0.0739,
+     "medAbsLogRatio": 0.3622,
+     "medLogRatio": 0.0053,
+     "within2x": 0.6344,
+     "bandCoverage": 0.957
     },
     "tokenWide": {
-     "n": 381,
-     "medAbsErrPp": 0.0613,
-     "medAbsLogRatio": 0.191,
-     "medLogRatio": 0.0035,
-     "within2x": 0.6929,
-     "bandCoverage": 0.9528
+     "n": 186,
+     "medAbsErrPp": 0.0747,
+     "medAbsLogRatio": 0.3768,
+     "medLogRatio": 0.0299,
+     "within2x": 0.6398,
+     "bandCoverage": 0.9409
     },
     "learnedDepth": {
-     "n": 381,
-     "medAbsErrPp": 0.1048,
-     "medAbsLogRatio": 0.2273,
-     "medLogRatio": 0.0065,
-     "within2x": 0.7113,
-     "bandCoverage": 0.9501
+     "n": 186,
+     "medAbsErrPp": 0.0841,
+     "medAbsLogRatio": 0.3813,
+     "medLogRatio": 0.0529,
+     "within2x": 0.6344,
+     "bandCoverage": 0.9462
     },
     "gated": {
-     "n": 381,
-     "medAbsErrPp": 0.0715,
-     "medAbsLogRatio": 0.2047,
-     "medLogRatio": 0.0087,
-     "within2x": 0.6929,
-     "bandCoverage": 0.9475
+     "n": 186,
+     "medAbsErrPp": 0.065,
+     "medAbsLogRatio": 0.3944,
+     "medLogRatio": 0.0559,
+     "within2x": 0.6237,
+     "bandCoverage": 0.9355
     }
    }
   },
   {
    "group": "sells",
-   "n": 146,
-   "tokens": 80,
-   "medianJupiterPct": 0.2868,
+   "n": 76,
+   "tokens": 41,
+   "medianJupiterPct": 0.1839,
    "models": {
     "singlePool": {
-     "n": 146,
+     "n": 76,
      "medAbsErrPp": 0.0649,
-     "medAbsLogRatio": 0.1768,
-     "medLogRatio": -0.004,
-     "within2x": 0.6781,
-     "bandCoverage": 0.9247
+     "medAbsLogRatio": 0.4038,
+     "medLogRatio": -0.0108,
+     "within2x": 0.6053,
+     "bandCoverage": 0.9342
     },
     "tokenWide": {
-     "n": 146,
+     "n": 76,
      "medAbsErrPp": 0.1029,
-     "medAbsLogRatio": 0.2185,
-     "medLogRatio": -0.0005,
-     "within2x": 0.6644,
-     "bandCoverage": 0.9452
+     "medAbsLogRatio": 0.4185,
+     "medLogRatio": -0.0027,
+     "within2x": 0.6053,
+     "bandCoverage": 0.9605
     },
     "learnedDepth": {
-     "n": 146,
-     "medAbsErrPp": 0.0901,
-     "medAbsLogRatio": 0.2304,
-     "medLogRatio": 0.009,
-     "within2x": 0.7192,
-     "bandCoverage": 0.9315
+     "n": 76,
+     "medAbsErrPp": 0.0481,
+     "medAbsLogRatio": 0.3518,
+     "medLogRatio": 0.0225,
+     "within2x": 0.6842,
+     "bandCoverage": 0.9342
     },
     "gated": {
-     "n": 146,
-     "medAbsErrPp": 0.0901,
-     "medAbsLogRatio": 0.2121,
-     "medLogRatio": -0.0004,
-     "within2x": 0.6918,
-     "bandCoverage": 0.9384
+     "n": 76,
+     "medAbsErrPp": 0.0597,
+     "medAbsLogRatio": 0.4187,
+     "medLogRatio": 0.0155,
+     "within2x": 0.6579,
+     "bandCoverage": 0.9605
     }
    }
   },
   {
    "group": "liquid $100",
-   "n": 61,
-   "tokens": 46,
-   "medianJupiterPct": 0.0121,
+   "n": 41,
+   "tokens": 29,
+   "medianJupiterPct": 0.0113,
    "models": {
     "singlePool": {
-     "n": 61,
-     "medAbsErrPp": 0.0073,
+     "n": 41,
+     "medAbsErrPp": 0.007,
      "medAbsLogRatio": 0.268,
-     "medLogRatio": 0.249,
-     "within2x": 0.6885,
-     "bandCoverage": 0.9672
+     "medLogRatio": 0.2352,
+     "within2x": 0.6829,
+     "bandCoverage": 0.9756
     },
     "tokenWide": {
-     "n": 61,
-     "medAbsErrPp": 0.0073,
+     "n": 41,
+     "medAbsErrPp": 0.0066,
      "medAbsLogRatio": 0.2737,
-     "medLogRatio": 0.2678,
-     "within2x": 0.6885,
-     "bandCoverage": 0.9672
+     "medLogRatio": 0.2737,
+     "within2x": 0.6829,
+     "bandCoverage": 0.9756
     },
     "learnedDepth": {
-     "n": 61,
+     "n": 41,
      "medAbsErrPp": 0.0078,
      "medAbsLogRatio": 0.3227,
-     "medLogRatio": 0.2492,
-     "within2x": 0.6885,
-     "bandCoverage": 0.9672
+     "medLogRatio": 0.3076,
+     "within2x": 0.6829,
+     "bandCoverage": 0.9756
     },
     "gated": {
-     "n": 61,
+     "n": 41,
      "medAbsErrPp": 0.0078,
      "medAbsLogRatio": 0.3227,
-     "medLogRatio": 0.2492,
-     "within2x": 0.6885,
-     "bandCoverage": 0.9672
+     "medLogRatio": 0.3076,
+     "within2x": 0.6829,
+     "bandCoverage": 0.9756
     }
    }
   },
   {
    "group": "long-tail $100",
-   "n": 77,
-   "tokens": 59,
-   "medianJupiterPct": 0.1455,
+   "n": 27,
+   "tokens": 21,
+   "medianJupiterPct": 0.1129,
    "models": {
     "singlePool": {
-     "n": 77,
-     "medAbsErrPp": 0.0083,
-     "medAbsLogRatio": 0.0487,
-     "medLogRatio": 0.0192,
-     "within2x": 0.7532,
-     "bandCoverage": 0.961
+     "n": 27,
+     "medAbsErrPp": 0.0263,
+     "medAbsLogRatio": 0.3867,
+     "medLogRatio": 0.0849,
+     "within2x": 0.5926,
+     "bandCoverage": 0.963
     },
     "tokenWide": {
-     "n": 77,
-     "medAbsErrPp": 0.0108,
-     "medAbsLogRatio": 0.0645,
-     "medLogRatio": 0.0312,
-     "within2x": 0.7403,
-     "bandCoverage": 0.9351
+     "n": 27,
+     "medAbsErrPp": 0.0272,
+     "medAbsLogRatio": 0.3853,
+     "medLogRatio": 0.0922,
+     "within2x": 0.5926,
+     "bandCoverage": 0.8889
     },
     "learnedDepth": {
-     "n": 77,
-     "medAbsErrPp": 0.0301,
-     "medAbsLogRatio": 0.1852,
-     "medLogRatio": -0.1138,
-     "within2x": 0.7792,
-     "bandCoverage": 0.9221
+     "n": 27,
+     "medAbsErrPp": 0.047,
+     "medAbsLogRatio": 0.3497,
+     "medLogRatio": -0.0747,
+     "within2x": 0.6296,
+     "bandCoverage": 0.8889
     },
     "gated": {
-     "n": 77,
-     "medAbsErrPp": 0.0108,
-     "medAbsLogRatio": 0.0645,
-     "medLogRatio": 0.0312,
-     "within2x": 0.7403,
-     "bandCoverage": 0.9351
+     "n": 27,
+     "medAbsErrPp": 0.0272,
+     "medAbsLogRatio": 0.3853,
+     "medLogRatio": 0.0922,
+     "within2x": 0.5926,
+     "bandCoverage": 0.8889
     }
    }
   },
   {
    "group": "liquid $1k",
-   "n": 71,
-   "tokens": 46,
-   "medianJupiterPct": 0.0547,
+   "n": 43,
+   "tokens": 29,
+   "medianJupiterPct": 0.0377,
    "models": {
     "singlePool": {
-     "n": 71,
-     "medAbsErrPp": 0.0235,
-     "medAbsLogRatio": 0.5174,
-     "medLogRatio": 0.1827,
-     "within2x": 0.6197,
-     "bandCoverage": 0.9859
+     "n": 43,
+     "medAbsErrPp": 0.0205,
+     "medAbsLogRatio": 0.3937,
+     "medLogRatio": 0.2094,
+     "within2x": 0.6744,
+     "bandCoverage": 1
     },
     "tokenWide": {
-     "n": 71,
-     "medAbsErrPp": 0.0243,
-     "medAbsLogRatio": 0.5333,
-     "medLogRatio": 0.3462,
-     "within2x": 0.6479,
-     "bandCoverage": 0.9859
+     "n": 43,
+     "medAbsErrPp": 0.0196,
+     "medAbsLogRatio": 0.3944,
+     "medLogRatio": 0.347,
+     "within2x": 0.6744,
+     "bandCoverage": 1
     },
     "learnedDepth": {
-     "n": 71,
-     "medAbsErrPp": 0.0231,
-     "medAbsLogRatio": 0.4369,
+     "n": 43,
+     "medAbsErrPp": 0.0161,
+     "medAbsLogRatio": 0.2988,
      "medLogRatio": 0.178,
-     "within2x": 0.6761,
-     "bandCoverage": 0.9437
+     "within2x": 0.6744,
+     "bandCoverage": 0.9767
     },
     "gated": {
-     "n": 71,
-     "medAbsErrPp": 0.0231,
-     "medAbsLogRatio": 0.4369,
+     "n": 43,
+     "medAbsErrPp": 0.0161,
+     "medAbsLogRatio": 0.2988,
      "medLogRatio": 0.178,
-     "within2x": 0.6761,
-     "bandCoverage": 0.9437
+     "within2x": 0.6744,
+     "bandCoverage": 0.9767
     }
    }
   },
   {
    "group": "long-tail $1k",
-   "n": 81,
-   "tokens": 59,
-   "medianJupiterPct": 1.4559,
+   "n": 30,
+   "tokens": 21,
+   "medianJupiterPct": 0.977,
    "models": {
     "singlePool": {
-     "n": 81,
-     "medAbsErrPp": 0.1031,
-     "medAbsLogRatio": 0.0436,
-     "medLogRatio": -0.0003,
-     "within2x": 0.7531,
-     "bandCoverage": 0.9136
+     "n": 30,
+     "medAbsErrPp": 0.1693,
+     "medAbsLogRatio": 0.2219,
+     "medLogRatio": 0.0505,
+     "within2x": 0.6667,
+     "bandCoverage": 0.9333
     },
     "tokenWide": {
-     "n": 81,
-     "medAbsErrPp": 0.1254,
-     "medAbsLogRatio": 0.0552,
-     "medLogRatio": 0.0035,
-     "within2x": 0.7284,
-     "bandCoverage": 0.9259
+     "n": 30,
+     "medAbsErrPp": 0.1749,
+     "medAbsLogRatio": 0.2483,
+     "medLogRatio": 0.0569,
+     "within2x": 0.6667,
+     "bandCoverage": 0.9
     },
     "learnedDepth": {
-     "n": 81,
-     "medAbsErrPp": 0.1477,
-     "medAbsLogRatio": 0.1359,
-     "medLogRatio": -0.042,
-     "within2x": 0.7654,
-     "bandCoverage": 0.9383
+     "n": 30,
+     "medAbsErrPp": 0.2255,
+     "medAbsLogRatio": 0.1614,
+     "medLogRatio": 0.0037,
+     "within2x": 0.7,
+     "bandCoverage": 0.9333
     },
     "gated": {
-     "n": 81,
-     "medAbsErrPp": 0.1254,
-     "medAbsLogRatio": 0.0552,
-     "medLogRatio": 0.0035,
-     "within2x": 0.7284,
-     "bandCoverage": 0.9259
+     "n": 30,
+     "medAbsErrPp": 0.1749,
+     "medAbsLogRatio": 0.2483,
+     "medLogRatio": 0.0569,
+     "within2x": 0.6667,
+     "bandCoverage": 0.9
     }
    }
   },
   {
    "group": "liquid $10k",
-   "n": 60,
-   "tokens": 46,
-   "medianJupiterPct": 0.2063,
+   "n": 41,
+   "tokens": 29,
+   "medianJupiterPct": 0.1629,
    "models": {
     "singlePool": {
-     "n": 60,
-     "medAbsErrPp": 0.0665,
-     "medAbsLogRatio": 0.3935,
-     "medLogRatio": -0.0365,
-     "within2x": 0.6167,
-     "bandCoverage": 0.9833
+     "n": 41,
+     "medAbsErrPp": 0.058,
+     "medAbsLogRatio": 0.368,
+     "medLogRatio": -0.1708,
+     "within2x": 0.6098,
+     "bandCoverage": 1
     },
     "tokenWide": {
-     "n": 60,
-     "medAbsErrPp": 0.0679,
-     "medAbsLogRatio": 0.4079,
-     "medLogRatio": 0.0008,
-     "within2x": 0.65,
-     "bandCoverage": 0.9833
+     "n": 41,
+     "medAbsErrPp": 0.0574,
+     "medAbsLogRatio": 0.3941,
+     "medLogRatio": -0.1424,
+     "within2x": 0.6341,
+     "bandCoverage": 1
     },
     "learnedDepth": {
-     "n": 60,
-     "medAbsErrPp": 0.0655,
-     "medAbsLogRatio": 0.4253,
-     "medLogRatio": -0.0037,
-     "within2x": 0.65,
-     "bandCoverage": 0.9667
+     "n": 41,
+     "medAbsErrPp": 0.0604,
+     "medAbsLogRatio": 0.4679,
+     "medLogRatio": 0.0015,
+     "within2x": 0.6341,
+     "bandCoverage": 0.9756
     },
     "gated": {
-     "n": 60,
-     "medAbsErrPp": 0.0655,
-     "medAbsLogRatio": 0.4253,
-     "medLogRatio": -0.0037,
-     "within2x": 0.65,
-     "bandCoverage": 0.9667
+     "n": 41,
+     "medAbsErrPp": 0.0604,
+     "medAbsLogRatio": 0.4679,
+     "medLogRatio": 0.0015,
+     "within2x": 0.6341,
+     "bandCoverage": 0.9756
     }
    }
   },
   {
    "group": "long-tail $10k",
-   "n": 73,
-   "tokens": 56,
-   "medianJupiterPct": 8.7401,
+   "n": 25,
+   "tokens": 19,
+   "medianJupiterPct": 4.8403,
    "models": {
     "singlePool": {
-     "n": 73,
-     "medAbsErrPp": 0.5873,
-     "medAbsLogRatio": 0.0474,
-     "medLogRatio": -0.0147,
-     "within2x": 0.7945,
-     "bandCoverage": 0.9315
+     "n": 25,
+     "medAbsErrPp": 0.6875,
+     "medAbsLogRatio": 0.2862,
+     "medLogRatio": -0.0119,
+     "within2x": 0.68,
+     "bandCoverage": 0.92
     },
     "tokenWide": {
-     "n": 73,
+     "n": 25,
      "medAbsErrPp": 0.6714,
-     "medAbsLogRatio": 0.0484,
+     "medAbsLogRatio": 0.2548,
      "medLogRatio": -0.0119,
-     "within2x": 0.8082,
-     "bandCoverage": 0.9452
+     "within2x": 0.72,
+     "bandCoverage": 0.96
     },
     "learnedDepth": {
-     "n": 73,
-     "medAbsErrPp": 0.5436,
-     "medAbsLogRatio": 0.0603,
-     "medLogRatio": 0.0194,
-     "within2x": 0.8219,
-     "bandCoverage": 0.9315
+     "n": 25,
+     "medAbsErrPp": 0.6908,
+     "medAbsLogRatio": 0.1512,
+     "medLogRatio": -0.0579,
+     "within2x": 0.72,
+     "bandCoverage": 0.92
     },
     "gated": {
-     "n": 73,
+     "n": 25,
      "medAbsErrPp": 0.6714,
-     "medAbsLogRatio": 0.0484,
+     "medAbsLogRatio": 0.2548,
      "medLogRatio": -0.0119,
-     "within2x": 0.8082,
-     "bandCoverage": 0.9452
+     "within2x": 0.72,
+     "bandCoverage": 0.96
     }
    }
   },
   {
    "group": "liquid $100k",
-   "n": 69,
-   "tokens": 46,
-   "medianJupiterPct": 2.9034,
+   "n": 42,
+   "tokens": 29,
+   "medianJupiterPct": 1.1617,
    "models": {
     "singlePool": {
-     "n": 69,
-     "medAbsErrPp": 0.6739,
-     "medAbsLogRatio": 0.6587,
-     "medLogRatio": -0.4106,
-     "within2x": 0.5072,
-     "bandCoverage": 0.8986
+     "n": 42,
+     "medAbsErrPp": 0.715,
+     "medAbsLogRatio": 0.7837,
+     "medLogRatio": -0.5347,
+     "within2x": 0.5,
+     "bandCoverage": 0.8333
     },
     "tokenWide": {
-     "n": 69,
-     "medAbsErrPp": 0.6506,
-     "medAbsLogRatio": 0.6587,
-     "medLogRatio": -0.4106,
-     "within2x": 0.5072,
-     "bandCoverage": 0.913
+     "n": 42,
+     "medAbsErrPp": 0.6552,
+     "medAbsLogRatio": 0.7701,
+     "medLogRatio": -0.5091,
+     "within2x": 0.5,
+     "bandCoverage": 0.8571
     },
     "learnedDepth": {
-     "n": 69,
-     "medAbsErrPp": 0.9235,
-     "medAbsLogRatio": 0.6458,
-     "medLogRatio": -0.0606,
-     "within2x": 0.5362,
-     "bandCoverage": 0.9275
+     "n": 42,
+     "medAbsErrPp": 0.6556,
+     "medAbsLogRatio": 0.6498,
+     "medLogRatio": -0.1233,
+     "within2x": 0.5238,
+     "bandCoverage": 0.881
     },
     "gated": {
-     "n": 69,
-     "medAbsErrPp": 0.9235,
-     "medAbsLogRatio": 0.6458,
-     "medLogRatio": -0.0606,
-     "within2x": 0.5362,
-     "bandCoverage": 0.9275
+     "n": 42,
+     "medAbsErrPp": 0.6556,
+     "medAbsLogRatio": 0.6498,
+     "medLogRatio": -0.1233,
+     "within2x": 0.5238,
+     "bandCoverage": 0.881
     }
    }
   },
   {
    "group": "long-tail $100k",
-   "n": 35,
-   "tokens": 24,
-   "medianJupiterPct": 24.0639,
+   "n": 13,
+   "tokens": 9,
+   "medianJupiterPct": 24.0731,
    "models": {
     "singlePool": {
-     "n": 35,
-     "medAbsErrPp": 2.6144,
-     "medAbsLogRatio": 0.0541,
-     "medLogRatio": -0.0011,
-     "within2x": 0.7429,
-     "bandCoverage": 0.9714
+     "n": 13,
+     "medAbsErrPp": 6.4875,
+     "medAbsLogRatio": 0.6413,
+     "medLogRatio": 0.0006,
+     "within2x": 0.6154,
+     "bandCoverage": 1
     },
     "tokenWide": {
-     "n": 35,
-     "medAbsErrPp": 3.8614,
-     "medAbsLogRatio": 0.0911,
-     "medLogRatio": -0.0003,
-     "within2x": 0.6857,
-     "bandCoverage": 0.9714
+     "n": 13,
+     "medAbsErrPp": 6.0593,
+     "medAbsLogRatio": 0.4368,
+     "medLogRatio": 0.0068,
+     "within2x": 0.5385,
+     "bandCoverage": 1
     },
     "learnedDepth": {
-     "n": 35,
-     "medAbsErrPp": 3.4798,
-     "medAbsLogRatio": 0.2108,
-     "medLogRatio": 0.0852,
-     "within2x": 0.8,
+     "n": 13,
+     "medAbsErrPp": 8.6085,
+     "medAbsLogRatio": 0.4222,
+     "medLogRatio": 0.1351,
+     "within2x": 0.6923,
      "bandCoverage": 1
     },
     "gated": {
-     "n": 35,
-     "medAbsErrPp": 3.8614,
-     "medAbsLogRatio": 0.0911,
-     "medLogRatio": -0.0003,
-     "within2x": 0.6857,
-     "bandCoverage": 0.9714
+     "n": 13,
+     "medAbsErrPp": 6.0593,
+     "medAbsLogRatio": 0.4368,
+     "medLogRatio": 0.0068,
+     "within2x": 0.5385,
+     "bandCoverage": 1
     }
    }
   }

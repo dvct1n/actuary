@@ -6529,5 +6529,1615 @@
         10000
       ]
     }
-  ]
+  ],
+  "heldOutClean": {
+    "filter": "clean = test tokens none of whose CoinGecko pools (2026-12-07 lists) is in a shipped model's fit / calibration set (fitcal-2026-12-08); shipped calibration, no refit",
+    "tokens": 43,
+    "observations": 280,
+    "table": [
+      {
+        "group": "all",
+        "n": 280,
+        "tokens": 43,
+        "medianJupiterPct": 0.5690693911573563,
+        "singlePool": {
+          "n": 280,
+          "medAbsErrPp": 0.04176777380676322,
+          "medAbsLogRatio": 0.04170826816728829,
+          "medLogRatio": -0.0017072795533712437,
+          "within2x": 0.7428571428571429,
+          "bandCoverage": 0.9535714285714286
+        },
+        "tokenWide": {
+          "n": 280,
+          "medAbsErrPp": 0.04652832271103979,
+          "medAbsLogRatio": 0.05110133744115147,
+          "medLogRatio": -0.0014744639953727656,
+          "within2x": 0.7321428571428571,
+          "bandCoverage": 0.95
+        },
+        "learnedDepth": {
+          "n": 280,
+          "medAbsErrPp": 0.13233427856405022,
+          "medAbsLogRatio": 0.16618058343870834,
+          "medLogRatio": -0.01466190440652837,
+          "within2x": 0.7535714285714286,
+          "bandCoverage": 0.9464285714285714
+        },
+        "gated": {
+          "n": 280,
+          "medAbsErrPp": 0.07859280074305475,
+          "medAbsLogRatio": 0.12008831020315469,
+          "medLogRatio": -0.0022399063211170356,
+          "within2x": 0.7357142857142858,
+          "bandCoverage": 0.95
+        }
+      },
+      {
+        "group": "multi-venue",
+        "n": 113,
+        "tokens": 17,
+        "medianJupiterPct": 0.6074301929477,
+        "singlePool": {
+          "n": 113,
+          "medAbsErrPp": 0.39317512201386684,
+          "medAbsLogRatio": 0.670631366463532,
+          "medLogRatio": 0.019729301904018115,
+          "within2x": 0.5132743362831859,
+          "bandCoverage": 0.8938053097345132
+        },
+        "tokenWide": {
+          "n": 113,
+          "medAbsErrPp": 0.5250916828656971,
+          "medAbsLogRatio": 0.7075246806619351,
+          "medLogRatio": 0.2874615069475075,
+          "within2x": 0.48672566371681414,
+          "bandCoverage": 0.8849557522123894
+        },
+        "learnedDepth": {
+          "n": 113,
+          "medAbsErrPp": 0.5850150494268291,
+          "medAbsLogRatio": 0.538607489764569,
+          "medLogRatio": 0.19205083205451423,
+          "within2x": 0.5486725663716814,
+          "bandCoverage": 0.8672566371681416
+        },
+        "gated": {
+          "n": 113,
+          "medAbsErrPp": 0.5137346667451914,
+          "medAbsLogRatio": 0.6989151918902028,
+          "medLogRatio": 0.28240152431685317,
+          "within2x": 0.49557522123893805,
+          "bandCoverage": 0.8849557522123894
+        }
+      },
+      {
+        "group": "single-venue",
+        "n": 167,
+        "tokens": 26,
+        "medianJupiterPct": 0.5503480295143137,
+        "singlePool": {
+          "n": 167,
+          "medAbsErrPp": 0.012805935219428743,
+          "medAbsLogRatio": 0.010305236117866379,
+          "medLogRatio": -0.0025083673820542884,
+          "within2x": 0.8982035928143712,
+          "bandCoverage": 0.9940119760479041
+        },
+        "tokenWide": {
+          "n": 167,
+          "medAbsErrPp": 0.012805935219428743,
+          "medAbsLogRatio": 0.010305236117866379,
+          "medLogRatio": -0.0025083673820542884,
+          "within2x": 0.8982035928143712,
+          "bandCoverage": 0.9940119760479041
+        },
+        "learnedDepth": {
+          "n": 167,
+          "medAbsErrPp": 0.06725901954105495,
+          "medAbsLogRatio": 0.10398775400270388,
+          "medLogRatio": -0.03554828290691825,
+          "within2x": 0.8922155688622755,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 167,
+          "medAbsErrPp": 0.029364068640302943,
+          "medAbsLogRatio": 0.036731449658044646,
+          "medLogRatio": -0.013234631916869688,
+          "within2x": 0.8982035928143712,
+          "bandCoverage": 0.9940119760479041
+        }
+      },
+      {
+        "group": "$100",
+        "n": 73,
+        "tokens": 39,
+        "medianJupiterPct": 0.03125134092251125,
+        "singlePool": {
+          "n": 73,
+          "medAbsErrPp": 0.01001100999373783,
+          "medAbsLogRatio": 0.05060190954697941,
+          "medLogRatio": 0.00016275427984080437,
+          "within2x": 0.726027397260274,
+          "bandCoverage": 0.958904109589041
+        },
+        "tokenWide": {
+          "n": 73,
+          "medAbsErrPp": 0.01001100999373783,
+          "medAbsLogRatio": 0.06063834236404819,
+          "medLogRatio": 0.00046607047599733775,
+          "within2x": 0.726027397260274,
+          "bandCoverage": 0.958904109589041
+        },
+        "learnedDepth": {
+          "n": 73,
+          "medAbsErrPp": 0.012515589415607042,
+          "medAbsLogRatio": 0.18853646059571696,
+          "medLogRatio": -0.0475747661674788,
+          "within2x": 0.7534246575342466,
+          "bandCoverage": 0.9452054794520548
+        },
+        "gated": {
+          "n": 73,
+          "medAbsErrPp": 0.01001100999373783,
+          "medAbsLogRatio": 0.11140982397107324,
+          "medLogRatio": -0.0003280637610507675,
+          "within2x": 0.726027397260274,
+          "bandCoverage": 0.958904109589041
+        }
+      },
+      {
+        "group": "$1,000",
+        "n": 73,
+        "tokens": 39,
+        "medianJupiterPct": 0.2517143841148983,
+        "singlePool": {
+          "n": 73,
+          "medAbsErrPp": 0.015125720761122174,
+          "medAbsLogRatio": 0.049103544904917085,
+          "medLogRatio": -0.0008322651728027708,
+          "within2x": 0.8356164383561644,
+          "bandCoverage": 0.9315068493150684
+        },
+        "tokenWide": {
+          "n": 73,
+          "medAbsErrPp": 0.02012710500368664,
+          "medAbsLogRatio": 0.056153565116447535,
+          "medLogRatio": -0.00034285602537043047,
+          "within2x": 0.7808219178082192,
+          "bandCoverage": 0.9315068493150684
+        },
+        "learnedDepth": {
+          "n": 73,
+          "medAbsErrPp": 0.05315652796960002,
+          "medAbsLogRatio": 0.15555648017556356,
+          "medLogRatio": -0.07901986795442806,
+          "within2x": 0.8082191780821918,
+          "bandCoverage": 0.9178082191780822
+        },
+        "gated": {
+          "n": 73,
+          "medAbsErrPp": 0.026404245458311326,
+          "medAbsLogRatio": 0.14164073686229983,
+          "medLogRatio": -0.0015865577473714865,
+          "within2x": 0.7945205479452054,
+          "bandCoverage": 0.9315068493150684
+        }
+      },
+      {
+        "group": "$10,000",
+        "n": 78,
+        "tokens": 42,
+        "medianJupiterPct": 2.33705809985349,
+        "singlePool": {
+          "n": 78,
+          "medAbsErrPp": 0.09955678395254797,
+          "medAbsLogRatio": 0.030991144220270717,
+          "medLogRatio": -0.013956573639578258,
+          "within2x": 0.717948717948718,
+          "bandCoverage": 0.9487179487179487
+        },
+        "tokenWide": {
+          "n": 78,
+          "medAbsErrPp": 0.17360684993575903,
+          "medAbsLogRatio": 0.043545955557690974,
+          "medLogRatio": -0.010663921740468589,
+          "within2x": 0.7307692307692307,
+          "bandCoverage": 0.9358974358974359
+        },
+        "learnedDepth": {
+          "n": 78,
+          "medAbsErrPp": 0.2061832553386489,
+          "medAbsLogRatio": 0.14339517401564433,
+          "medLogRatio": -0.009996650286492437,
+          "within2x": 0.7435897435897436,
+          "bandCoverage": 0.9358974358974359
+        },
+        "gated": {
+          "n": 78,
+          "medAbsErrPp": 0.17165625129347828,
+          "medAbsLogRatio": 0.11000064197325554,
+          "medLogRatio": -0.02332456287003669,
+          "within2x": 0.7307692307692307,
+          "bandCoverage": 0.9358974358974359
+        }
+      },
+      {
+        "group": "$100,000",
+        "n": 56,
+        "tokens": 32,
+        "medianJupiterPct": 16.666992647941203,
+        "singlePool": {
+          "n": 56,
+          "medAbsErrPp": 0.28526734783489394,
+          "medAbsLogRatio": 0.02479291128484995,
+          "medLogRatio": -0.0036324280978379253,
+          "within2x": 0.6785714285714286,
+          "bandCoverage": 0.9821428571428571
+        },
+        "tokenWide": {
+          "n": 56,
+          "medAbsErrPp": 0.4143366131789725,
+          "medAbsLogRatio": 0.05375740035087495,
+          "medLogRatio": -0.0018374735495612082,
+          "within2x": 0.6785714285714286,
+          "bandCoverage": 0.9821428571428571
+        },
+        "learnedDepth": {
+          "n": 56,
+          "medAbsErrPp": 2.3509221642405276,
+          "medAbsLogRatio": 0.2342022426615551,
+          "medLogRatio": 0.07690545159805096,
+          "within2x": 0.6964285714285714,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 56,
+          "medAbsErrPp": 0.9770504657207086,
+          "medAbsLogRatio": 0.10863448610625626,
+          "medLogRatio": -0.0012983793825569467,
+          "within2x": 0.6785714285714286,
+          "bandCoverage": 0.9821428571428571
+        }
+      },
+      {
+        "group": "liquid (venue reserve >= $1M)",
+        "n": 111,
+        "tokens": 17,
+        "medianJupiterPct": 0.1709656917886493,
+        "singlePool": {
+          "n": 111,
+          "medAbsErrPp": 0.01568274867455033,
+          "medAbsLogRatio": 0.19374746691374645,
+          "medLogRatio": -0.0008322651728027708,
+          "within2x": 0.7027027027027027,
+          "bandCoverage": 0.9819819819819819
+        },
+        "tokenWide": {
+          "n": 111,
+          "medAbsErrPp": 0.023552885825928183,
+          "medAbsLogRatio": 0.23321421137948484,
+          "medLogRatio": -0.0008322651728027708,
+          "within2x": 0.7027027027027027,
+          "bandCoverage": 0.972972972972973
+        },
+        "learnedDepth": {
+          "n": 111,
+          "medAbsErrPp": 0.07568627750742518,
+          "medAbsLogRatio": 0.28801869461339136,
+          "medLogRatio": -0.04397152048863784,
+          "within2x": 0.7117117117117117,
+          "bandCoverage": 0.972972972972973
+        },
+        "gated": {
+          "n": 111,
+          "medAbsErrPp": 0.07568627750742518,
+          "medAbsLogRatio": 0.28801869461339136,
+          "medLogRatio": -0.04397152048863784,
+          "within2x": 0.7117117117117117,
+          "bandCoverage": 0.972972972972973
+        }
+      },
+      {
+        "group": "long-tail (< $1M)",
+        "n": 169,
+        "tokens": 26,
+        "medianJupiterPct": 2.2348023925810256,
+        "singlePool": {
+          "n": 169,
+          "medAbsErrPp": 0.09405023272317514,
+          "medAbsLogRatio": 0.03559591398753437,
+          "medLogRatio": -0.00206247056691633,
+          "within2x": 0.7692307692307693,
+          "bandCoverage": 0.9349112426035503
+        },
+        "tokenWide": {
+          "n": 169,
+          "medAbsErrPp": 0.09405023272317514,
+          "medAbsLogRatio": 0.03698805109214376,
+          "medLogRatio": -0.0015430591949432415,
+          "within2x": 0.7514792899408284,
+          "bandCoverage": 0.9349112426035503
+        },
+        "learnedDepth": {
+          "n": 169,
+          "medAbsErrPp": 0.18993496889967432,
+          "medAbsLogRatio": 0.14926155941717734,
+          "medLogRatio": 0.011982714318336196,
+          "within2x": 0.7810650887573964,
+          "bandCoverage": 0.9289940828402367
+        },
+        "gated": {
+          "n": 169,
+          "medAbsErrPp": 0.09405023272317514,
+          "medAbsLogRatio": 0.03698805109214376,
+          "medLogRatio": -0.0015430591949432415,
+          "within2x": 0.7514792899408284,
+          "bandCoverage": 0.9349112426035503
+        }
+      },
+      {
+        "group": "liquid $100",
+        "n": 28,
+        "tokens": 16,
+        "medianJupiterPct": 0.01201970991615009,
+        "singlePool": {
+          "n": 28,
+          "medAbsErrPp": 0.003251665029524453,
+          "medAbsLogRatio": 0.13145622264842194,
+          "medLogRatio": 0.0006401733098719831,
+          "within2x": 0.75,
+          "bandCoverage": 0.9642857142857143
+        },
+        "tokenWide": {
+          "n": 28,
+          "medAbsErrPp": 0.005542360526084034,
+          "medAbsLogRatio": 0.2200772851218431,
+          "medLogRatio": 0.003431463374249155,
+          "within2x": 0.75,
+          "bandCoverage": 0.9642857142857143
+        },
+        "learnedDepth": {
+          "n": 28,
+          "medAbsErrPp": 0.007519025834668014,
+          "medAbsLogRatio": 0.226007429008664,
+          "medLogRatio": -0.013431849888873693,
+          "within2x": 0.75,
+          "bandCoverage": 0.9642857142857143
+        },
+        "gated": {
+          "n": 28,
+          "medAbsErrPp": 0.007519025834668014,
+          "medAbsLogRatio": 0.226007429008664,
+          "medLogRatio": -0.013431849888873693,
+          "within2x": 0.75,
+          "bandCoverage": 0.9642857142857143
+        }
+      },
+      {
+        "group": "liquid $1,000",
+        "n": 28,
+        "tokens": 16,
+        "medianJupiterPct": 0.11288633817942428,
+        "singlePool": {
+          "n": 28,
+          "medAbsErrPp": 0.005239664253814391,
+          "medAbsLogRatio": 0.20531980859553833,
+          "medLogRatio": -0.0012684046498339097,
+          "within2x": 0.8928571428571429,
+          "bandCoverage": 0.9642857142857143
+        },
+        "tokenWide": {
+          "n": 28,
+          "medAbsErrPp": 0.007058014026739556,
+          "medAbsLogRatio": 0.21820517934778738,
+          "medLogRatio": -0.0012684046498339097,
+          "within2x": 0.8571428571428571,
+          "bandCoverage": 0.9642857142857143
+        },
+        "learnedDepth": {
+          "n": 28,
+          "medAbsErrPp": 0.023485061149597364,
+          "medAbsLogRatio": 0.19365294962581725,
+          "medLogRatio": -0.11995386938340624,
+          "within2x": 0.8928571428571429,
+          "bandCoverage": 0.9642857142857143
+        },
+        "gated": {
+          "n": 28,
+          "medAbsErrPp": 0.023485061149597364,
+          "medAbsLogRatio": 0.19365294962581725,
+          "medLogRatio": -0.11995386938340624,
+          "within2x": 0.8928571428571429,
+          "bandCoverage": 0.9642857142857143
+        }
+      },
+      {
+        "group": "liquid $10,000",
+        "n": 29,
+        "tokens": 17,
+        "medianJupiterPct": 0.8941874370427816,
+        "singlePool": {
+          "n": 29,
+          "medAbsErrPp": 0.023552885825928183,
+          "medAbsLogRatio": 0.3101954661851457,
+          "medLogRatio": -0.013973764350055956,
+          "within2x": 0.5862068965517241,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 29,
+          "medAbsErrPp": 0.053681256482762674,
+          "medAbsLogRatio": 0.44376287986866464,
+          "medLogRatio": -0.013973764350055956,
+          "within2x": 0.6206896551724138,
+          "bandCoverage": 0.9655172413793104
+        },
+        "learnedDepth": {
+          "n": 29,
+          "medAbsErrPp": 0.09207679440321748,
+          "medAbsLogRatio": 0.34286973462286563,
+          "medLogRatio": -0.06597884806725637,
+          "within2x": 0.6206896551724138,
+          "bandCoverage": 0.9655172413793104
+        },
+        "gated": {
+          "n": 29,
+          "medAbsErrPp": 0.09207679440321748,
+          "medAbsLogRatio": 0.34286973462286563,
+          "medLogRatio": -0.06597884806725637,
+          "within2x": 0.6206896551724138,
+          "bandCoverage": 0.9655172413793104
+        }
+      },
+      {
+        "group": "liquid $100,000",
+        "n": 26,
+        "tokens": 16,
+        "medianJupiterPct": 9.70732749735389,
+        "singlePool": {
+          "n": 26,
+          "medAbsErrPp": 0.5249651346042272,
+          "medAbsLogRatio": 0.1463797436362948,
+          "medLogRatio": -0.013072113730100643,
+          "within2x": 0.5769230769230769,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 26,
+          "medAbsErrPp": 0.897090484887725,
+          "medAbsLogRatio": 0.40060148036216625,
+          "medLogRatio": -0.013072113730100643,
+          "within2x": 0.5769230769230769,
+          "bandCoverage": 1
+        },
+        "learnedDepth": {
+          "n": 26,
+          "medAbsErrPp": 1.1563428046802882,
+          "medAbsLogRatio": 0.4120078989410956,
+          "medLogRatio": 0.04856291975096627,
+          "within2x": 0.5769230769230769,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 26,
+          "medAbsErrPp": 1.1563428046802882,
+          "medAbsLogRatio": 0.4120078989410956,
+          "medLogRatio": 0.04856291975096627,
+          "within2x": 0.5769230769230769,
+          "bandCoverage": 1
+        }
+      },
+      {
+        "group": "long-tail $100",
+        "n": 45,
+        "tokens": 23,
+        "medianJupiterPct": 0.07099693099941184,
+        "singlePool": {
+          "n": 45,
+          "medAbsErrPp": 0.014753931141131549,
+          "medAbsLogRatio": 0.046741973783563706,
+          "medLogRatio": -0.0003280637610507675,
+          "within2x": 0.7111111111111111,
+          "bandCoverage": 0.9555555555555556
+        },
+        "tokenWide": {
+          "n": 45,
+          "medAbsErrPp": 0.014753931141131549,
+          "medAbsLogRatio": 0.046741973783563706,
+          "medLogRatio": -0.000027942810447267874,
+          "within2x": 0.7111111111111111,
+          "bandCoverage": 0.9555555555555556
+        },
+        "learnedDepth": {
+          "n": 45,
+          "medAbsErrPp": 0.016146594573029915,
+          "medAbsLogRatio": 0.18853646059571696,
+          "medLogRatio": -0.107958789771188,
+          "within2x": 0.7555555555555555,
+          "bandCoverage": 0.9333333333333333
+        },
+        "gated": {
+          "n": 45,
+          "medAbsErrPp": 0.014753931141131549,
+          "medAbsLogRatio": 0.046741973783563706,
+          "medLogRatio": -0.000027942810447267874,
+          "within2x": 0.7111111111111111,
+          "bandCoverage": 0.9555555555555556
+        }
+      },
+      {
+        "group": "long-tail $1,000",
+        "n": 45,
+        "tokens": 23,
+        "medianJupiterPct": 0.518984410713319,
+        "singlePool": {
+          "n": 45,
+          "medAbsErrPp": 0.09405023272317514,
+          "medAbsLogRatio": 0.04408221592850259,
+          "medLogRatio": -0.0007973324201400178,
+          "within2x": 0.8,
+          "bandCoverage": 0.9111111111111111
+        },
+        "tokenWide": {
+          "n": 45,
+          "medAbsErrPp": 0.09418791564566042,
+          "medAbsLogRatio": 0.04419782113744031,
+          "medLogRatio": 0.0003689212585804569,
+          "within2x": 0.7333333333333333,
+          "bandCoverage": 0.9111111111111111
+        },
+        "learnedDepth": {
+          "n": 45,
+          "medAbsErrPp": 0.13344558710862708,
+          "medAbsLogRatio": 0.12949867164664264,
+          "medLogRatio": -0.06922341016435563,
+          "within2x": 0.7555555555555555,
+          "bandCoverage": 0.8888888888888888
+        },
+        "gated": {
+          "n": 45,
+          "medAbsErrPp": 0.09418791564566042,
+          "medAbsLogRatio": 0.04419782113744031,
+          "medLogRatio": 0.0003689212585804569,
+          "within2x": 0.7333333333333333,
+          "bandCoverage": 0.9111111111111111
+        }
+      },
+      {
+        "group": "long-tail $10,000",
+        "n": 49,
+        "tokens": 25,
+        "medianJupiterPct": 4.767392376942203,
+        "singlePool": {
+          "n": 49,
+          "medAbsErrPp": 0.31590547751821907,
+          "medAbsLogRatio": 0.029895677959531852,
+          "medLogRatio": -0.010303199351344938,
+          "within2x": 0.7959183673469388,
+          "bandCoverage": 0.9183673469387755
+        },
+        "tokenWide": {
+          "n": 49,
+          "medAbsErrPp": 0.5001107288833069,
+          "medAbsLogRatio": 0.029895677959531852,
+          "medLogRatio": -0.005183010967001023,
+          "within2x": 0.7959183673469388,
+          "bandCoverage": 0.9183673469387755
+        },
+        "learnedDepth": {
+          "n": 49,
+          "medAbsErrPp": 0.3538083443082929,
+          "medAbsLogRatio": 0.0892386054753489,
+          "medLogRatio": 0.012618511551958811,
+          "within2x": 0.8163265306122449,
+          "bandCoverage": 0.9183673469387755
+        },
+        "gated": {
+          "n": 49,
+          "medAbsErrPp": 0.5001107288833069,
+          "medAbsLogRatio": 0.029895677959531852,
+          "medLogRatio": -0.005183010967001023,
+          "within2x": 0.7959183673469388,
+          "bandCoverage": 0.9183673469387755
+        }
+      },
+      {
+        "group": "long-tail $100,000",
+        "n": 30,
+        "tokens": 16,
+        "medianJupiterPct": 23.365813022288947,
+        "singlePool": {
+          "n": 30,
+          "medAbsErrPp": 0.2290691652794159,
+          "medAbsLogRatio": 0.011353784375945697,
+          "medLogRatio": -0.0018374735495612082,
+          "within2x": 0.7666666666666667,
+          "bandCoverage": 0.9666666666666667
+        },
+        "tokenWide": {
+          "n": 30,
+          "medAbsErrPp": 0.17739116813200795,
+          "medAbsLogRatio": 0.009731077073764638,
+          "medLogRatio": -0.0013103745340345974,
+          "within2x": 0.7666666666666667,
+          "bandCoverage": 0.9666666666666667
+        },
+        "learnedDepth": {
+          "n": 30,
+          "medAbsErrPp": 2.7761544120074078,
+          "medAbsLogRatio": 0.10511427608873625,
+          "medLogRatio": 0.08985310716410067,
+          "within2x": 0.8,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 30,
+          "medAbsErrPp": 0.17739116813200795,
+          "medAbsLogRatio": 0.009731077073764638,
+          "medLogRatio": -0.0013103745340345974,
+          "within2x": 0.7666666666666667,
+          "bandCoverage": 0.9666666666666667
+        }
+      },
+      {
+        "group": "listed on CoinGecko",
+        "n": 173,
+        "tokens": 24,
+        "medianJupiterPct": 0.6272241104632093,
+        "singlePool": {
+          "n": 173,
+          "medAbsErrPp": 0.14749001093117275,
+          "medAbsLogRatio": 0.22566844522186816,
+          "medLogRatio": -0.005183010967001023,
+          "within2x": 0.6705202312138728,
+          "bandCoverage": 0.9421965317919075
+        },
+        "tokenWide": {
+          "n": 173,
+          "medAbsErrPp": 0.19960904750650954,
+          "medAbsLogRatio": 0.2874615069475075,
+          "medLogRatio": -0.0014556866570512028,
+          "within2x": 0.6473988439306358,
+          "bandCoverage": 0.9364161849710982
+        },
+        "learnedDepth": {
+          "n": 173,
+          "medAbsErrPp": 0.22247246499341733,
+          "medAbsLogRatio": 0.33894502070832566,
+          "medLogRatio": 0.030819004594145882,
+          "within2x": 0.6705202312138728,
+          "bandCoverage": 0.9421965317919075
+        },
+        "gated": {
+          "n": 173,
+          "medAbsErrPp": 0.19960904750650954,
+          "medAbsLogRatio": 0.30082202673732095,
+          "medLogRatio": -0.0018033367427021663,
+          "within2x": 0.653179190751445,
+          "bandCoverage": 0.9364161849710982
+        }
+      },
+      {
+        "group": "not listed",
+        "n": 107,
+        "tokens": 19,
+        "medianJupiterPct": 0.518984410713319,
+        "singlePool": {
+          "n": 107,
+          "medAbsErrPp": 0.008558270762337727,
+          "medAbsLogRatio": 0.003780749830983421,
+          "medLogRatio": -0.0014932413336943284,
+          "within2x": 0.8598130841121495,
+          "bandCoverage": 0.9719626168224299
+        },
+        "tokenWide": {
+          "n": 107,
+          "medAbsErrPp": 0.008558270762337727,
+          "medAbsLogRatio": 0.003780749830983421,
+          "medLogRatio": -0.0014932413336943284,
+          "within2x": 0.8691588785046729,
+          "bandCoverage": 0.9719626168224299
+        },
+        "learnedDepth": {
+          "n": 107,
+          "medAbsErrPp": 0.07206044160652514,
+          "medAbsLogRatio": 0.10538641969608686,
+          "medLogRatio": -0.040589059473037925,
+          "within2x": 0.8878504672897196,
+          "bandCoverage": 0.9532710280373832
+        },
+        "gated": {
+          "n": 107,
+          "medAbsErrPp": 0.023401054024729806,
+          "medAbsLogRatio": 0.03805774334742773,
+          "medLogRatio": -0.0022646475799921184,
+          "within2x": 0.8691588785046729,
+          "bandCoverage": 0.9719626168224299
+        }
+      },
+      {
+        "group": "buys",
+        "n": 159,
+        "tokens": 43,
+        "medianJupiterPct": 0.5883961240992552,
+        "singlePool": {
+          "n": 159,
+          "medAbsErrPp": 0.06879195683833217,
+          "medAbsLogRatio": 0.049103544904917085,
+          "medLogRatio": -0.0012640930166876174,
+          "within2x": 0.710691823899371,
+          "bandCoverage": 0.9559748427672956
+        },
+        "tokenWide": {
+          "n": 159,
+          "medAbsErrPp": 0.07058873276992728,
+          "medAbsLogRatio": 0.07191888671421554,
+          "medLogRatio": -0.000934915574690498,
+          "within2x": 0.6981132075471698,
+          "bandCoverage": 0.949685534591195
+        },
+        "learnedDepth": {
+          "n": 159,
+          "medAbsErrPp": 0.1355676516180071,
+          "medAbsLogRatio": 0.16615598193021608,
+          "medLogRatio": -0.027281806591594737,
+          "within2x": 0.7358490566037735,
+          "bandCoverage": 0.9433962264150944
+        },
+        "gated": {
+          "n": 159,
+          "medAbsErrPp": 0.09359126599901568,
+          "medAbsLogRatio": 0.1357920012226631,
+          "medLogRatio": -0.0015865577473714865,
+          "within2x": 0.7044025157232704,
+          "bandCoverage": 0.949685534591195
+        }
+      },
+      {
+        "group": "sells",
+        "n": 121,
+        "tokens": 33,
+        "medianJupiterPct": 0.5423927153750618,
+        "singlePool": {
+          "n": 121,
+          "medAbsErrPp": 0.03164756722183748,
+          "medAbsLogRatio": 0.0317437408113137,
+          "medLogRatio": -0.0022151650622419528,
+          "within2x": 0.7851239669421488,
+          "bandCoverage": 0.9504132231404959
+        },
+        "tokenWide": {
+          "n": 121,
+          "medAbsErrPp": 0.02998117982181414,
+          "medAbsLogRatio": 0.046741973783563706,
+          "medLogRatio": -0.001996830242322223,
+          "within2x": 0.7768595041322314,
+          "bandCoverage": 0.9504132231404959
+        },
+        "learnedDepth": {
+          "n": 121,
+          "medAbsErrPp": 0.13069673302478213,
+          "medAbsLogRatio": 0.1662051849472006,
+          "medLogRatio": 0.00037346401904958526,
+          "within2x": 0.7768595041322314,
+          "bandCoverage": 0.9504132231404959
+        },
+        "gated": {
+          "n": 121,
+          "medAbsErrPp": 0.058949722888157474,
+          "medAbsLogRatio": 0.10873134382734628,
+          "medLogRatio": -0.002422596313723213,
+          "within2x": 0.7768595041322314,
+          "bandCoverage": 0.9504132231404959
+        }
+      }
+    ]
+  },
+  "heldOutInSample": {
+    "filter": "the other test tokens (a pool in a fit / calibration set): in-sample control",
+    "tokens": 51,
+    "observations": 313,
+    "table": [
+      {
+        "group": "all",
+        "n": 313,
+        "tokens": 51,
+        "medianJupiterPct": 0.10660827602936296,
+        "singlePool": {
+          "n": 313,
+          "medAbsErrPp": 0.045905599118445384,
+          "medAbsLogRatio": 0.37587697860831204,
+          "medLogRatio": -0.013194575381737295,
+          "within2x": 0.6198083067092651,
+          "bandCoverage": 0.9648562300319489
+        },
+        "tokenWide": {
+          "n": 313,
+          "medAbsErrPp": 0.05071387356173629,
+          "medAbsLogRatio": 0.37881827600923157,
+          "medLogRatio": 0.00011508156708384121,
+          "within2x": 0.6230031948881789,
+          "bandCoverage": 0.9648562300319489
+        },
+        "learnedDepth": {
+          "n": 313,
+          "medAbsErrPp": 0.05752705304086225,
+          "medAbsLogRatio": 0.3399330959317117,
+          "medLogRatio": -0.02038350323479099,
+          "within2x": 0.6485623003194888,
+          "bandCoverage": 0.9776357827476039
+        },
+        "gated": {
+          "n": 313,
+          "medAbsErrPp": 0.04828749359575557,
+          "medAbsLogRatio": 0.33979562211383696,
+          "medLogRatio": 0.00013829295028111588,
+          "within2x": 0.6549520766773163,
+          "bandCoverage": 0.9808306709265175
+        }
+      },
+      {
+        "group": "multi-venue",
+        "n": 233,
+        "tokens": 32,
+        "medianJupiterPct": 0.1015242719901277,
+        "singlePool": {
+          "n": 233,
+          "medAbsErrPp": 0.04627058484746316,
+          "medAbsLogRatio": 0.47279462788683135,
+          "medLogRatio": -0.015138581736458434,
+          "within2x": 0.5965665236051502,
+          "bandCoverage": 0.9656652360515021
+        },
+        "tokenWide": {
+          "n": 233,
+          "medAbsErrPp": 0.0634443825142772,
+          "medAbsLogRatio": 0.4808865082863889,
+          "medLogRatio": 0.01981877616840766,
+          "within2x": 0.6008583690987125,
+          "bandCoverage": 0.9656652360515021
+        },
+        "learnedDepth": {
+          "n": 233,
+          "medAbsErrPp": 0.053397331423332695,
+          "medAbsLogRatio": 0.4137233068744357,
+          "medLogRatio": -0.0018179766844750311,
+          "within2x": 0.6351931330472103,
+          "bandCoverage": 0.9828326180257511
+        },
+        "gated": {
+          "n": 233,
+          "medAbsErrPp": 0.051391086022445354,
+          "medAbsLogRatio": 0.39410354435980244,
+          "medLogRatio": 0.02812438763359193,
+          "within2x": 0.6437768240343348,
+          "bandCoverage": 0.9871244635193133
+        }
+      },
+      {
+        "group": "single-venue",
+        "n": 80,
+        "tokens": 19,
+        "medianJupiterPct": 0.147015506414927,
+        "singlePool": {
+          "n": 80,
+          "medAbsErrPp": 0.04219019540097624,
+          "medAbsLogRatio": 0.10508811468422452,
+          "medLogRatio": -0.011285786255813113,
+          "within2x": 0.6875,
+          "bandCoverage": 0.9625
+        },
+        "tokenWide": {
+          "n": 80,
+          "medAbsErrPp": 0.04219019540097624,
+          "medAbsLogRatio": 0.10508811468422452,
+          "medLogRatio": -0.011285786255813113,
+          "within2x": 0.6875,
+          "bandCoverage": 0.9625
+        },
+        "learnedDepth": {
+          "n": 80,
+          "medAbsErrPp": 0.07472388500889848,
+          "medAbsLogRatio": 0.16156124808858024,
+          "medLogRatio": -0.05507987529891656,
+          "within2x": 0.6875,
+          "bandCoverage": 0.9625
+        },
+        "gated": {
+          "n": 80,
+          "medAbsErrPp": 0.04807771410370587,
+          "medAbsLogRatio": 0.11278608951647551,
+          "medLogRatio": -0.013055880585987945,
+          "within2x": 0.6875,
+          "bandCoverage": 0.9625
+        }
+      },
+      {
+        "group": "$100",
+        "n": 79,
+        "tokens": 41,
+        "medianJupiterPct": 0.017364480731052456,
+        "singlePool": {
+          "n": 79,
+          "medAbsErrPp": 0.005424869728043458,
+          "medAbsLogRatio": 0.11680582250391636,
+          "medLogRatio": 0.0005801097129785049,
+          "within2x": 0.7468354430379747,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 79,
+          "medAbsErrPp": 0.009164422961061014,
+          "medAbsLogRatio": 0.11329246421674455,
+          "medLogRatio": 0.040690459323042716,
+          "within2x": 0.7468354430379747,
+          "bandCoverage": 1
+        },
+        "learnedDepth": {
+          "n": 79,
+          "medAbsErrPp": 0.013577434878009331,
+          "medAbsLogRatio": 0.19279290493259182,
+          "medLogRatio": -0.00030867850131333086,
+          "within2x": 0.7088607594936709,
+          "bandCoverage": 0.9873417721518988
+        },
+        "gated": {
+          "n": 79,
+          "medAbsErrPp": 0.009164422961061014,
+          "medAbsLogRatio": 0.12370442063581444,
+          "medLogRatio": 0.040690459323042716,
+          "within2x": 0.7341772151898734,
+          "bandCoverage": 1
+        }
+      },
+      {
+        "group": "$1,000",
+        "n": 79,
+        "tokens": 41,
+        "medianJupiterPct": 0.06006355744575531,
+        "singlePool": {
+          "n": 79,
+          "medAbsErrPp": 0.024789938261815525,
+          "medAbsLogRatio": 0.3655089445047217,
+          "medLogRatio": 0.00013829295028111588,
+          "within2x": 0.6582278481012658,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 79,
+          "medAbsErrPp": 0.030565457740905355,
+          "medAbsLogRatio": 0.37385699980474607,
+          "medLogRatio": 0.09512597243194953,
+          "within2x": 0.6582278481012658,
+          "bandCoverage": 0.9873417721518988
+        },
+        "learnedDepth": {
+          "n": 79,
+          "medAbsErrPp": 0.03348948424004572,
+          "medAbsLogRatio": 0.33979562211383696,
+          "medLogRatio": 0.033843729925573385,
+          "within2x": 0.6835443037974683,
+          "bandCoverage": 0.9873417721518988
+        },
+        "gated": {
+          "n": 79,
+          "medAbsErrPp": 0.030565457740905355,
+          "medAbsLogRatio": 0.32857076352810566,
+          "medLogRatio": 0.08196574327927708,
+          "within2x": 0.6962025316455697,
+          "bandCoverage": 0.9873417721518988
+        }
+      },
+      {
+        "group": "$10,000",
+        "n": 95,
+        "tokens": 47,
+        "medianJupiterPct": 0.43412275859635585,
+        "singlePool": {
+          "n": 95,
+          "medAbsErrPp": 0.11007926881141383,
+          "medAbsLogRatio": 0.445570720899803,
+          "medLogRatio": -0.14868369502452616,
+          "within2x": 0.6105263157894737,
+          "bandCoverage": 0.9894736842105263
+        },
+        "tokenWide": {
+          "n": 95,
+          "medAbsErrPp": 0.11024512605369852,
+          "medAbsLogRatio": 0.408762159276157,
+          "medLogRatio": -0.11548999624516332,
+          "within2x": 0.6105263157894737,
+          "bandCoverage": 0.9894736842105263
+        },
+        "learnedDepth": {
+          "n": 95,
+          "medAbsErrPp": 0.1437116018764617,
+          "medAbsLogRatio": 0.30705313340553975,
+          "medLogRatio": -0.05797740652499428,
+          "within2x": 0.6526315789473685,
+          "bandCoverage": 0.9789473684210527
+        },
+        "gated": {
+          "n": 95,
+          "medAbsErrPp": 0.11622887531941295,
+          "medAbsLogRatio": 0.31189977758060783,
+          "medLogRatio": -0.01851235188436584,
+          "within2x": 0.6421052631578947,
+          "bandCoverage": 0.9789473684210527
+        }
+      },
+      {
+        "group": "$100,000",
+        "n": 60,
+        "tokens": 29,
+        "medianJupiterPct": 2.0155178345455713,
+        "singlePool": {
+          "n": 60,
+          "medAbsErrPp": 0.6952240815793598,
+          "medAbsLogRatio": 0.9958712014314107,
+          "medLogRatio": -0.8127771277994116,
+          "within2x": 0.4166666666666667,
+          "bandCoverage": 0.8333333333333334
+        },
+        "tokenWide": {
+          "n": 60,
+          "medAbsErrPp": 0.6597286810462677,
+          "medAbsLogRatio": 0.8818200100392968,
+          "medLogRatio": -0.6862994701134271,
+          "within2x": 0.43333333333333335,
+          "bandCoverage": 0.85
+        },
+        "learnedDepth": {
+          "n": 60,
+          "medAbsErrPp": 0.6714067666558798,
+          "medAbsLogRatio": 0.5910559666347422,
+          "medLogRatio": -0.15709511970287393,
+          "within2x": 0.5166666666666667,
+          "bandCoverage": 0.95
+        },
+        "gated": {
+          "n": 60,
+          "medAbsErrPp": 0.6058352573135806,
+          "medAbsLogRatio": 0.6006766656898948,
+          "medLogRatio": -0.11902071214380827,
+          "within2x": 0.5166666666666667,
+          "bandCoverage": 0.95
+        }
+      },
+      {
+        "group": "liquid (venue reserve >= $1M)",
+        "n": 220,
+        "tokens": 29,
+        "medianJupiterPct": 0.04487335709681961,
+        "singlePool": {
+          "n": 220,
+          "medAbsErrPp": 0.04094418456990212,
+          "medAbsLogRatio": 0.48480606144004934,
+          "medLogRatio": -0.02964601638865383,
+          "within2x": 0.5727272727272728,
+          "bandCoverage": 0.95
+        },
+        "tokenWide": {
+          "n": 220,
+          "medAbsErrPp": 0.043932076677644094,
+          "medAbsLogRatio": 0.4790589585013274,
+          "medLogRatio": -0.014662059099914027,
+          "within2x": 0.5772727272727273,
+          "bandCoverage": 0.9545454545454546
+        },
+        "learnedDepth": {
+          "n": 220,
+          "medAbsErrPp": 0.03822352062718415,
+          "medAbsLogRatio": 0.39858313249314226,
+          "medLogRatio": -0.013067856667848154,
+          "within2x": 0.6227272727272727,
+          "bandCoverage": 0.9772727272727273
+        },
+        "gated": {
+          "n": 220,
+          "medAbsErrPp": 0.03822352062718415,
+          "medAbsLogRatio": 0.39858313249314226,
+          "medLogRatio": -0.013067856667848154,
+          "within2x": 0.6227272727272727,
+          "bandCoverage": 0.9772727272727273
+        }
+      },
+      {
+        "group": "long-tail (< $1M)",
+        "n": 93,
+        "tokens": 22,
+        "medianJupiterPct": 2.0172011293414616,
+        "singlePool": {
+          "n": 93,
+          "medAbsErrPp": 0.1151193583679988,
+          "medAbsLogRatio": 0.2359948876177711,
+          "medLogRatio": 0.00011508156708384121,
+          "within2x": 0.7311827956989247,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 93,
+          "medAbsErrPp": 0.15940117924224495,
+          "medAbsLogRatio": 0.167375767104319,
+          "medLogRatio": 0.018635738463018192,
+          "within2x": 0.7311827956989247,
+          "bandCoverage": 0.989247311827957
+        },
+        "learnedDepth": {
+          "n": 93,
+          "medAbsErrPp": 0.3372534574807129,
+          "medAbsLogRatio": 0.19279290493259182,
+          "medLogRatio": -0.05797740652499428,
+          "within2x": 0.7096774193548387,
+          "bandCoverage": 0.978494623655914
+        },
+        "gated": {
+          "n": 93,
+          "medAbsErrPp": 0.15940117924224495,
+          "medAbsLogRatio": 0.167375767104319,
+          "medLogRatio": 0.018635738463018192,
+          "within2x": 0.7311827956989247,
+          "bandCoverage": 0.989247311827957
+        }
+      },
+      {
+        "group": "liquid $100",
+        "n": 54,
+        "tokens": 26,
+        "medianJupiterPct": 0.009786805610628724,
+        "singlePool": {
+          "n": 54,
+          "medAbsErrPp": 0.0031693093756002266,
+          "medAbsLogRatio": 0.11929188502063837,
+          "medLogRatio": 0.0008827709334533473,
+          "within2x": 0.7222222222222222,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 54,
+          "medAbsErrPp": 0.002505445040079657,
+          "medAbsLogRatio": 0.1108320251765964,
+          "medLogRatio": 0.0659589203508153,
+          "within2x": 0.7222222222222222,
+          "bandCoverage": 1
+        },
+        "learnedDepth": {
+          "n": 54,
+          "medAbsErrPp": 0.004365291489233369,
+          "medAbsLogRatio": 0.16610383000800089,
+          "medLogRatio": 0.05757158781758198,
+          "within2x": 0.7037037037037037,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 54,
+          "medAbsErrPp": 0.004365291489233369,
+          "medAbsLogRatio": 0.16610383000800089,
+          "medLogRatio": 0.05757158781758198,
+          "within2x": 0.7037037037037037,
+          "bandCoverage": 1
+        }
+      },
+      {
+        "group": "liquid $1,000",
+        "n": 54,
+        "tokens": 26,
+        "medianJupiterPct": 0.035655237720905175,
+        "singlePool": {
+          "n": 54,
+          "medAbsErrPp": 0.01276482185617045,
+          "medAbsLogRatio": 0.41473882567773757,
+          "medLogRatio": 0.0005753997099671171,
+          "within2x": 0.6296296296296297,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 54,
+          "medAbsErrPp": 0.014054247356970473,
+          "medAbsLogRatio": 0.4032708481542986,
+          "medLogRatio": 0.10949000343882287,
+          "within2x": 0.6296296296296297,
+          "bandCoverage": 1
+        },
+        "learnedDepth": {
+          "n": 54,
+          "medAbsErrPp": 0.01295361268314199,
+          "medAbsLogRatio": 0.3341831928209713,
+          "medLogRatio": 0.14511341576329073,
+          "within2x": 0.6851851851851852,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 54,
+          "medAbsErrPp": 0.01295361268314199,
+          "medAbsLogRatio": 0.3341831928209713,
+          "medLogRatio": 0.14511341576329073,
+          "within2x": 0.6851851851851852,
+          "bandCoverage": 1
+        }
+      },
+      {
+        "group": "liquid $10,000",
+        "n": 61,
+        "tokens": 28,
+        "medianJupiterPct": 0.1015242719901277,
+        "singlePool": {
+          "n": 61,
+          "medAbsErrPp": 0.05112923067032149,
+          "medAbsLogRatio": 0.6005065101796435,
+          "medLogRatio": -0.445570720899803,
+          "within2x": 0.5573770491803278,
+          "bandCoverage": 0.9836065573770492
+        },
+        "tokenWide": {
+          "n": 61,
+          "medAbsErrPp": 0.05071387356173629,
+          "medAbsLogRatio": 0.516545067231581,
+          "medLogRatio": -0.38161432993474786,
+          "within2x": 0.5573770491803278,
+          "bandCoverage": 0.9836065573770492
+        },
+        "learnedDepth": {
+          "n": 61,
+          "medAbsErrPp": 0.057429677005960134,
+          "medAbsLogRatio": 0.5053145608099725,
+          "medLogRatio": -0.04469867030580188,
+          "within2x": 0.6065573770491803,
+          "bandCoverage": 0.9672131147540983
+        },
+        "gated": {
+          "n": 61,
+          "medAbsErrPp": 0.057429677005960134,
+          "medAbsLogRatio": 0.5053145608099725,
+          "medLogRatio": -0.04469867030580188,
+          "within2x": 0.6065573770491803,
+          "bandCoverage": 0.9672131147540983
+        }
+      },
+      {
+        "group": "liquid $100,000",
+        "n": 51,
+        "tokens": 25,
+        "medianJupiterPct": 0.40673918779531304,
+        "singlePool": {
+          "n": 51,
+          "medAbsErrPp": 0.6920545839812386,
+          "medAbsLogRatio": 1.1707710314430921,
+          "medLogRatio": -1.0020004361184407,
+          "within2x": 0.37254901960784315,
+          "bandCoverage": 0.803921568627451
+        },
+        "tokenWide": {
+          "n": 51,
+          "medAbsErrPp": 0.6541245472595603,
+          "medAbsLogRatio": 0.9366646722671281,
+          "medLogRatio": -0.9015073449522838,
+          "within2x": 0.39215686274509803,
+          "bandCoverage": 0.8235294117647058
+        },
+        "learnedDepth": {
+          "n": 51,
+          "medAbsErrPp": 0.5906443233316683,
+          "medAbsLogRatio": 0.7255816998018485,
+          "medLogRatio": -0.3725298539502542,
+          "within2x": 0.49019607843137253,
+          "bandCoverage": 0.9411764705882353
+        },
+        "gated": {
+          "n": 51,
+          "medAbsErrPp": 0.5906443233316683,
+          "medAbsLogRatio": 0.7255816998018485,
+          "medLogRatio": -0.3725298539502542,
+          "within2x": 0.49019607843137253,
+          "bandCoverage": 0.9411764705882353
+        }
+      },
+      {
+        "group": "long-tail $100",
+        "n": 25,
+        "tokens": 15,
+        "medianJupiterPct": 0.10626630866894526,
+        "singlePool": {
+          "n": 25,
+          "medAbsErrPp": 0.007906316998973484,
+          "medAbsLogRatio": 0.11542867696503456,
+          "medLogRatio": -0.00012740341355144125,
+          "within2x": 0.8,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 25,
+          "medAbsErrPp": 0.016237970632082543,
+          "medAbsLogRatio": 0.11542867696503456,
+          "medLogRatio": 0.040690459323042716,
+          "within2x": 0.8,
+          "bandCoverage": 1
+        },
+        "learnedDepth": {
+          "n": 25,
+          "medAbsErrPp": 0.023594006928162603,
+          "medAbsLogRatio": 0.19594554367381256,
+          "medLogRatio": -0.07720326481519202,
+          "within2x": 0.72,
+          "bandCoverage": 0.96
+        },
+        "gated": {
+          "n": 25,
+          "medAbsErrPp": 0.016237970632082543,
+          "medAbsLogRatio": 0.11542867696503456,
+          "medLogRatio": 0.040690459323042716,
+          "within2x": 0.8,
+          "bandCoverage": 1
+        }
+      },
+      {
+        "group": "long-tail $1,000",
+        "n": 25,
+        "tokens": 15,
+        "medianJupiterPct": 0.6576309605248465,
+        "singlePool": {
+          "n": 25,
+          "medAbsErrPp": 0.08269580516394592,
+          "medAbsLogRatio": 0.27848449284746035,
+          "medLogRatio": 0.00013829295028111588,
+          "within2x": 0.72,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 25,
+          "medAbsErrPp": 0.11962018166231658,
+          "medAbsLogRatio": 0.24881340565415178,
+          "medLogRatio": 0.03923975303732652,
+          "within2x": 0.72,
+          "bandCoverage": 0.96
+        },
+        "learnedDepth": {
+          "n": 25,
+          "medAbsErrPp": 0.19905127935471167,
+          "medAbsLogRatio": 0.3530069648382388,
+          "medLogRatio": -0.058393227648095625,
+          "within2x": 0.68,
+          "bandCoverage": 0.96
+        },
+        "gated": {
+          "n": 25,
+          "medAbsErrPp": 0.11962018166231658,
+          "medAbsLogRatio": 0.24881340565415178,
+          "medLogRatio": 0.03923975303732652,
+          "within2x": 0.72,
+          "bandCoverage": 0.96
+        }
+      },
+      {
+        "group": "long-tail $10,000",
+        "n": 34,
+        "tokens": 19,
+        "medianJupiterPct": 5.476871014827273,
+        "singlePool": {
+          "n": 34,
+          "medAbsErrPp": 0.6167144658006101,
+          "medAbsLogRatio": 0.25912633015535974,
+          "medLogRatio": -0.013055880585987945,
+          "within2x": 0.7058823529411765,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 34,
+          "medAbsErrPp": 0.634147889165299,
+          "medAbsLogRatio": 0.1988871932310744,
+          "medLogRatio": -0.00637054244959967,
+          "within2x": 0.7058823529411765,
+          "bandCoverage": 1
+        },
+        "learnedDepth": {
+          "n": 34,
+          "medAbsErrPp": 1.1428158246201026,
+          "medAbsLogRatio": 0.14681895820889723,
+          "medLogRatio": -0.05818690320198028,
+          "within2x": 0.7352941176470589,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 34,
+          "medAbsErrPp": 0.634147889165299,
+          "medAbsLogRatio": 0.1988871932310744,
+          "medLogRatio": -0.00637054244959967,
+          "within2x": 0.7058823529411765,
+          "bandCoverage": 1
+        }
+      },
+      {
+        "group": "long-tail $100,000",
+        "n": 9,
+        "tokens": 4,
+        "medianJupiterPct": 23.956731326027793,
+        "singlePool": {
+          "n": 9,
+          "medAbsErrPp": 2.476298523910714,
+          "medAbsLogRatio": 0.3686515185728383,
+          "medLogRatio": 0.005321600757591138,
+          "within2x": 0.6666666666666666,
+          "bandCoverage": 1
+        },
+        "tokenWide": {
+          "n": 9,
+          "medAbsErrPp": 2.576346005564145,
+          "medAbsLogRatio": 0.4112155863382627,
+          "medLogRatio": 0.08917444313804301,
+          "within2x": 0.6666666666666666,
+          "bandCoverage": 1
+        },
+        "learnedDepth": {
+          "n": 9,
+          "medAbsErrPp": 3.206619261215394,
+          "medAbsLogRatio": 0.3444434615859788,
+          "medLogRatio": 0.13622014734958698,
+          "within2x": 0.6666666666666666,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 9,
+          "medAbsErrPp": 2.576346005564145,
+          "medAbsLogRatio": 0.4112155863382627,
+          "medLogRatio": 0.08917444313804301,
+          "within2x": 0.6666666666666666,
+          "bandCoverage": 1
+        }
+      },
+      {
+        "group": "listed on CoinGecko",
+        "n": 240,
+        "tokens": 35,
+        "medianJupiterPct": 0.10643729234915411,
+        "singlePool": {
+          "n": 240,
+          "medAbsErrPp": 0.046040736625319045,
+          "medAbsLogRatio": 0.4405089654046386,
+          "medLogRatio": -0.010710223242240469,
+          "within2x": 0.6166666666666667,
+          "bandCoverage": 0.9666666666666667
+        },
+        "tokenWide": {
+          "n": 240,
+          "medAbsErrPp": 0.06704356774259157,
+          "medAbsLogRatio": 0.40998887280720986,
+          "medLogRatio": 0.010313017811401703,
+          "within2x": 0.6208333333333333,
+          "bandCoverage": 0.9666666666666667
+        },
+        "learnedDepth": {
+          "n": 240,
+          "medAbsErrPp": 0.05434338917597592,
+          "medAbsLogRatio": 0.3541460202012764,
+          "medLogRatio": 0.016412985830907334,
+          "within2x": 0.65,
+          "bandCoverage": 0.9875
+        },
+        "gated": {
+          "n": 240,
+          "medAbsErrPp": 0.045914971985938635,
+          "medAbsLogRatio": 0.349624235494471,
+          "medLogRatio": 0.02421622535909229,
+          "within2x": 0.6625,
+          "bandCoverage": 0.9875
+        }
+      },
+      {
+        "group": "not listed",
+        "n": 73,
+        "tokens": 16,
+        "medianJupiterPct": 0.12107767420185267,
+        "singlePool": {
+          "n": 73,
+          "medAbsErrPp": 0.04506818273787294,
+          "medAbsLogRatio": 0.2359948876177711,
+          "medLogRatio": -0.015695406406158963,
+          "within2x": 0.6301369863013698,
+          "bandCoverage": 0.958904109589041
+        },
+        "tokenWide": {
+          "n": 73,
+          "medAbsErrPp": 0.04506818273787294,
+          "medAbsLogRatio": 0.2316855175443231,
+          "medLogRatio": -0.015695406406158963,
+          "within2x": 0.6301369863013698,
+          "bandCoverage": 0.958904109589041
+        },
+        "learnedDepth": {
+          "n": 73,
+          "medAbsErrPp": 0.06437550500032474,
+          "medAbsLogRatio": 0.2629269409130939,
+          "medLogRatio": -0.10156825728443075,
+          "within2x": 0.6438356164383562,
+          "bandCoverage": 0.9452054794520548
+        },
+        "gated": {
+          "n": 73,
+          "medAbsErrPp": 0.051391086022445354,
+          "medAbsLogRatio": 0.26395485871228574,
+          "medLogRatio": -0.01838410798900214,
+          "within2x": 0.6301369863013698,
+          "bandCoverage": 0.958904109589041
+        }
+      },
+      {
+        "group": "buys",
+        "n": 211,
+        "tokens": 51,
+        "medianJupiterPct": 0.09657216015354075,
+        "singlePool": {
+          "n": 211,
+          "medAbsErrPp": 0.04627058484746316,
+          "medAbsLogRatio": 0.3606649108112707,
+          "medLogRatio": -0.019638585646558515,
+          "within2x": 0.6161137440758294,
+          "bandCoverage": 0.966824644549763
+        },
+        "tokenWide": {
+          "n": 211,
+          "medAbsErrPp": 0.049908773286777564,
+          "medAbsLogRatio": 0.35125523937393466,
+          "medLogRatio": -0.013928573774380393,
+          "within2x": 0.6161137440758294,
+          "bandCoverage": 0.966824644549763
+        },
+        "learnedDepth": {
+          "n": 211,
+          "medAbsErrPp": 0.06415210457583198,
+          "medAbsLogRatio": 0.32857076352810566,
+          "medLogRatio": -0.025690639150914407,
+          "within2x": 0.6492890995260664,
+          "bandCoverage": 0.966824644549763
+        },
+        "gated": {
+          "n": 211,
+          "medAbsErrPp": 0.053397331423332695,
+          "medAbsLogRatio": 0.32857076352810566,
+          "medLogRatio": -0.004313253234959902,
+          "within2x": 0.6587677725118484,
+          "bandCoverage": 0.9715639810426541
+        }
+      },
+      {
+        "group": "sells",
+        "n": 102,
+        "tokens": 27,
+        "medianJupiterPct": 0.12411321491815897,
+        "singlePool": {
+          "n": 102,
+          "medAbsErrPp": 0.036481726974590956,
+          "medAbsLogRatio": 0.46337641574478594,
+          "medLogRatio": -0.0003369027904642774,
+          "within2x": 0.6274509803921569,
+          "bandCoverage": 0.9607843137254902
+        },
+        "tokenWide": {
+          "n": 102,
+          "medAbsErrPp": 0.05359488087152142,
+          "medAbsLogRatio": 0.4195104684878501,
+          "medLogRatio": 0.03003801426256364,
+          "within2x": 0.6372549019607843,
+          "bandCoverage": 0.9607843137254902
+        },
+        "learnedDepth": {
+          "n": 102,
+          "medAbsErrPp": 0.052601835037097144,
+          "medAbsLogRatio": 0.34806571912472684,
+          "medLogRatio": 0.01935011330403935,
+          "within2x": 0.6470588235294118,
+          "bandCoverage": 1
+        },
+        "gated": {
+          "n": 102,
+          "medAbsErrPp": 0.04268264442703895,
+          "medAbsLogRatio": 0.3458105362975933,
+          "medLogRatio": 0.05568646843150871,
+          "within2x": 0.6470588235294118,
+          "bandCoverage": 1
+        }
+      }
+    ]
+  }
 }

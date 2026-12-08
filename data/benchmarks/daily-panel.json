@@ -1,5 +1,5 @@
 {
- "version": "daily-panel-2026-12-08",
+ "version": "daily-panel-2026-12-08-r2",
  "builtOn": "2026-12-08",
  "description": "Fixed panel of held-out Solana tokens re-quoted daily on Jupiter's best route (scripts/jupiter-daily.ts). Family = DEX family of the deepest venue and class = liquid (total venue reserve >= $1M) or long-tail, both frozen from the CoinGecko pool lists of 2026-12-07 so the groups stay fixed.",
  "selection": {
@@ -17,7 +17,9 @@
    "dlmm|liquid": 4,
    "bonding|long-tail": 19,
    "other|liquid": 1
-  }
+  },
+  "cleanFilter": "65 clean tokens (no pool of the token's CoinGecko lists of 2026-12-07 / 2026-12-08 in any shipped model's fit / calibration set, fitcal-2026-12-08) are the held-out panel; 50 in-sample tokens are kept as an in-sample control group, scored separately. Replaced (2026-12-08; of the cached test-split candidates never quoted, three were clean with a venue and two of those were fake listings with an FDV of $49B and $10T, so one remained): HUMA -> USCR (damm|long-tail).",
+  "replacement": "version -r2: one in-sample depth-test token replaced by one clean hash-test token (above); the other selection notes describe the original build"
  },
  "singlePoolBand": {
   "impact": [
@@ -32,7 +34,7 @@
   10000,
   100000
  ],
- "plannedRequests": 854,
+ "plannedRequests": 852,
  "entries": [
   {
    "mint": "QQQvDYxG7g11Rr4rnaJqDddmP9ocH74YhE3mDaG37R9",
@@ -50,7 +52,33 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2MVH19Qo8oHDheSX7J1ZzfSL7S9qsrWvEezgVYBkG29m",
+    "5DRuN7r7A5m2ZMb6a8QDJmJYBAKDMtFXKC6okRzoRZds",
+    "5PpvhQQyU8izfwr613zYMhJrcdNUknPf1tFg6ywwaWu6",
+    "5c4WVXdWdskbRAAeQVyY4YPfR57KWeuM1exfGvEVdP4H",
+    "5psxz8AWRxYafH7MY8BLHKgQm5tPxQeuitUJFjC1SsVL",
+    "6Q8TgKnXGXncUB2uyNCJWM8CLJ35jSD57xsZPvs23ysC",
+    "6W1UoWnkERP33mkCprTihusjdK4r4Pih1sVKhE65sdng",
+    "6Wr4Cn4tM4xiVqMQLi4H6CYwQYPFHmy3dGYe1xZ885DQ",
+    "7A33cKZmiEiB1pXihXpqfRw3zeSmuu4qL9dLbTUUEP22",
+    "7C7jKkMJ84ovrcCsFmaAcPYXiFtKt8gnHXVZzHAQNmTF",
+    "91Nzqv9hHHsX8yACoK4A9B3LsXGDDTF2aykLyYUZxUai",
+    "95YkyKd1w2jUEa5XSosGT77ZCXBYhG9535VTVZMyN9pY",
+    "96kyWeThGsgCFcfbMZrBeMFZW61E7VEtNyzdb9N3DKL",
+    "A3jGfhmxU8t8KJEFPgjbJnnTCh5qzTQbQHf9bUGNrZV4",
+    "AjmwDuPSjSz7M8X8LGcCZMFrnQVua3Xomm2y2XktpBSQ",
+    "Bozs9pP4XbCM3E6pyChEnztRp1YLbDo1CDkj3SW8TJnD",
+    "ByHoeZgnTH5bVxdRT7E6PT7rgARHz5sVWNce7daxWZJ9",
+    "DDkueXAxojZJizxA7jtxoqvN3cu25t1vw7SV5Fn2rdGn",
+    "EAFE7CRP9kV21BdmZR44u9tQUi7ZdsasKGuZC5C7rk5E",
+    "G5sgaHjUF6KbjmLLN7e6Knur7cWaLN4H5aQfEvCtAMwM",
+    "GMAV6P35r8mrUdiE8jJBjK6QzAMKQeTAuN1dbMAGsAZX",
+    "GevsSmqjkeAiDyV9waUjn5yWDR9i5Uw3rHj5iCF6i4ef",
+    "HBCe4xzwTrdGUEiM2vj4X6MK1h127X6E6RvsRhWDpXDU"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
@@ -68,6 +96,34 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2yyP1cEXm4VZEHSGpqnWGxcZ3kSSVAK7m3j5nsKmFAhE",
+    "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+    "3kd4ZE6iPm67nr4mofw3dU8G9Bo7GJMsPykYMgZWreDx",
+    "4nDy9TQUTfqbmexZi25ujv11KMkDfFMmGeKPRw8HryWY",
+    "4vQaxcqAyJFcHXZg8o8XhmibJAwSW3CWDgfuRJUoE7wr",
+    "5azLWnTEGdETPwjiXb55x6MUuqpK9QQAazNqihCxtcgq",
+    "6F4rVnmVc1A2QDqpHn5cpQZfXugapFbGZTXEyaakpvVQ",
+    "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+    "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+    "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+    "AWzk69Me1QLZenMDJMBiNsJyK9SA4ZV4vd7Tvz2BSnz9",
+    "Ad7pbBvVRNofo96WR6eHwmU2o4naZ6Lao1J98hW8a1TQ",
+    "CZkNKEwyeVJS2vHriYE3pG8CxRPL34PccTG88T6s5oAk",
+    "CidRADE9zNhmNjEKv8SfvUbnAvRkCi7DQ6UWrqQ4xMrT",
+    "DF5SshvX3XTKcvJNxi384FYvfeog7ih9kb89hGbaQBpA",
+    "DXfnX2oCJAcfBC8A7MB1UamcrT9eeERxWP2RduHkrbN",
+    "FJXwta8NxkZDfeYL6DdkiKXbRs15FLwC4ZXpUPMy3eur",
+    "FV7Y42oBKfdm5BwszydeUmvsojzpnJ2hFrwxkTW4oDj4",
+    "Gz5jYGoQoLEZrBwLoES9e3dzcXVATBEZ8xPvhTYq9d7u",
+    "J3H2umJe8qAeTqAg4PSrk8vhWiZigK1XLrGXogwLgtFq",
+    "R2wAWow4tP3mqCa3ifd8mk5j2HmN3xX2xdooJAirF5U"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool"
    ]
   },
   {
@@ -86,6 +142,34 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2e3WeM4WwdEqwTtRnWN3gJSbhNg1P6Aj2y7kEdfrYbix",
+    "34r38ydo94xypStBwXtK3EUhcCeRvhUmUqgUDTUSCNWG",
+    "4XGHBkFVPwYacnVSGQHeTcf6jFgTH8twGPECRDxVcbtt",
+    "5D9WZx3VA89MNu4ugXXoweqRfK4TE54cUjhMrwMvaUa7",
+    "5McxweSyXrsA39Yr7fGLQNe8Ta8XbdVvb88QtAjKi8G2",
+    "6UpfkhZHC2GqKjsLWW29PBQE4cThPvZ9378R4Ax2GeGr",
+    "ACQY2L3VaxdiFA7X3eZ7LWvE2msjGwv2HysoUdbAb7CP",
+    "APxs7Q1qEZVX7un7x954T5QUkqp6LbYdVVYg6PRkiBqo",
+    "AUr5EVRwGDsKB2EeS1V63ncjHXDNRDLVfBP47qNvPoVf",
+    "AZxvDm2gnqcmbaWQjyWy1xGMwq4MUZ7kBTm2ghwdxLf9",
+    "ApUPZnLEE88AH16kgpMCXbC9WJhLBXFF8sQgALSgK2Uu",
+    "BRyknJ5Nfk1HpUTmZRE85NNe6MXzDJ7uWMyd1QFPuDAX",
+    "Bj96pV7GjaCn7cM2kPBn2B7WWx3RQCLvNxuxtDfmtjy9",
+    "BkvKpstxgeEJYzvFnWWuAbTDcrFMJBty3kXxUfGG9D7n",
+    "DDVsXeumy13jRqzEunF3EK8cHLGWWWxRQYNZBG7QHBxZ",
+    "EKERUzrGSA7qfvK1FeSKuRodez5PQrC4wekfPEf5UYAu",
+    "EWivkwNtcxuPsU6RyD7Pfvs7u9Yv8nQ79tJ7xgGyPrp6",
+    "EiWSK6VieyCcTWLF7wTXmMRyDL3uxeRA4hZZ8L4w8FqD",
+    "J6h5bf3iohBXtsRNRFAqFc5FeBCh3yAjxXGuiE1sTc5Q",
+    "L4qveVybZNh7pPsmidsiC6kKYVoLzb4vv4zMdpMqs5L"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool",
+    "tokenWide"
    ]
   },
   {
@@ -104,6 +188,35 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2TAgfogn8JRwwTnsGKUa6WUT5Xdv1iMEzfEDMor68X9C",
+    "2gyt5wrgQqNNYuviocFjuBut9SWPJVaPwZQCCdyLHGFX",
+    "3BRFxaZBNVwz5FmYCLWjEcozJws1enVzsJvtaCY1oQH5",
+    "4GWh5saKgzoukhhj4Rh3p5FmPU6yPuAexV6FaH5JQYfm",
+    "6CcaffJkS4tCaNEgcgVeiEJ6YXiqFfMTwqW4SKtwpfpS",
+    "6ejg4aYJM3Mk1t2zBKjbJ43df3s7rBMpC9mgo526K51G",
+    "6jaReAWRd5gYksrxPE4hQUZtAaNzi1v7T3ebWHYQz5Hj",
+    "6oRRewEDBVnrrUu9hira9j9KjDEh3xNHq8YXoGs4CpXi",
+    "7fqohXEWP41Rjwr7Nbo4UQFeDZxJQEmZVup81iFhfMgy",
+    "8WFduUYU7iX94E3ZMejpTXi5TadKh9j5qp5ez5uSBJwa",
+    "8eybKAvjKJryVweQLg8SRgwUfdP7wHYJ5yyqgfE82DQA",
+    "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+    "ApoSSiAFFxLYtRoDxCQsm8aagxeaqDARSG3F8ksNneze",
+    "BTccxxTFi7a9xJTE1exKn38Jgie35s6gNeRxd8DM61Rc",
+    "BrxKsMhe5cweBWC1RLzWMmH5ufKLCU1FpygTkSiapnHN",
+    "CidRADE9zNhmNjEKv8SfvUbnAvRkCi7DQ6UWrqQ4xMrT",
+    "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+    "GPxw5YstKrcJDe9GtD3u9myrsKAyLNy8tedsoyVDyN2b",
+    "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+    "H6F12gG57TBqUrErq9VoFJYgmDhbvqRPbj4MsbTG6fvy",
+    "QVCymnis5qQJEJRZPgbEJnNKrQdNkhJtTFk7v1xqu9D",
+    "uQSejNKHSTUSxKz3a33G9ZT5F3YFN4HaUG1aYZMkFye"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool"
    ]
   },
   {
@@ -122,6 +235,38 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "3L2AUWc7d8pxWULDwwmadJrkVhjwr1sXMXNyg3CDJ3Ev",
+    "3nLR2KnqC4ZHmPbjJgZCmfKazPjyxZEeqQv77sctcs4P",
+    "3potGhhaNyzvCNq1CGh2wLbZLLMjpdPtG1Hpj8q2DDVR",
+    "4reGGLbesqpAeAZdAJv9hhgA2tgj45oGcyRuEvhATdMm",
+    "4tN1E9jWftNPv2eFeTbGTDRFYCPH8Sauo3q5N2AJnQXn",
+    "4uJKzTtxcjAYMuSGbK1aURFbEyHsfJHs2mTN5j7EWZ5a",
+    "4yrHms7ekgTBgJg77zJ33TsWrraqHsCXDtuSZqUsuGHb",
+    "5Fa9X4whJVKtyyQRzArRda8oJ1ouT2m5LvnqtxiawKxQ",
+    "6Qa4N6dvQYAh6oZk7dMhPqMaGHBaFP3XTVpVQQLVX4Lx",
+    "8iUZBKeXCuHDxjbHVFPqhXy14Wk6ZPtC572g7GAtgRVE",
+    "9pVGLz8VKR1JQF7wiFdCALpVkPDypMJMXYNHkLLrMyGD",
+    "A59MtPWamLSFb4o6fLWprNAsmJbMSxQ3yKBoZcsXDCmk",
+    "A71DQffTzgxBSzXjPL3tmf8XXTNtS5mR2D78Y8rmV2hk",
+    "AS1jLaMUboFXoj9QkYdYJfzKo2h8WF7k2GuVmrhMWBte",
+    "AU971DrPyhhrpRnmEBp5pDTWL2ny7nofb5vYBjDJkR2E",
+    "BMZzjfSQpe9qDagZuYSxVjrX3DKD1A1Gtr8LfaaEMBuD",
+    "CHZew1iT4nxHAz2RuyEraVjyRbWkeaT553W9fJzj76Qb",
+    "D9t5aF7KPzWgv9hhgMkLJDc2GseKemuFft2V5EmMMKuW",
+    "DYmirDZoK5WW63HGLWLRyKfkGMKknGhzqts98gPVQ1BX",
+    "E8MUbDoVguUatmYMuQMEPqdx6fT1RjHkqfox4LyyoWbe",
+    "GHqqFeLU9HKs8XRREyUs8uNVet9MiQkVuiGXTRGFbbXZ",
+    "GT61WSpicGVEQHVEE2pAEZkbJfwxmeoBHPUkohXazXPX",
+    "HGxMfonx2vMRGVpHNvj6JbVM5JUjN8xYFS1UGXMYeaAo",
+    "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+    "MoyDv1HJoZZre3bnFJoyc1VbtaE2ThRs3w9f3mdTLge"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool"
    ]
   },
   {
@@ -140,6 +285,32 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "3o1hzVmT4VcaEnQjAVTiX17D9qqMfSPNjVFCW9mkXB7K",
+    "4CPHgtLK4mVBRvCERs4AVnRezR7A7wmXRSFwX4jnsAJh",
+    "6H4wD6A26sh79MrAgY2q5jJDM7qv2ksiNDGLCik37bdm",
+    "6g9RQDyDbdsy4dC8wjL5xjDiZeLyFCEjio93rPXPXJ5T",
+    "6rUBto3j8LLhdnauwzmgRETavD16CNrYAjPZxREsVojm",
+    "7VCCqayp2EN5JhFAfe8LTxcU2yvw7KNjePLqDrWG1BhE",
+    "CB9bZDZbfnzMdLYFuJQRuiYFci95bygMZ4vHTNnf1qgE",
+    "ChD33bKZvs36zT8sCAf2eRgDVeYDstt3kv8E5irWPeSx",
+    "D8vHS43LCdR5ZrZW8JSbtZQNAPZ4NR4JtwRzzX3RSgX3",
+    "DFphRgRLFyufhFGUnM3p82TJaSHQPaedRWvFWRUgFDEy",
+    "DUMfwcVXKH64yruT6eoiUrTy6Lt9FCDSsebkaKgD6teJ",
+    "DjKDDg3WJFH1DNcf4BGNkZMx691JGCqMoX2dWvXjgsP4",
+    "FERsbfdXGwGyifissXe76efJntVP47VNdB4Y7dk4mx9a",
+    "GhLnfYsfZvSPRwhTbfAFJrog4cvVfMe8Q6t4qbCd1pQu",
+    "GzZub75RMb5ButsP4TEMrMm3UXM2h5FwU2xbq2abRYTD",
+    "HBiXSNSZViybVgpfUJS3H23PaCqcb7HgnnPnnFBEPWEX",
+    "HYXELVjXVypp7rvzNAozwYJnojZ7Lw5SRSXqHvsdSn8X",
+    "HqPqH5CKvbPonKLMwJA9QTxAmg9i2sapyRKWRYenmoxX",
+    "JBCf8KSyjKggijLsYq4azBJTB8T6jnSiZ6NAdM2VcLjX",
+    "JCTYQ5RdzEe9zFTbzhHDRaAMrLW5EY99wAiwpGYmnqNp"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -158,6 +329,34 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2y6PCqa4fEp3jLiFdan9jVMw7LSK8F3gwsTfy8p7traE",
+    "3sVrUSPny3dHukHuBeivBp87rqGQ8heBdHA48iZEDmwG",
+    "3xNGdc58axYtrJ64STQz5TrdQWVtWHLR888iRBbWZnEe",
+    "4C8KctYZtMTZwV83Y5AcTPVT2aXYYu2t9ZhHdotFGnno",
+    "5hbf9JP8k5zdrZp9pokPypFQoBse5mGCmW6nqodurGcd",
+    "67wVmkpahAtHTiV5QhYNSfhDSznBfP6UN3QjRswuZn4p",
+    "9Jhn8FhQo1h4XHqrzzb7iJhU1K8xuM81TtppixJscUp1",
+    "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+    "AvpjYo2akRt8xCSWHVgcnXD6JwjiSdMK3gBFwCERWEyB",
+    "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1",
+    "C1zivnXDg1fZDz6s3YtJwG4GxncgrZb4cmZNoBFibiD",
+    "D8YtN2CJXodE17hhh7zARVKEKbNkPuK4hu31ZjCeNmpL",
+    "Dn7MWE4mLonvKi4wm4cbT412rJsRPFNn19b3f8G4z65A",
+    "EoFtFBgdBXzKeqZc5dtYGvnKicWEvfEZGTZQM9eFTJ6b",
+    "FzA8Fji7xdr9jfN7Y2YCUGLYwBzqP1eicKA4dX4m8BJg",
+    "GQJuzVMUSPwkuEPjdw1zYcoFQhjVXNvyRSMHBcVLWFpd",
+    "GYqytuXSiX3GaPuCkLMY4jeRR3mAtyAuQqhD32d45g5y",
+    "H4M4V8Hc5p5rspTLs1VACRNUaU1vmgVEqoYfekbbVFqc",
+    "HAnfNeJmMBXgjycbJ1ouLjvuBxUx4aNXKEbDC721VMYG",
+    "Hk25q7zys179Awoyaa15DVT8DmLECwyha1F8Drp3r9Bj",
+    "HuPRxaBcjQYrHj6scpQxUa6QqJsS2iA1TXMEEuVWPhog",
+    "JCbspLjLSmrjzz5sHKGFxXnSy2V889yTZXSWwjeT8ozt"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -176,6 +375,32 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "4GEpMUCWkYFcV1kLZNPdb55f4HN8TzDHec9jdvjC9JW3",
+    "4wFEiAaMP7WPKiynXjVZhZbq5okUuDbaWos4ZTn4BCtj",
+    "5vqdPAPQUp29UJoLMxGru3aAF1MuzRUUasMPwkUV7p4S",
+    "6DaXf75MkaQPMZuWodGcDcynYPcJEB52FCJScPPr6DJZ",
+    "6zYJf7iP1nC7oQsdBdorZPd61gVKjisVsGyyDSHz13zH",
+    "9TAqLE8ywQkxyMfKEvr6VJa3LWPpybK3Eq4CRiCuaa5x",
+    "A6z88FZVRM2WaKae3swDmjzWTryMAxWCQ9ocLqbzFdgG",
+    "AGbqXEi8E5cVCxAbkKcfKXPmR9VZvsE5EKJMhNz92iR9",
+    "AS5MV3ear4NZPMWXbCsEz3AdbCaXEnq4ChdaWsvLgkcM",
+    "AxqAWNZqozhTn2pkDPgpf5kc5DeBuhLKKNWnt3dLrxdi",
+    "C6iYX7jrjV4pH1scscRpa8B8yryd6ViCuHXmBDbD21qa",
+    "D3LUqxFwuiJvhExsxwwz4z3dE651sxqAcfgdaE5zSWBU",
+    "DHXKB9fSff4LjubMFieKxaBrvNY6AzXVwaRLk5N2vs87",
+    "E6Ap32TdwjkRivxy2ySri4LhhWwtV2Wzv2HNN23arZUE",
+    "FqJcuLfVqhdXTT4gGFPWSNPA7NqFmb3QBDsgLjmivTXo",
+    "FzLUUYfcxucWwr4Zq4MMEc7h2t6186NMXqNfveWpQNa8",
+    "G2u294gm3hBtepUY1dQwGHw5HnD1ab5Ej1YAWpcw9vJi",
+    "H5eRYYAy4QQbt5jh92w4NVhYAULZndQRyi3cc6cM5Zmt",
+    "J5G4F9MhHTKkEGYXXmHuJTjyNjSKBapkRHrnRmzpta6C",
+    "sejdLahC8q8hFmkvmgG98PHkKUSk8ez5YbJRXo6Kztm"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -194,7 +419,30 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "4cGaSxaJaxpJ3zZdZdify53SDPXAReFRU8Xaf2hvwwFA",
+    "4gBoX1q66Dnqc7H15w7eBBHcoCQ5DvWS2s4Erx6KQJRd",
+    "5PkSE1cThUD2twRBHSYi9y6YA9jK27ArKMzAZMMRsQst",
+    "5ndJCHodeshEDoDKkzwJo9f3TH3Z8pPcutxCnnGXb9JT",
+    "6brdg3vMJab7o5y7prFtJMsnSmGX7AAi3okV9z3LwPZz",
+    "7dFNY5RZ9hZ74uKn2Nssq8HyQLnKH3pi6j4pFYrcC3tb",
+    "AdQneVLG9vV3mWRrJCg5oRwjrTpFhAE3iDzenUUnMMRU",
+    "AgBKL6Qf2FeECWdCYbikh8kabEJrjptTUi4ZnXnwAqBt",
+    "BJsSymifLkwUq8r3KMSiFH6t5JbLLBd1VJDgzD7qYNxF",
+    "BNDwVAT8QSRi72aCu93wrSE7LYW5cADAznepGvNQLVj7",
+    "BiePMPGgFudWKi5e6ggVeMLC71GxxbuYUR1aifXTXaxo",
+    "BrLnRnyH1eLoLEGd3RVJpdDFieycLGkC3t598uFGEDrk",
+    "BsjSzSgYNWFnt8BC1gcGggVmwkRAWeyo51jrXe43xCpb",
+    "D6osD1BzHpjhDgvjgtxK7ZQVGxv4dQN7c1dR2bXe1yyS",
+    "FFVu1Ld6Bcxt1hC5a1jzj76NX7VoW1nyZW2XPwT5Yx3K",
+    "FJRyfjwjTxcW6d5na84Q8tLx8FhDHMNhf9JyACUCFiU7",
+    "G7d1BZuz66xeqESkG1rHPtS1NVnxHSjXyH85gtPGHsyT",
+    "G9H33z35AqSPoEmz56wBJE298hPYjw6PBKngx9VRzwio",
+    "GtSoT7EP9zRKw9dW272AzfXrpBAUPgTJ9wvaCbymnUsb",
+    "oNxkdeAJBPipkPwLbVHUWW3JB2eN7hzhCqpwuZnMp9A"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m",
@@ -212,7 +460,32 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "25eRzRPpwVeeqTdqUYzDkSiT3RHtQ1eQYBNfG6pSorCi",
+    "2NwapNEas23Z69ug6k7qmaA2KnnLDty2EB9ui8h99nR7",
+    "7BR4naTTpgKBfV8hmtymPwZHeJ5FRUxuthYMGJQDUbDG",
+    "8EmTQvYgPRq6ndCiQeSgcTCPwfmcEg1SZr2qEGRwjLxi",
+    "8GM6C5wuia45HVorUQHujQTznPV2Fp7ggFovANV46yWa",
+    "8V79sJMPkRuX2EmzBS8uKmfDrCLAbszboC4eJ5Kowvc5",
+    "8goGHK5rRH4fsCjthJ7zKfVReG1ZTTaUG6Lg6nRzf21E",
+    "9kiQcseGd16UcWv7VHMHesgLGL7EvPPBhDJCD1daC7sS",
+    "AmCvcxNzgowRD9fsvvQX4uuWkjk71TufziWqgCginerJ",
+    "B6UWTbQjWXQCHK7wWmMSoK3tLPap42RYUNY4pSo3R2Ce",
+    "BJWQs2z1x8CBt3N8pDYGFNeSQVkB4237yPMZsGpGRFuq",
+    "BTRbsDfzQmNycJsufp5dYpmUnA1Hp7uqcwnJQNEZvQH9",
+    "BZd9tfgLdAYVAVtpdPKUk6pEKfCFjFXkKMxxx3pM8sBs",
+    "DrdeBKNEzwShxZVQFyNRx7MFXxdcjLP2tGNEyMxgARKu",
+    "E1XdfKcKbE6uyamZy3fy4T9YBBKotAZp1ky6s1FMoxED",
+    "EV9uNuojcuLQhuwToyq6262gnDFwQR9vyZwmaPesuqRW",
+    "En6RsjC5gkA7GV1zj19EHnzF3oJB88C8m8xeQ2CeToqC",
+    "G7iLGa5Y8CERJaW2asC4bMV5SWjijQ1y2SWU5sBdZxr2",
+    "GyQHbkoJeVxA8NamfuNjBpBsyPRT2ocAVj4BB51z6v4Z",
+    "HBfkHGsEefSkLQqQz3xpLzUsA1EmaikfZ4Fni8empMUt",
+    "HDojZeCdUee8nczxsc9MeiMKVF961HqEFeKEvHw74xVR",
+    "HzvS2vHQzwuThqWaFRYDUNagJrefaADZeU8k9tfiKBz7"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
@@ -230,6 +503,32 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2JKLMDBhCVJ2HMXeiDc2FR9i88tP17sY6gc9JK1uZYw1",
+    "3FPufXyXza1b2Z6ijjFYanAgvbBDuBBFS69qMyjUDQ8D",
+    "3bC2e2RxcfvF9oP22LvbaNsVwoS2T98q6ErCRoayQYdq",
+    "5JbsKip8w7LGJ8smyvepRWkPSz2pABuXJm6aP99R8gPT",
+    "6ioUUQDzB6pGzLEzPxLEJDoLE1BWirQWm8RLjz4DkWbQ",
+    "88CuLZz4oxtEKbo1f2T1qegdEh1jQxspC7yAsNXm3kJx",
+    "8EkcfedymnvpZWH2m9im3L5jPACHvCPtRLEYZ7WZjghf",
+    "94GevKgX3yofzQgRrNfdyVwJUBWLBbxgAxpT5SRfw7nB",
+    "BVBFeY3RrCApBkJQPmWg4Cpi6vBbwhK2LeVVp98ngF8R",
+    "Bh6NTRA71ZnaQd9fSEf1mKZ1dqFJK7m1KgYAjXaG6uF6",
+    "C5EPWsBERhrnZsdzQJdDkSdJoTPNR2cZUN18FZdFTZfj",
+    "CuytimJCi9bETqRZc8CXSsrez7i5sjyi8L9GQtm4GRkT",
+    "CyoA86abDQ1GaitJEy8LsAreD3nP4g3jR8BfRaX6qvQy",
+    "ErVV3Le3z6hRCS2iTrX8bQfQQj7WjY8akhcygzeNAKkf",
+    "HqP6NZBsaNgma2anco65c7cDmN6JEKEc3PuwEgmfHTyn",
+    "Hr3byzHKDa7U9MgnfNr9tvRxzvX7fz3sZLgfDgPHGQ15",
+    "HrNE8CpBBPyawPR8PvMDz7XWrbAsiDGSGA23iKAeFqg",
+    "amKHuseW7cjyrubg8ZnKNNHqZfaH5wUXmJcbTZakr5c",
+    "g3iBzwhDRQVdDSZx65LjcxHjGkFUCqojV3ECebZZywq",
+    "pyPFHY2kGyb9SuEUiaxTn4gLqeDvCJ9dDeScV57eKuB"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -248,6 +547,36 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "2CTtz7kNDKnfrUDte7Wo3TZKvWAPz1ZFRYUzYahFKroB",
+    "3MreN9vVQMZAZXiuL1eG6BUBN7KJKnivWka3tiHJmqSe",
+    "4misp3ZaffwuvK5tMoG9z3gKmmsa5XAEE2nW2mnxEY6H",
+    "5x8y1GPCPziuQZMCGLZZ87YDFnKebzPS617VHeDaYPEu",
+    "6JfnGnpyaGWjbYDA2hsMaCosrFdBrRWexPLc7VQrMjDP",
+    "6a7BTHpwY36K3fiU262smgKZv9suVwDoMrSiMNb4g7pz",
+    "6pm6pJ6wAGvRtrN4thGUijpKiJJPduJFzQQ6m5LqffUQ",
+    "75LT7z91Zh95X5UUDZgqsJrsBTqA714YgrTcLeBkFigB",
+    "7pVRredXKdvRXZCtjXLohTrutqsSnJUpvGfQry12zpAs",
+    "7tpUNiPmHffkdNLNhKZqQvXyThAFT1k9uxWwK2ZpQS6z",
+    "8wKYGXmUqPhGpiRJaWR88rdduZG6qfGJJHyH8tWsg9Ey",
+    "9VjkGqSgKcPG3rYgMAt9GrC6EotvdMmUCD4oeArJVogd",
+    "B1w58REDpWVGjP5GmTymitxq4KHL11ytVkHBF2NLBnUw",
+    "BFKBQT4yFZPtzyttHQayNmjDJYduvFaPXuytMgnaqexV",
+    "BUmkhAhpMnpSCPV8JrHdeFeww2yphQuxhPMnba3cJYdE",
+    "CQ8QUcAcfRf2RBhPqMQGoKs6ivDsQ7G3wzRHsaFwsN3n",
+    "CgHuN3ajFijPidxiWStiDBUBkchWGNb8tVTGaNgYx9UJ",
+    "D2dg7wuHBgemMYYmTFBcLTNgixPjRWc3rRX3yNXAXn8Z",
+    "D5ozarJBkGKRw7ceuftyS31cqrjooTnKyvDhNeME79bE",
+    "FhCQXNRyDwv3wKkeyiEZrHjd4cGqHGt9qJoYKqrpcFxR",
+    "GgB61FHx6PbuCixFnVat2KrDMDA3kCKLjep9rGKUN2Wd",
+    "GgoFghiA6Ca7YNmG6dRxwKQWkZhRK8ND47EREz46arot",
+    "J8RoC6xGnZYozwiEyrLy7SWByq5ehxEA79coymrGVMR3",
+    "xPe157Q8iKKsuWkKDydox87JrA6yuKxd6iNd7oGAXsx"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -266,6 +595,33 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2GCM17XUC9nVa9PJfoWqfC71U1aY39gXvuS2dicqZcTm",
+    "2YFvmubwFbp66RtEGP2opqwS4181tFpem2dXewY9MLNG",
+    "42di9yrt4sLMUQEjcxQ4vxezSgRSv4sfTGvYLJAT92vH",
+    "5HqiD2kAguqzDQFWmSJEyTEJw7jUid6VbRLUeCa7QXcj",
+    "5gwmcjXMy6jmWHAXS4rTcPSRbgkm92RnyYBRtMQJsREw",
+    "5rtELh8ThaqngUWeyWjQQBcqmVfineFNqJ3SBTHfAJek",
+    "62KR7tk1KWARJ9PdCgoK9tTcTJBvDjB1aEcdr8myxKXN",
+    "66eAyMZ1NPHQrwu51TwS9c6YbZjEL4jRTfmXgfJbRt5F",
+    "7ZiHoyy1nuke3SziWxfXgWtJNHxSkNsFSSuRZsVdmwwh",
+    "8eoRTGZc6XhovkAyfizECnF5sJevuXSwAt7cmX1as9j7",
+    "9YyNqgM3Wcjnzb4DXiyNBbcLEkGAyaiB4PSeQyZsFtr8",
+    "9t1H1uDJ558iMPNkEPSN1fqkpC4XSPQ6cqSf6uEsTfTR",
+    "A1uVyDDizhuj6xL2AFfuUipZd3BpDRnWXABdtXvUx9Ev",
+    "AbvXiajUxDBxvrayn9Fcx5aGdZuHEbKTUNEnWzPNwanv",
+    "AgeSxtVWWMojFWYNrXKnVp9cFuC5CQ7M4rzmrseLxfUj",
+    "AimFDCTEUrQf7viEnjfRP7Hb2nCYnZWkh4oatWf2TiRT",
+    "D1CbqwFX75ho4jdiU158qYJwjKGxeMiEGC5fExSNmYpH",
+    "F5zyMMAqt9oLRVuvznmYo2vWi48EaFBCaLoP8dt9GNhY",
+    "GUmjRqXVtn7XiRbkJVmnXoZc9pimE2ygCdsz5C7jzHZK",
+    "J9sWboRomRpUwirBHGfsniZJJztoxw8pze7G75uBWfLn"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool"
    ]
   },
   {
@@ -284,6 +640,32 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "2fJJshuibPZouYgewvuZWGVJyhdvWV4XRQ55po3ZbsYz",
+    "4KGKYpCKrGELXPSK1EaXqMz8WBVcCDWcVUvRXnDMq5Uo",
+    "4wYeFaAvekfSryLWMx4jscwfUMDVB6czJ3BxftKR9BuW",
+    "5NtK31wjcS6QQpKWNk1zCDSd7CJ1gQCYGrVkmx38oV2E",
+    "5baUNnstDw7SvxJgUmARkWms7Bfa9BfW5JvNJFBfcgQU",
+    "5q2Rgtc88RddcK2dMHQ5rGd926U3M3qtmdjgEVfFen3o",
+    "6PR4VhNFBNcXPuJkBBwEeTVPFJkoyRy1ac5hGiLzYff5",
+    "83qA2dA8ah9rL2SyBgMhxNRRyb8SuKKW5miAJMykWE3T",
+    "8S6PJXiTCJc3yX4U14aNm6NPhEq2LSdYyJTzgFQeGCYw",
+    "9X3uoiLcyhsCUtRPWuf9M8yn6KrxY4T7QTPMTCQhiReP",
+    "CJraWu5iDd5nczM93GAALDowQaX2dRtxwSa4JcqbuAJe",
+    "E2xT181aGC96L7sF1zm5HShm3JChuL7e4WzxB36B4KxE",
+    "E9eqUCGjNrppcg1Qgy6sraHFjXo7REmWa4Gwhndesbuz",
+    "EkdMZCHtgUw4ndBCXunZfCbwhyxLWaajB8SJEDeGutT4",
+    "EpSDozV7nncKXbxE5KDKNj1E5tdpTa674MMRGMURBNp3",
+    "FrAxiFBE3ZV2FakbF7CSrhxmWwppbQUtchomVPNt3ty6",
+    "FyDF3vKQFbcvNTsBi7L7LremrFPmXKbQqgAgnPg1hXXd",
+    "G1G9e8Xmo9yNZxu6uygj5gAS5r4WzHNPNjEKL3Y1CeHe",
+    "HcuGm8KuFCsMH9xxerKkdesKAnLRG6dVMCp7U4ECRraw",
+    "i2tBGXP6S1YURZNFisWVaM4AtMWYABDNtKWE758LSqg"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -302,7 +684,30 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2qKjGUBdgLcGVt1JbjLfXtphPQNkq4ujd6PyrTBWkeJ5",
+    "3w8ZaKpHV2xkpXK7LHoaM3tHkdM7NN9QeGWRYNaZv5FT",
+    "4SsFy3qti2Srbz2zSpkNDGo3PMV1NZS6szt2U1eRZmnF",
+    "53BRULHHen8pGyeQ7xxppz6vFUTDVMCUjfNbwy2P2Wem",
+    "5ovdebtd8sGzQgXBEfPqi73djraoZfC9TSzYFtuWkjVS",
+    "73RuhPFsKghKV88WvupQGEqqVjtYvVQpB1eTni9Ya7tz",
+    "7QHMeiAEHZoK6UEd6RbAnBLWhZ3ju984bZNCLLzcJy1p",
+    "9B8rNayJhMa2gZ5DTxRUc7iMmzLMsixpfA5ERPqfFmuf",
+    "9kbAydmdxuqrJGvaCmmnJaGnaC96zAkBHZ9dQn3cm9PZ",
+    "9tz6vYKiBDLYx2RnGWC5tESu4pyVE4jD6Tm56352UGte",
+    "AQehsdkbvcvFtmh3CCHTTanQJ1FnX2D2Ms7HGgZyRjb4",
+    "ApoJ5h6J4wjKLmpJmLUdxzw6CCL9g9Yj6gViZxf7ur9u",
+    "BTqQA9jEaME3B8bqK9kcjQwyJ5UpyXAbhngtswGM4dC4",
+    "EKKg6TAuQLSYqQFproGsTYXNQuektLjR9aWeykhKbyEa",
+    "F34uu9PXUqhm2nQzhy7241995cJGiJqqp3mcSWZCMdLr",
+    "FpXKBKAFoKyN77Mz7U3R2LjKDormmsFUqD8DbVuqBvM9",
+    "H7SEdqFVJTDZcUyDq9hKF8LprhX7ydRn12MxC8Z7rkCx",
+    "HTVBeE9xT8e9UPLzq1omu98dqcbTraeEnKVAZML8qz51",
+    "HYPy7Viyuz47AJWXzu6wWkfSCQ3HyGEjPnHbrnPq5uiD",
+    "PY3Em8g3911qVkQY9DLYASJhn4E4k1g2LgxN2jgcRTZ"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
@@ -320,6 +725,35 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2AjPHG6oX7cKdE1BcpQQ1mbcS2b7CBHwrdRXAELnPuL6",
+    "3EFvYXRRchBUbc2c8cwFWzJLttvYRPYq1dUi9yjug6wB",
+    "65tPpgEhTNMDe6xwqbWqxxHx7zHRQnTTHTyTbWpQKJFD",
+    "6ApYpULgY2vwjxmz3E8XrAfRs2gEaa5uUYxPHD6V2ncp",
+    "6pvBaeq7eR9e56V63aYqJPLup5YnjrSDEnUYTWPZPqoX",
+    "7XosxtLK5LxoRgdvyioHrKAHKpCcyx1rYURrCDWtDaog",
+    "8RV5EpLAaUAGsAJeMWtWfJqNFbjhh4AcQuWQ3k919Kpy",
+    "9JivMChLZWRk7bKf89cFLXfnXeEMqsPrgdHHymfS7Vcm",
+    "ATyWiogQgGWbHrV1BWjQA2G3pm8Q1xFRaNJcWdCvzr4E",
+    "AfBGbF7fMo63wAwPASy7KmsycoWeiwTmacwUTBkGoMcu",
+    "BCv5Ggg5563AYfkrErdXok2hKfjgUNtQ1A4yKuNbTjQ9",
+    "BRWC5YyPw4L1gXWSvE5u4X3EeFFQ3PkHnr3wtLLQWkp2",
+    "CFC6n181TdaxSZWNxYH5MmoLsVAf2V94bzWSbdhu8TgH",
+    "EaZEo6acQHyRfePEHGXYMY3WAUTJEwkQqEN2wHzgc8pF",
+    "FHJkEmXYDTEGgRsQsy7rAkfPrCyL9UNdpB1cqxKNqo4r",
+    "GdMhSuVnFuzwbFmhkrC64kTLrAvnpcoNyaWo9jqf6ECd",
+    "GkQXzv3zGE5b16yv3zAkidJwjHiUa4eU6eujKmAWCUzQ",
+    "H4nhs3HUWKTEvpmg3z4ntsUtaASQduYXNQfrSSQTuKCS",
+    "H4p9YPt65Jr7LeHs6paQ2834CgNqsTdnMs1WY9jpGS1E",
+    "H5zhyinHqif8sL6fkSKyYei1Qjuw2kcK9tN4EtxrcvfN",
+    "HhCgEzmR7Kc16WDUHREXoAXVB5WUvGMaN1waFF8KUtF9",
+    "VY1ZQXjqBwvuWgVfTfhqanJe96GGoQrX7xZZDrWPGiT",
+    "fchJDDYsnkX6dhY7MMjvNRmYiR7DMSYisKqT2HAZmqP"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -338,7 +772,30 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "2nckyV7SnP4mz45gh6vQc8QJeTX2L96UxW551n2ENA3M",
+    "3WzLdyDQQfcCZMxcGs7cDysd5FW6R44MnehH9P8fVWrg",
+    "3b3rivSN5uAqsv1qqVmqYzDvyjM97jThRXx1XCdBoL3z",
+    "47Q7u4ESwkedGq9f6qyoGEUp6WEkVJX9RZ5wVZiB8AGX",
+    "4KDGoX2AtjuvExmATb9rr9GPmt6JWJELQxuXGTCT6p95",
+    "7Ur21BhtaocTm23WMRQfrbX4PL3wNzxZc64nk1Vpbr5R",
+    "9uC1fQvc4tvH6it5z94ybA9mLczadZsBTFjwrymk7Efv",
+    "A41LG57zyE45vr3ZJ3BqDCes82cBQTqqajQZXdU5k2w7",
+    "AHwfA56mqok3LrBbkQqH8PBcG3qFgcvSG8s47zhgM2kL",
+    "AQR7642dfSmQwNgyeCio61c8jTNhpW3QirUyouthXigq",
+    "BF3wp8UfK3q1DPsn1ej6P8KFUrZLRajip44u9pSvM6M7",
+    "CG57vftDHV6M67mPT2Q5JXGRTtoiXf3fSdFUGtYVfYjJ",
+    "CRGGpMF2WRgYv2Ctif489c1AZ2wwRHqh4G2QzzBGFuwM",
+    "CgsCQ45VwMETw2MEeNZ2jJx54k5Z4NpGVxojhk6ufM8u",
+    "E13iiYwDJEwDo4zJ5qw2PfYie6DNM4VivmR7Qowt1APi",
+    "FeZxP1No3mnbcqvcgqTpBHcpbdN1eXM8UcLV8Z4YC9oE",
+    "FrrzSeT56FHgMruMaEWsC5qL1wFZecMFs2stUypAyJvw",
+    "GNGkbvhfqYm7LrxLBn871zZMhGPL7Vyi5APo6VRKqDz8",
+    "Gdn128TNgihRno4iyU1PzzKWEgpFe5U1EzptDDig4WA8",
+    "HcxAvngxLPK2CSr1i6NmHMSSTFFfkXqobJdvTcgzod4o"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "FjPKUGnF5zBpdEv18gT8FJCtxh3MKrFkoeYekgYr1win",
@@ -356,6 +813,32 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "25MtrPiF64E9Rvee4ubCA7goEnwGCnoNz7YqR9uGPcYd",
+    "3Uq381E8SfUit1AG5zXMQC9VmjJJJDMzenPm26DkvLeK",
+    "3uGqTd3dtqYTeS9mZQCiSYkNUK2nuUgmPYBS8zTDswdY",
+    "4JfVywK17X8xnwW41RuSU7zSsV5eSSAa7EssCx2cocwp",
+    "54DxrXxRtMXWq6W6covsiKkqaPHRVCkXBWHAVNpCUHXU",
+    "7FuFRyXpz9SxC8SuBn1CH83hRUybs6ALha3LcexfDWcF",
+    "9g31uvWkqJtZsJ7qbuuTj6k4PcsRUkef9EzCtqMzNbgc",
+    "9qhyLePj4uX1owLjxRgH8XGLb8g2sdQBSfBSYRCyYdpR",
+    "AsJ4hZd9xgXZQ8iWPLq6RcmcjHfThHSzVFyGMQHKgTbN",
+    "CLCt8oD2x5fhF81wqdA5JJNZb7q77PXsc9xm4axguLwJ",
+    "D4zN7p8RkQ8sdv8QAebhNK1tmAhatFz5Xe3h8iuxC6iU",
+    "E4XhrqLEG7SGJ5HUtHJ27bVKeiK2Mnup4y25DLSi3m69",
+    "E8eQ1j7r1EaknRfkfkTrtUaeFBrw5rzcJGL7Kzj3WNf3",
+    "F2RH3R8j5KCQ2nC4h67Bk8qrFhA13mSGxMvw9ZD1gsXG",
+    "H3VaRG8jB4svraKP2NHyYuq7H7TdywWADuGLbGUvu5RC",
+    "HLiqeU2Lc8B8vqVh5VetW4ojcubpKkDDppU4yJu4iyri",
+    "HYnzNmL9BT1CkXAEMtsNqYoW957Dy1hG7ts7FZwwjybR",
+    "HhoC7cwu1VBNVX7BVHfXBM4xrNwwR3TNaZFTyZX472kQ",
+    "JCcYkQo74jhG8SPr58KQu1Mz1bmUMtRfFnNWM4CVi7RQ",
+    "gtgzyY5RnLuZkfk4qm1wJD9qtniLccbSTjsLDNaPXR9"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -374,7 +857,30 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "3MNmufq5CGkENix9QAzNRPexbKULKnfQqxck5Zwj8pgT",
+    "44oLa49UmPEi9j7Bd4sKYp47S7JFh8DBmX4PbVcUVJQ8",
+    "45PuxfYT4RKSmuzcnowizFoVThoNENSXN8QhzyBraB9z",
+    "4Ye54CW66Lr1vKavRx3B2g1Atd8iE5QxJfrUCkHGJ2GP",
+    "4ZiyQXhXVjz8Sx5ZGkPgBNsvNJf6DRuDtEhMj7wHmU4b",
+    "4akCSfuYvQpZkTwuy5PWrixtDwn49gWN9VhQ5JnzGzqX",
+    "5uTwG3y3F5cx4YkodgTjWEHDrX5HDKZ5bZZ72x8eQ6zE",
+    "5vsPBgbQLGaJLRyjoAfQ89aGaGCUDZvEkPnsf2XSKMAS",
+    "9tYh2MMC7vtAeKnCta6ZHjYrsYnXDPdgLWFaR8NeQVeL",
+    "9y88wN5xBhx99La7V5wFqi8rVxhGpMyB9LhNMZ7D3GcS",
+    "A5XGF2dxRtxoTs7Y4Ckmgsxp7hLJxvn1pS7wqUm3F41",
+    "AKnQMzJ1ZG2F53uyvTnQLfrESkWNVVMRin4DHV1KMAoX",
+    "CeNoKCBoX2QTUDhEyX3cXjKFocwvEspzzan15QgNVEe4",
+    "CsJTG4mospaCYvwQghmL5SAqh8YUkBw6YyzBrbfvTDSN",
+    "D7NBS5giN1f8aQ4EvF481wmfaWqa9eRnWz3wM6H9bpNe",
+    "DMKDcQ7Bi3gKNLYPb8Gn3hkTKfUcghVz2xafET2Mttn5",
+    "E1MFLA2xfR32JgjurC7eXghNzq3bmkbHVgkqvLiPSMnr",
+    "GNMopw1xkBKgk9Jgj79b9ieCjpQHrnkRCZPXxypGRXu6",
+    "GXXvjm43rAzSMZXncvhxuUwtumYLg5X9z9kC4QkWAYyr",
+    "j3XujK2kdwZsyGfi37NHCYyJC4cBUBLfLDmDzm9Fxtp"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "AGazYig7A8Co6ZapAPterBRLitdiP6AAaWiPH8jWLend",
@@ -391,6 +897,26 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2xBUqKvhF45ar21cuGo8ekXNNw7DYdXUCCGhcYCmPegD",
+    "3LSNXXwEgFdbArRX9Krp1QyYfdwhyUL9oQ2E5mpPieip",
+    "4c9jQQzn3ihC8gJZeju32p5erxNgdY1GFn3jVNVdj9EA",
+    "5AmkdJKavQVU75P6wNvBH5seSFSDwubTPmnExkMuk9g5",
+    "7zjPhrU4rrFpbLqpuyqigmct9EzzWh2ooYD5aD5R3MtW",
+    "8QLDgjg8cGYx2x7ivF8apNjoXEFWjXPEnHmpiKos4gdF",
+    "9Jpsxo1L8MUtR4v989i9pj7bYpnBXrsJbkco9vTmf9hT",
+    "9SD7i6iBSpstpdaXvnS94sKyrzVQeCpxLaegZXZfrksJ",
+    "9gPANe2jmpH8mxJ9XC2F6pB9cKU3UpgGxpeTuqtGMVcf",
+    "AWXLuikD9R5T3rKzKYqYE9T1XfJvziTH8KKBZjrpB4DY",
+    "C7giQD7DbLMTTZ3y315p2Knm8Y45FHoQHXMW4YXBmB7K",
+    "CKDCbfF3QvbKdGoDWePKtv5fHiiXwdunTdfbVH7WZGrR",
+    "DhgBkJWchFFewGd9MiqNQVHoDShxyzNKNuWzNu6mnaCd",
+    "Gkn3NWwF8prNKeS7rqknQsmoZhDfCADKvxGN2a63jrWC"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -407,6 +933,21 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "41TC2rCXS7HDxBKxoa64bpu6HdPYULQoRgotSqxzzfLG",
+    "6BYkYojW6ZE7jkRhGpMb2WQMVFSZkTmYkJ1bhRKnux8b",
+    "Apa6p1L3hQ11LDSr1EXZvW3xj9YebDt7W4uZ8Uc2ui2X",
+    "BRfodpEwqjjecN9u2i8mV6h6dT9ANbfG5hUeX76yPtkL",
+    "CMUofmZzuL4tzeCGqU8cFRL3oFgJPisLtELxAn2co69o",
+    "DuB11TGxXhmhpbzHB4czSqUDM3qfsnvZxMaXG1KTPHPZ",
+    "E6uVwfJYiyFtxtp3x9D7Ht5gsuUm1QsL6KVkmjzeXDhR",
+    "Fhjr8Typ7jmQTzWtfPCjw3QsnPAqheFebcaPPzuLdtoZ"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool"
    ]
   },
   {
@@ -425,6 +966,34 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "3T5PdYeo8KzAH9c25VTnV72R2yjQiHJHT7smHjFWe5jq",
+    "3rwERVY1J7oBztfLbydtMMRgj7UM26YsWCgVf2rmep21",
+    "4zQTE5nVDtykQavfRh2u5Fy6c9G2mzvX5n1qqAzAoswM",
+    "5NwVQbxTgdbgvttGmdEAf5oqdzDN6bRPciszDmh2U3fE",
+    "5akdEi9oH7X38oQrdfqHYbyRPS6k46Q7sQSJdYKDSBXN",
+    "6MHj1z5BgC1UiTNEWrnJfbGtQPuPdh2qgdWkemGxT2c5",
+    "6sEkZ73vph5AFYmQTzaV6H5vAQQLZ2C8WqeCQ6MhLqFk",
+    "8P8W5frTk8TgE9FFRV4XMhpNmzpBqsuTNYKKNtRdtJMP",
+    "9Hpj2afcN8WFDTu34hPbDf9c3FJxvyh7YvYLaMDXJx92",
+    "AQAGYQsdU853WAKhXM79CgNdoyhrRwXvYHX6qrDyC1FS",
+    "B4k3cQ56rcx5ZuxZh2wNpaDjW9Wbo2oUiReSgKatvJpS",
+    "BCDdHonby65iduz3Ev3c9v5XjNkzyu5e56KRFHpBM4T9",
+    "BQP7e4oJTZu48mMJUgYKXUiKBq66WNisQ3sVKpkMWe6g",
+    "DyzGYEhdgSn5EEUt4XXviavZ7v7SV2YGrYV8HX3Aw5XT",
+    "F4YVk8kNZowMZMtT4SovxEUJmdNZ4LdcT4S9GgV2HgAd",
+    "F9SNVFmT1qxGrMnMDBp6xZNTC6AbXYzvXV4b8tez3NfN",
+    "HPNySvhHU2M9zHqqEED1gr6A98t9gRhmxsbJdVj8pXHJ",
+    "HepjpdsDHzcKEKazUruDkMLmPYVsBhr1ZLTQCaa9EAH9",
+    "HrWp3QR3hNeVy6tEZtcpsjwEiGgKJuL1NDP84EaaU2Nh",
+    "J4jbvp8UAfAePYuQqFgzRJb64kTKpzNhvJtGFq5T4fDV",
+    "MnYCTqnMBgQo1V5k6Z3TxoNyBWX8vJJrsUN6eqDbdT6",
+    "qNAGLPKnYzNtf5iJHdki9Prgodgra5BnadACgecdsjw"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -443,6 +1012,32 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "1LwEMaQ6hR7JcHZydAJcdSmjHZGLcyF7LQEqLDvc7dW",
+    "2Fej8CmHsfY557sGgb8q789VLMZLgKphkMntbjbshYFM",
+    "2HP12esZ8Ei39SnKAyhj1u66NTf8kNYUeVHxzz5WeGUv",
+    "2h9Lvf1du1rAXmPg2vyVAc3AZSLusd8YZekAyi1FbzjF",
+    "39C9bsaYTd7VwXS3rFi7hVUnRELHUaWmWHjJuU39wucK",
+    "3PcKog7ocZhaHQ7brkdUUV3hRPRRujKgNtjGnNTWmKQb",
+    "3Tz1hb9FfnVQZH8uRWdQ8Y8PE6z8c7hH1F8eJXHus3ra",
+    "3WKm6bWJAsJCG7K9Qtkp5TKCwtSc7rj1NPzkNtR2jC4e",
+    "55pywgyyMAnM2dSWjjxbQycAfdd8dtvtsSKiFcShHFM6",
+    "8Hx8oqmLJnJryZ5JWSvMhMGRVV5dDR3dBtT7PwwrHaBU",
+    "8J1mB3mD2JRLB6M6bHCQXdc9KdEuFgXTznKTRsNvtrS5",
+    "8idFpQjX9rLMTyYbexwtn4raSjEUKecXvB3jYMLCUQZU",
+    "9j3JVSmY8BNSyuvUkZ5c42nwTUVnfnMsa5dz6Jxae6cn",
+    "9xWTUSFyFHuUwZKVRbjWpAKWdfTRB7YD187pkjmmdzTK",
+    "A5Ax9Ct3Y6Wzp8KkkcbBu8bzioqh64CqxwF7EoZ4ZMHj",
+    "ApcCsiNL6janz3Pt4BCc6CmBxekxEgPsmQyUvdc12FB7",
+    "E5H5BXLranyJFHEzvR3R2j6kGDQ3Fnx8sPKSsgYqyya8",
+    "EphNQCpMGGixqmkYHy9cpdz2NhpvqRkfE878gVKUeNsj",
+    "FcyFN5vUR1JjvKbzsirXbd38d6XR42Gk1vnbohZhNsdn",
+    "GD5eJhDmVcosRoU2H27LoFCuYERMTe4Mf1ooban6ba9T"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -461,6 +1056,36 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2KAjdTbJU6BqSMrXdZpm1gaNxFSsT6HcWgssgmwN4Va6",
+    "2ULaeaUQWkid31cVKyFEujx9ReF7cdGepPxuoptz57m5",
+    "2fNPNNwJmQdnDJJbNCQ24SwQj78gVJGtgdvD4MM21aaP",
+    "2he2JzcsqMTWZgHRJPxquMvZw9yAY3QyPiaP7Rc681JT",
+    "2hoJASDzmhCD4U1rsPkccxjAsr7Ng2yJSJRqPYh46NyK",
+    "38rXq2BuwdNcfnwydw6S2srpNK9N4gVzf39f69suPMsF",
+    "3bGxvZuntUCfTMZms7ea2mhUeTuXTpx8ja5MUZSNQtjb",
+    "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+    "4KqQN6u1pFKroFE2jVEhoepAMRKPcuAzWVDCgm9zRBYN",
+    "5wA2qjsigK29arVDutgC3JScvpoBGiE2Xy3z4K3Mf3RJ",
+    "6LwoH5AV1yub2jVvcbfaK6VfnfANsWhX5mYpUiLiP51f",
+    "6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo",
+    "7qqxVznunrtJKv4E9qvjJGnaLx4XbuNqKAY6WxwL9J8P",
+    "8Vy5Rjb9vg5nLb8L1r4Di8p9py5BTkp8UJSMHG8AD2zs",
+    "8Xx3VeN92DsZksHs2nXMiJUcR5JBofqmbXqacoeUTj2g",
+    "8sNu4mjGsrouAADiYnAKeYHmX3eLAWoDW5nDpj66CYSf",
+    "Aq7nhS8pDPRvPA2uWotwyk79aG8Hfegf5CdA3iXABxAR",
+    "B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD",
+    "EAXrU2Zzce5AKejvkWX2p6sLNu1Dv1VLmgAnSJFw8Rgj",
+    "FCn5zw4gAcfRpQgst5ThFuzBGXbbJ6RocVErgC4vJ9j1",
+    "GjLusGo2z3mnXPmebhhNt9ocMDJgfdxrDFctVF8Ev3Kg",
+    "HxddaxkBpHMu7C3WuKq7ja4Tx2LdVSHodYQLLgNERV1k"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool",
+    "tokenWide"
    ]
   },
   {
@@ -479,6 +1104,32 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "2tYbAEk8NSepHQcpsUUfwB6czAGSX41Rdo9iq547fRCj",
+    "35pYfnqKyT81MA1yxLVPEfTuhL3M8zNefhYAn6J89fTx",
+    "3PTa26aSxxJ4aCnNLFKAY7AkVrc78FEKmBKYsCnMLx8D",
+    "3nnT2WBGNszuqDX1CJK1BEW2wuPotw1SbgPBq5sUXkPf",
+    "59qVCM5YsmbaPwuQGjjseVh9FeFHGcVsMnguL1KCNmUs",
+    "7g7kuTkDZrCTfovuFPwNkeZTKtKsJ9NbctFzu5fMhPWV",
+    "7q6qU4YzceHrpwd5cL3VR5sj2HDYWWCaY7he4ojGg9fC",
+    "85i2AXVsD5mpbzKS2Zif7tkYpg5mzLzEiGQdmYLM3myT",
+    "879F697iuDJGMevRkRcnW21fcXiAeLJK1ffsw2ATebce",
+    "8Pak7BFHaSYg9pBTmNkJarh5dMKbhLGpAsoWbABoK6L1",
+    "8Wy6bvgsPCWsKNBWuBB6S6axb3Ji8qGzTaTjJpb6bxhg",
+    "8vXvPraPh1UN388wMx6Lvtyazg5mSLs8dsTFQBz7J1ce",
+    "Cnsr6k947pJuwmfEYSVLTKGyDqubK7VhmFrKYmSam6dV",
+    "D9E8eg4KCXAm48aae89fV1142htUDH7wmqRYvCezPjFH",
+    "DQAuHjC3MZDj2HjPekDCfCobGf8RKsZ6orDAmdDvbNEk",
+    "DfbqG5R4SewZsoV9eZyRDrcKzy6ujvkHWNh6xWCLitXc",
+    "ENrEBzFdNp8mZ11j1wXYZ5mbyX5yA3Z4t9ALbBKtZ2RD",
+    "FVqdbUN1cJmzYJ9iZT6TajbuTrECGdDWjb2rBggAmWWo",
+    "HZo3cJWP52mHZZUqXjiwFZiG3PNPrbYqhcx2pWTncRmk",
+    "J1REmUhyhW3FfiBtqqqZMhsNN9CjNvG7LQraBxbxAcCu"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -497,6 +1148,35 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2HmUEB8WXgoC797RPh97the6tnJcpp7kHxpQjZRFTdkv",
+    "32Nx2r8PMamoP2JdEWS5gZAzJtHwYQMTMGef2RCeZdcQ",
+    "3QGf55pfoRTn7qxVmuKAP3qhBwPEpUu1H6a1W5beHk1F",
+    "3kMGXzS33hQNzbn6sXHbYNzxs95LHYv1UpK326f1phfW",
+    "3p56hq3LRGtzREyEqfr7RxTt9v4UHiTezY6YLpw4kM3E",
+    "4aiTAfjFvG1SwVBvkC9WaMbXYETLjtRX8mv3LUagtzH4",
+    "4ucRRukotNEH4egVhR3xyQ7biLs5YWzNuCJwbas2TCpr",
+    "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+    "7VwJchiKpGR1W3AiDiwDWwV5V2eLjaxeCBGH6cA5Ax9d",
+    "8GTCUyGQsVNq7cdWEszyNb6w9uiUo727BdGu6v7UmpdX",
+    "8Md1op47WS2gUbddVMHF4HnoRcenjWGqQCc2uocVKpqR",
+    "9AbygmHotU7Q929vqCcUrsoXwRDSxzJB2eEzCGzwyyBe",
+    "AitmPZmqbGnEMDHMCqudVFhwwvQNhHwLpVxGmEie9QHQ",
+    "AzFmLSSVabxCpcZBL94KDr6EUcCNhS2KYHtwFbWHi3f8",
+    "CemY9bGwTjuTCM983YTeJr9eCGZZWpyMvNbPrFhr8RYV",
+    "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+    "FnsdnWLAgEqdm1FmK9FzfoWhhVYKKTqKvTZe88JWhqM",
+    "HgiatshpJkewViwgvQU5GJ1Sh8TRhJczoHrrN8XMk67T",
+    "J7mEHdBtAKGUsfiGnk3bL9cRVxqqcqx4HTxXb4wNnrsk",
+    "QAuuVfhgscPGHmC2RegqEkV1ZCjfDatvmDbdyBtYbUA",
+    "XcATqTyxC2JCT8mUqC1buEEiBWEpaBUPXg81ErnBvWD"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool",
+    "tokenWide"
    ]
   },
   {
@@ -515,6 +1195,13 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "AiFDiSyCoWv55eBwDZ63EUYArnFDLtWz7GvXvG1frA3y"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -533,7 +1220,12 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "8PGGLn2dtqMiTsYuy91HMGc9RWrZquAFTtUPhBLsCh4S",
+    "8tCM7K8a1rgV6sjC55Lp7V3Fnf9mTp4wKj6T5rkuXnwc"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "7h9izmrH9zxdzDqnxEi63iwo1ALbSpjnBbfzJ8BiTv15",
@@ -551,6 +1243,13 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "E82ZagC8xDviKGqBFC4R1G1cRVBK22msykvjVJHjLCTy"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -566,6 +1265,13 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "2GEQSPLDRXB28KavUSUBviGwav3XAXSW3ypQbLBEUWky"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -582,6 +1288,32 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "2QE7c1j8EjC4DiLf2dqTdwPpzWLdMbqC8nNzH1FNPcZP",
+    "2SLPbYrrtcg7wbzXLQxn16sEQ18zZQ3JNbEYbvxgQxFV",
+    "4LFxvRGrbgiowegAELapuf7P5yrFy9Eb2hJfFSTUm73P",
+    "4NduNgL5U9PNfCT4oP63ViVnw22ZGn8QXL9cfEq92vMf",
+    "4oEi2C6wbqGftGz3H3dE6heWwwpjMzXCKQ4gMVU4Hw4U",
+    "6TeQZ4yHaGjHMPMSLN9TVwhVmEQJ6WKTp7eq3LHtY9xu",
+    "71Nbbz1PYGaBKVt3qhjUDQUsH9JqRz52Q92pBhi7CtMw",
+    "7QMeAj9NPpUQC6cjFP1mRAoLqZzUn3LjXPAuALUnexH3",
+    "9NSqD5PayCs1t9BL33mmjB2Yk6n6BEdsJsxHfYpCgNuf",
+    "9b8GMpbLdAbr7LdrCGHUmyrmUYd5V6WMC2cAQ717j44a",
+    "9e6FBpwTg1uKcATLoHaxTYSpUoEuDJq6a2u2326S2sWy",
+    "AQ6kHaUChPS7FJGYuz1oJuVG95CaLcDUd4MtsykTEN6Z",
+    "AvK8h7i3pb8M4ftFJ5ykPT6d2PsLnEEVTfSsmwNx4PCb",
+    "Buy1DR1vndLULW6MqiCQQnVYDdgDQV6MnQkhNc5WCitw",
+    "CixcofsPwHnYWjsoDxXxvLd6uM5fH7w8MFPL9mpQpqtX",
+    "EXWUUH9Au6XimBjgaJ5RxP1ZfWz6JVxzjs8cNRyyxLNr",
+    "EfFEQs4zxpJp443GULdtqCqoyqv1TSeqXbk7dRxEjYTa",
+    "HJgtjqgRmAEV8NNyZfd3Cp8gCLj8ownTv5J69f71YWfF",
+    "HXshXTJNE98xsVRVEsKrv7fF6tDhT8DVoQNHtuCX5od9",
+    "HuBz1jhLi8QFm4cJ6GCqrCGvdHtBsEv4xAWP9ScfzmnV"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -598,6 +1330,13 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "HWZVCYc1HkteDYM9L5LhWGkpYHqT1hx5XJAMgTj8DVAM"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -616,7 +1355,21 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2RiybCUw89xhixcgKAhZHhpUpNE1fFtdRDgCK2TBshV5",
+    "4oZBMCuYfsaArKXrFNiWyP8UfQYHYrEu2FEx26qetTz2",
+    "5nJhGiEikhh3PEPTowWLk6RqgoVF1DFNAx9Ktm8TncbJ",
+    "8VbRcEnHao4F3Y7bzrsN5LnVdregyePFJMyShCnmGzta",
+    "9Arc97yv1dtMsnGubcLyoBsL5im4ScJkixjmmPDxJLmZ",
+    "Dh1kgzuo5U8xmh2wKQpyud7KSnxVzc9KHBPMgFzXCE57",
+    "EAhSzb5WXkGqD7rQQG5mDpT9eixmHXfuQ1UZ59YEAEDh",
+    "ELP9LpYVeW9Y84j1qYb5XtWfzJWmkiwbuJczveo66ydW",
+    "F84qE2kfZhykVRWeVigxNRKUFVT9CqdBjNECVSk2CbhU",
+    "GbZfwBMqS9raBap5sEwJyntteAy7wCujbQfkPQa78Eoz",
+    "GqZ5NaiXkmWZfTQUbGUCJYmBNAeTXR48ZQD1uoGbjEPi"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "64RAhMkFeqy3WjERfbYEPCWa2rWj9ggVzkg5oAGcpump",
@@ -634,6 +1387,14 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "8SyuZPcomx7bvzxqJ7b65pwYKmD3kW6dj8T8LdmtrmD7",
+    "RhYxcvD29v7F8UdKpxJkoW1X68xD9J8ueKd8fatY8Dk"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -652,7 +1413,31 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "2LP7Ga2M1zSycWueGutcJYYSpNFEkAuZZxwcwUorZGFi",
+    "5d99opdR4uJtNqTaF6FtgvWjLaryUGxH2B468JaPnMXD",
+    "6PyDorNjaLjncbBUzzjnzQcYFPckwMJCFDTJ3RHJ4od5",
+    "6oyP7bxSGP3BLuvb4hbXqbqPnmgGnvk5eJx1455yrirX",
+    "7TY9HFLwy8BpS1sGNzYt281YY9WP4V1TzKcYbYft5SD1",
+    "7cMC9A1w2ViPUUV1tvJM7pUaCwBuHnB1ssGHJ3VwjTWm",
+    "9NyGX7tKeTsN3HAcH8rjSoGUREfPY6Q5yxUA5N5qEmkh",
+    "9SxGiBP9TgbdUPzpTwFeC4m8aY5W4yStVBUYgMM4ZmHJ",
+    "AFrG33ueAf4ih3xtnexiAeuXEqzT4RkGDJzQpWEf6CGr",
+    "AJuD76pBTNwCvD1wE9vBM8qwqKUHbj8BsUXzwWtuJ2We",
+    "AUvSnjZ7xjzC6SvkcA7pbAJMyb2WjyYx4kQs9ehTkmgS",
+    "Aotw3jkMzgRYYwSzRAPKUvyiTy7NdFisLgqQGR58dmaE",
+    "BioiFwjmhYjV1qmtj7MFJaLP4f3rCUmUfqScWeEi3Y2y",
+    "Br4z7fiLLxyhVy7wKwXhbjbFZsUNA7RvDZcVCJbxQVam",
+    "C267L3hkX7femu6oRHShyKP5iKPJgthteByrqQAB7ZyY",
+    "EYhc4wMyravawTvWLVSygvsJjgcKbUPqNJQpjZxankDd",
+    "FXPKRdBCSZbSd84XRJs2o3zNJLgcaKdXE3vyYoZb4fLX",
+    "G8VkyBXbbVSyzgWoTeayyR1W5KHtrcQWBXHtr6sPQmjA",
+    "HfcMt3YUNCadt9hDhhj7BPkbNUdascMfaxa1BxNQ4f1L",
+    "JD34dhnBXxM3BbNAbDhMgD5sM2NTGwSqnsk7XfgUfbBA",
+    "Mr8yroJ1BPeWvupdh76yAsuJGJsSZSRUDXGypS4nsET"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY",
@@ -670,7 +1455,31 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "22WrmyTj8x2TRVQen3fxxi2r4Rn6JDHWoMTpsSmn8RUd",
+    "3oi9LnaDTwZyR7BxZ6VygJHpJofMd8fgxtPdVpsihtfj",
+    "4xM2tFBVCWo6n9kC5iNkHrjJvYMZvLKz5WN5ZRUDvzS5",
+    "51P6ynxzQJhsVv7mut72PxA2e4FTDao1K8QBtwsS3szg",
+    "5TRWB66Y1AWSFM9objjWZmWn8bEG4V83EHf7WbLvCEsr",
+    "6BiuT5BT2ZUVgvtzrsn7fReRquKY78C7TFsp57qXkczu",
+    "7Xe2T6kBhD1jfh4Z2VSvaJBSBXu6c92iAFGJvKN8yH4m",
+    "833eJSRsgkunT2HMtY5QD8rTY94mS7q7wmK3C9ZWC7L7",
+    "8dXh2fQYaGgaWgUsMYkFFoe6gvfjhVWNR2qbZVjC1LqC",
+    "9DFMdXgpMvcU2RDQ8jNBBPZAsEjf8KsQnjn9bDfLXzMH",
+    "A1uVyDDizhuj6xL2AFfuUipZd3BpDRnWXABdtXvUx9Ev",
+    "D2SC7XTw3P9sQW53vDh9oLyEnBQte2sg5fcjr2FupQt4",
+    "DKNJE3tqyBaBqgzeGJ3upA1AzPbf9SktPs8scmmsMmkP",
+    "DyiY86am1VR4AHtUbzHK6JqEi8gvwSd84pyvT8JbJqqa",
+    "E4gtJG898dJGx3ZuSmdojEVLLeTwSz6FAYHANkmgKZ2L",
+    "EG3t4BGRRFPHdfHCPhW7jZw2egUedWuyGhnjmFXssnFL",
+    "EczXDUU7KVwADDp8EF8a5UXi7ZKD7kW4BEWpcQN2EeYS",
+    "EgcL1dmW1NS94mV5Tukd4VoedGj5qtP3ijuar9QHKLcn",
+    "FYmhNKqpxzwzdswMjEW466cFuoAWLizxidcJWHy7TFTp",
+    "GR3ra7sAXXWZWJrARYjAxEWbivaW7qZwzfMP4GZWE2a5",
+    "X5ZJAYpZCQY3xdu9G4dJp7vgJpjEa6nspmdxftp43VP"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
@@ -688,7 +1497,30 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2ZnVuidTHpi5WWKUwFXauYGhvdT9jRKYv5MDahtbwtYr",
+    "2ntusSb3dL7LBuTys6wG9pAyB3hWvaei1oa2MucX3Pct",
+    "2p7nYbtPBgtmY69NsE8DAW6szpRJn7tQvDnqvoEWQvjY",
+    "3FXJTZEaURvdju3V7Bnj1eV7n2jxKCpTTfBXZmpNGNFU",
+    "3KzeAMn3S3RNgdLpr1nwVMdZ1E1Cq4QAv2UadQuKKZiP",
+    "3P6avGpSKCDhRriqiJfZd2gb6gLip1D1NMcVJ821zGu8",
+    "3i5SWDnhPVq3pid3FnVoADAe4sQSmHw6dQe7L5t8URnf",
+    "49tTgthTYLMPEqozZNyEQifqkGYxHqqDie9YxVczS3iB",
+    "4YnaUPeZ2fYqpoLrCyprSai8LaDWZxmgb6cGfNHJmyP6",
+    "4iUfim7a3ByE9tK3kBbsv14X1Mn26RHqedb2wXURHsj5",
+    "4maoSBQHBsKafpQ5onsSWE1oZWe6fhq53WDL3689Rani",
+    "4pLGbgRPFm1DVU75f9sFP63DcHXC5paHTBXfdqQnjR29",
+    "5Z66YYYaTmmx1R4mATAGLSc8aV4Vfy5tNdJQzk1GP9RF",
+    "95XaJMqCLiWtUwF9DtSvDpDbPYhEHoVyCeeNwmUD7cwr",
+    "As8dRyXjmtYv7xEdtKvmabXZaXrerDYCGhN9qFPRiPqh",
+    "BG2gSYa6oEQPQ6KKNqeURaCESVkfQJb1xotRrxgJ1yKd",
+    "CqXRyZ23dFwdbMLGEQLhQQRJrzkFB3wBsuH92rp7d3yw",
+    "Ema46A5kTJCd9DYP68CpBgCTfjaA1WoKxXTtx9uHtJLu",
+    "HrvrhPtNq8JEGbi7dhMFuXy1Jms49nZrgC6GLjZ3cPyo",
+    "Hxw77h9fEx598afiiZunwHaX3vYu9UskDk9EpPNZp1mG"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
@@ -706,7 +1538,31 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "14R4G5Uy3oxxcCDG7JRkoFu6kH8HaQQD87e6WCux1ezw",
+    "3oi9LnaDTwZyR7BxZ6VygJHpJofMd8fgxtPdVpsihtfj",
+    "4AZRPNEfCJ7iw28rJu5aUyeQhYcvdcNm8cswyL51AY9i",
+    "4BtBNAgdWctvZYWBEuVRM66uPEtHWjStFXSK8ERekuez",
+    "5tgmVrJuuTL7gB9rBZukxRSAgEr2rJkd8yhRciYq1qrt",
+    "72Dd4ddzN7B35btF3V3PW3sr2ZD1DNd3HktyKoYjUmaq",
+    "7Qdm4NvoQ4LAjqmkXLZaBF5ceqs3iY4eYZzAjxYhwiQB",
+    "7chEtSG3MSYxiNGjDuvxYam31tSdqAY9VnfZ7AxY8dKi",
+    "7tqSWEexYpMvYcZ5FyBFhky6VEkz894p2ah5ra92ge8u",
+    "8dVydbXndDnSPvYZjAoPeoq8U4xHcw5wWqmdtCzkuGyq",
+    "8zMhGwmcyxV8SqxXKEhLD2hwAFALL3gMWGXQ6Q8ewVY6",
+    "9BGWviA13cVrGhCNzvtNW75XR5CXfKyjnMYb3ks3PTEz",
+    "9wCuJG6hFUXXpJHncVQYzpqQER3FCuzWJdyNG1F5S7W1",
+    "AjuLmk5RVE5QbdFh9yFanVjeH5Z5uzeLBC9zP6DNeXQ3",
+    "An1K55iaLVtUYUz9mPeHCt4EjqjV8Hvy4xT3dv2Ghrtk",
+    "CKqWNgAxFf6HZUJQgLKyCFe2EDkCMyRXB4bD8jo8Kkk2",
+    "E91QWpyGGp8LGJAaGoqaVsPb74vXAqXWxpPG2ZaktTaj",
+    "EzjLtj9Vrmn8gjZ4hxf2pokBvHYMWZotPy5dsoBU29rb",
+    "G8miiC8Tx2YL96PBBoafmcRLbT3iZxoqjYhHMidFfwic",
+    "H4oF4jkj4CCH5kgAsNyiCoUz92Rx6RZdFvwooNV14Ppp",
+    "JAaJnaCs3UpVsDnNeb495F7dNDEwJymHgbJkSaXbjDbC"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
@@ -724,6 +1580,33 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+    "2a22SAbsT9Scvzzb5fJ2DG8eQEaKtmknbrvJiaK8GzWr",
+    "32D4zRxNc1EssbJieVHfPhZM3rH6CzfUPrWUuWxD9prG",
+    "3nMFwZXwY1s1M5s8vYAHqd4wGs4iSxXE4LRoUMMYqEgF",
+    "4fuUiYxTQ6QCrdSq9ouBYcTM7bqSwYTSyLueGZLTy4T4",
+    "4jB6gtBFRH6hXwktStzeoa8WVSUPdZZy2GFoPX6Gn49u",
+    "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy",
+    "51RhqV8Liv7AEMkJRjP5MK81n3gE4wWbkH6tBjpxPqtr",
+    "54Vp27uLaw4wNLo5n7r4fcC6zLamoQc28xBARjss4EUJ",
+    "5kfEHdRZJ8tJn4E6MH5CATVD7s7zVN292rxs7AnPzgyp",
+    "6QMHKtrN8f6aqDphoFFcbYWAm7m2KwXyfFFRDUiA9bum",
+    "7XawhbbxtsRcQA8KTkHT9f9nc6d69UwqCDh6U5EEbEmX",
+    "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU",
+    "DVa7Qmb5ct9RCpaU7UTpSaf3GVMYz17vNVU67XpdCRut",
+    "DwqgAMW8pBuqfuP9pTqh9CgQFo4xkDhbsUMmJez2Y92E",
+    "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy",
+    "FpPP9PDMPSTEwpX1ykS5QEkA5MSrEuWzV55hoWG3pKoN",
+    "GPHRA3MJGT4ERmsq3sgt9Mcf3WVdG81oJia7yuLZ6ixU",
+    "HULPH39ikTov5n4AKVCbrPTG1rStXCcsdvu7Q1QpuayK",
+    "TJUB4LVTubCpHhccmWZ44vWvchKYYt134mYrwGDgfoW"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "tokenWide"
    ]
   },
   {
@@ -740,6 +1623,33 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "3u3Q5Qqsx9664JJj52KxpJ7AtsYu99ft21WH6NBHT3FS",
+    "4gBdoceUxqqcyzgAqkN3wC5FivB34FwFJvTvgdUf6vLz",
+    "5TfM15xKdEQizPv8cFr4gZW75BDdWPJzCv5bSNEHHq3h",
+    "6e6m3t3s8vSApAiDjWnhmXLj5qiTDVsPFNxY7xVHwbKb",
+    "7541UoeKaHVnwdyRBgKjUqYE41BYDEqFvCDjMafxmeGT",
+    "89HcsLafPHKShmZSYkAfUhiudNDJZTLfB4HSqmPkrqhh",
+    "8vzteg1aEVoBogumo6vRgnppRMpVt9GeFXCVmgWaf9TA",
+    "91E61RiGhH9b9Ns8wrb4E3oBNdtkQx2k4xb33pSqt5am",
+    "AfpQomTCuMCF7X3bgusHcAMySvvahBVSKiSkcJcKNLyU",
+    "Ar6LAqMpJYCXB95ScyLyWKWrhri7vYan2H1n6VgWwpaA",
+    "BRZsMoWJRJvxhhvHnmbDGaub5zMorHVmM7uDgCznNFMy",
+    "BT1Zt5Y8dzjTyTgPo5FTnVdWutTQrTu4qBMXDrxXkBN9",
+    "CwHuXNNkj5inuj2ZXaU1DtjA5Nxfoiy4nNoc1PQQJxTR",
+    "DhcC4fxr85JBRG3kV2gTGNTMnhsXfzM6zJ8xbRjEPF98",
+    "Djz8U1ueAkpfKagLHFsBegc6mgYN1Br1bPRPmzhTaRD6",
+    "EMM2Mqyda7S9hjPhos6WozFJ218Y2nesKZ3QesvQjYQM",
+    "Eo5iNuVCTnfsDMp3Hfj4F3gZ8suTWog5snh5K8QywS7h",
+    "Gz4BcXUcpoHZvG6MWZdgNcrRrK6wWct3yWdcebkcaU3E",
+    "HDsZVXjcCEGqGvC6DFDvCAKhSLXNJXMa5RDg6tHoUhLJ",
+    "prQj7bDScw8ckdjpQ4W8k6GcEWL3zuVcqRd83B7vniR",
+    "xLRHvFzRKmYiCVKyvAEiB9RWTdqb4HdqkuBLhtd1pr1"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -758,7 +1668,30 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "44YBnjSTkGxhPW8ZpYBFpfGb1tNP6Epzi83SpF2WcbnL",
+    "4kKFykZkVqE5wbBgj6o8ddnj5TmA6UQgXJLYzAasgKdD",
+    "4kvBLg4xgS3ad1uECDULi4WoVP4DyAsEHasidZMNsGCh",
+    "4sccsyk2z4T5xsboZQD185mLgt95m2nBXvNLfsgFuhne",
+    "9Tb2ohu5P16BpBarqd3N27WnkF51Ukfs8Z1GzzLDxVZW",
+    "ASfoGTyZJDgjQ9sqBCnr5nXvxWc1oV8571Rbfjsr4uie",
+    "Ai5w7YoR3wxwYGqxGdCZXLnzuZXJAsE5zyJqJfNrbNGz",
+    "AjFoivvbDAXiLBUSRBpWdUnvxSonaZu99htc9y38i3pG",
+    "CLbvqDLi76grKihkqfJvbcPckTNJZmU6Vmp6hn7RxHNU",
+    "DXa6zkCCGB2Tekft8iDrnbJ1qPBEagTzm4B7j8Vdbxdm",
+    "Db6d1UDjcWSWbcf5XnuXjnjfxxTspWmhiL9Dt7cCezFX",
+    "Eo1FCnq5aEg2VrBVNW7NtePRkKhttXb6a6CeS2fMMcfB",
+    "F1jHvAzg5A7Zaeo1TQpr2KSmPXYkVY99AwAho8ufQb2",
+    "F8UVYdc6FexhRFZwrDEKKSTBm39Kb4SdmjMZXb7rcgrb",
+    "Fb7x2B2r5VcVsxrjWtrm2Rxa9EGmckrQ9nJv699bhXBQ",
+    "FsDTxzhXaUi5qD5vVUa8tNZJY6TYXv7TFYTgBEr66fYh",
+    "G1KBFtj2pqQgWEwGHTQNGjuXkSSGW3z71Bz9oKCg8VPV",
+    "Gqbrwdy6sBKyDxr3zkJEgsyPpaeoLQGXgPtzxNx3xatL",
+    "GyfnMzu5FWPBGrnK5hDFmPfPC9hV1LnExvx96wAYio6Y",
+    "HzTqFyhWV2a6zzUfTG8AD1zaW1xrtsuBADrnrCVRmDhz"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
@@ -776,6 +1709,34 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "2LGZBSj2E5GDiAAZCvPiW1ARTmYUsg9qiX4RFyCvbFQb",
+    "3vLdPpJQcCHASNJnp8gJXx3Q6Wx9cUjXadhRSyimk16z",
+    "4g9NkVnQ2tHeuWpCavYGmiizRFawwrsq8TFkB8adieDh",
+    "4my19rfJCT6AAL56ai4ZGRtjFocF1nYts5kXmSFLfhvH",
+    "53nb67RHfUyfFD8BYUQrnx1A5Ro69aw14bYEaKQzzCed",
+    "5vNGkfrRf74x5t8ghKMuYWaFYC98F6e6WC2K1yjkmuVM",
+    "6CevCKPvH3upUgM8yirtuvMJu7zaZXacuWPUGkdwb4wn",
+    "6oW2zcJ2jWH8mpt6YKwtUYS5KGfPSVm9Jdcxbpsv8NiN",
+    "7npzQCTNysL93oDtJiW9VRCYzCmMoXbUCeGjN7JQ5P1n",
+    "82vnbMa6vxm1a9TWy54s1dYRCYeGYZUPQnn7iVLBvmtx",
+    "AHTTzwf3GmVMJdxWM8v2MSxyjZj8rQR6hyAC3g9477Yj",
+    "AishPhdJXUHpo3zg2gt5AVfdUg3MPmf8DV8FButvbRJ6",
+    "CyJG5PGm5hKrdnmszBUJQfjpSHVJqwUSYffXyTyTAyXv",
+    "DrMWtF94bw5frf6dt2EdkJfreCNv8EaUpKBpS1taui3x",
+    "EbLiu3GfBYh9cfxrdrfhQgbZJmXqch38NmzZKZSkFGGq",
+    "F8UVYdc6FexhRFZwrDEKKSTBm39Kb4SdmjMZXb7rcgrb",
+    "FRhB8L7Y9Qq41qZXYLtC2nw8An1RJfLLxRF2x9RwLLMo",
+    "FqHddf1hxUL3jp3Qge8sYoKsCLDGZ7WagDXAXqrDXA1U",
+    "GJCD53zyMypX3xuP7Y1vaTmQEnY99HfJgz5kSwNJnkkB",
+    "GMyXr7G67S98ruWvbaTiAqp2eFTsLZyRdRypNoxYWuwC",
+    "GSCUB5daWhw8KZt6vP52GpcrHfqSYZqrB6Pd7vhBxoQ5",
+    "HBS7a3br8GMMWuqVa7VB3SMFa7xVi1tSFdoF5w4ZZ3kS"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth"
    ]
   },
   {
@@ -794,7 +1755,30 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "4nAiqm5QiZiwh1sMpmuJJdVUH12Fst2kPPzApNfppQGd",
+    "526RrfTJr9Qoobq6RvGUoqK1wiwYZEosMXPxECz5JUxh",
+    "5vsG9P1N5XmtYNHorhDXPbrBD4GG6YuuvvaA19KftHM5",
+    "6UaowxajAxGEL68EvuYzN4y1sYD5YkhRjrNHSAFtDJjs",
+    "7oYaghDwJ6ZbZwzdzcPqQtW6r4cojSLJDKB6U7tqAK1x",
+    "9GeHekEPPMeRE9vUfhRDc4ttTA8EPbyuxZYUai8hopEJ",
+    "9vqYJjDUFecLL2xPUC4Rc7hyCtZ6iJ4mDiVZX7aFXoAe",
+    "AG4CvjyNNbQ35VvHki5UcutC9a6CJ3w5ZYf8BM7ypAJQ",
+    "BK5aq6wmSSL4cx9dhhUEiC9MJcmxLgHnScU7XjzbCsZN",
+    "DFNxfUy4YfAafSJBDL3cTeLDb2DPBMJ5wCxePzWujmVA",
+    "DiAP9qmp5foN7fLTWfBWjo9KBS1jgvKUJLWi1ZhqKaja",
+    "DpN1dwfsCMPhsrTBpUv9xoU3UjLxR4JPxj6KhjgzaL5A",
+    "Dq6gXX47X8LWrqB72HRaG9QSXnEQ6iCru1Wom9cXUBww",
+    "Epvp7qMYAF21VVjacdB3VfKn6nnXQSF4rGYu8sD6Bkow",
+    "EyDgEU9BdG7m6ZK4bYERxbN4NCJ129WzPtv23dBkfsLg",
+    "F662n6Ac6EPcMzc6Ra5DMhoXo9U3utVX9fNUiGWnBXvA",
+    "FuvLSmZRY7X4tBciLbgVkSPLBW7v4d1i57D4sWd3ig8x",
+    "HWYDhsydSFLwYL1rhYBTBYtJWK7k9ndiF8m17iePrwcy",
+    "Hj45HZesMQD4ghdU7GuskiMyYBfxLnfibqKNgdaj8284",
+    "xwLBxoVjMwkEQpQtwQtZMF8rC96ssZt5bizdNGKzvX7"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "6Yn92EP2RUysmYU8Rh1CRXuJ7nhn2rhn4sstxsH5pump",
@@ -812,7 +1796,12 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "43ptxoZJisCbiRXAN1T8LtCrVuRhto5WmHyFHD7YVXE3",
+    "GLx2meThjRubaWdEFmpb7dVWu4zPBgZSHRX97dC7b2ok"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "GVzhPxhxLNBvV7jQJBBa5RvzGexxm6PxcE2NGohLpump",
@@ -829,7 +1818,12 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "2eHCyg2r29ua6d83ZDtCx2ncjGSgUxh3HkZBWDf3Deu7",
+    "DNbigxWkHfPoV3e2VXgdAFD1vNHu1tkhNB7qBxYAUFgc"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "DCBmg7rht4Nq97Hk9MLwQojaNxBqMN5VP5unYjFapump",
@@ -847,7 +1841,11 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "J7A6wcRiXyA2CDmL9M4xV4NCyARwUuPtWnVGNaToJyZh"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "RZJskm7pApxMveHm7wZeUCcPv8a2UzPqQx52t6Npump",
@@ -865,7 +1863,12 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "7Ed6VYLadBwmyPXZk4fF6xenGL9P2jkSAFqqQ3je6eqr",
+    "7vJUojJbgwuKXm41MYarBznfGKJV1qJiBMn3Dp2jRbBJ"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "YMZtKPKNp7e8oWVPNCn66UCA6ozPjMuVBU97Mm9pump",
@@ -883,7 +1886,20 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "3YdcnHtnyfBQ1RbJiZagnzThJCy97duqCqmFPuxjnaSg",
+    "95LGdxMYJdfFuiCWE7tCUrfnkCtr4jfS5eEFigvKvYtf",
+    "B2t3VoYM5y81PUgrSt4BtE6aaGozW4REUVmwMc2APP8a",
+    "B3zW9n56PVBiTAxxwizy9oGoVyBqBACJuEXB4j6bvaVS",
+    "C2oVf4uA5bCbcU62gj72XezzuHZZaYkRAb1z3hPrMRD3",
+    "CRUGZQTcEyeQ4HosWnrF4J8WqrbKEfbP3QtX2PLFTgcB",
+    "EiCdxS3qQkB7Nmi914EYpeqkpSqB5ubY2idjwaiLreuB",
+    "FbdJTjQ5M8z5uuu5Jg5Z9cR7g89nfefJB2FwGPqQSkaH",
+    "Fsu1pBLn6riJP2npHLR9Ka4tEk8jebFnjhYAfQPSt4ib",
+    "KhJBFgfsUTpJimTLRxSrKqSmjqWLzMpWLYUh6PFv451"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "24wZwCMRFeqrgt7CyBsALmFgx3LxXWKEKZwPkQjYpump",
@@ -899,7 +1915,12 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "4RLTAZp37cxrx1Lj5fo1gZn6vWf9PoS8CWVMMBbJBubR",
+    "8wyZCNLxMgSyfBuM6h6FE5isNy8DBGf2Uk4fP22df48P"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "ngwxpGYdkauMcxLFrNTKp8qBgK7JV53zVvd7F2spump",
@@ -916,7 +1937,30 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "2VqyAmaj6pWpor8t5PeCDT9JTLfNyyZCxVtHJyH3p6Rz",
+    "33QPew4xHj82axQckF4WVxSAgRhgXwqtZDJzVL2fk1nf",
+    "3iGr3kuNGVheD9HAdx4hc4y9PhhJuNCi2GawTpT2jra6",
+    "41PETKtUWgbP9chSQZ8jBTxZ17tmJ5eDnDfaUD4Jfa8k",
+    "4T2JS4T1uuPr4s4TiaiJhQ89FAxpJ2G2K2kjkkwB8dzg",
+    "5AyvBdXPjsHmE8NGE8Eis4pKYwcbNX6Kus1Km3oJBKM6",
+    "8sVaUsrBMbV2RiDH8KrcSMD76BLuHKRZjvLv4vQgBFu8",
+    "9Gp2KiPrtKf1b5mNvR85Kd1ctPYQpyiqEmouknKUzMYr",
+    "9J9McT9WcXvXdBae2CDGGzQaDDfFR1wTEUydGFakMsYF",
+    "9Qf5ZrymLpj4PDvtSsWkXifpeni6Wk73QCLYMdrneiDE",
+    "AKb8HydaM4jZRaby8wL47cz3NTQSVm7Ttn7vYSdvTd4Q",
+    "AqMvGLPo97YGu33uw3ZXD4uMzcyRcRH5VWYL4kG9Ada8",
+    "Bt4RCyi83YVPVwXxADS7LqiWoXyNRjzs1QaMqAC5PFTK",
+    "Bzg3YmiWBRwdVuo3AknqZts4X1tYj93u1dgaHpX1wxYS",
+    "CE69CLRS6VQFZFfuDqXq2y3Drj896C3nBfcuGp2X7yh2",
+    "D4HtVKnBnfizbgpxdqG5pmxuLjWtHtFdris7AzsJeZdm",
+    "EfdWVS2b566tbzhcLtEM7kbsQQMMrW6253Szzqsc2C5r",
+    "FzpxUdvVpCX5X4w5gAEWt6dgDJrBvc9pN41vjeVPXkye",
+    "TcwLm1jRaaJ1hLidyypBaF6U7hQPQujeir1KfF4KW6N",
+    "imp88ZG2JT9YWrPe8XhgckLdvaCr6wvKXwcgeqbLMQD"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
@@ -934,7 +1978,33 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2LdHnE7kEEzFstSCz1GSSUzXMhV6Vf9wDU69L3oxF5zi",
+    "4mRZsjzhEMHZT2YNqTDsDjzpjQbSpGBosh5EeQbjYCbq",
+    "5Raz5wFysn7Dpqgo5txMuFJMt2B7APHcGH4sw2oY5YHR",
+    "5hJGcmxuNLB32Euz5m2BmXqR3qu1hQEdejLCqtZutjmM",
+    "6NWJ16Rb4atF344C27Ytk3fpJjqTBPVoqHgeYFHy6W4v",
+    "6dNHfRq1Bb4n3kvFr44xUeJWJQhUegXAEzQWWkoMxvDv",
+    "7XG32ksw8WAvjsKar848wNZfMsGtiXYUNpp5ja5inXTC",
+    "7YXjoiRDtVkHVJTnFoCiZkH6Ro1BTURTEZSh2HEWU1jE",
+    "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z",
+    "92iqiEu5XADScMugFLSjaQUqS1uAKWeCsstNuJo35Cbs",
+    "92obqTCq5Zw5DzwXcbvztPKYzzKCz3HzwNUSDBHSoELy",
+    "9ViFN1A2FG2aL69Uu3dZwVMbcSdKuuMM5PLouZmguK2e",
+    "9X1sdLeRLLvqye7g9bSP4VHToKZ7xzQSoWBJT9bgLqNK",
+    "B1a2nBH7kdh3sMUY9MsMkChLSdjKzYo5xYKrH739j6PE",
+    "BweXMXx4hUa6USG5Uow1ddF9HQeGE1djzZAWRoRFAfKC",
+    "C2ri9UeNoX3ZqXZ4bRzmHNYoA7fa2e65UC7nMyCvj1my",
+    "DwQctz1J5hYzjxF4nNaPVZSZWXV9PHefnJsDJsdg6XWY",
+    "FjXKAmUQrS1bibxVxcy2Z3rGut2aR99EHH9ea35L2UjY",
+    "GCXFCPEYjRnscMz2FdixGdbbRDYoLMtPUHcrHJHJ8r4u",
+    "GHvYCDiTUJ82Hhi33ZYawefhpZZRYvJJfpMNzLDHm7p",
+    "GeQmNaXBb86uLLQr3EAEwoukxVqSh4qTm3uXvb3G7Mne",
+    "H3rNx3PpCpRDHXN2FtKdMeXx6Sv41yLf4HuVhQaWK1ww",
+    "Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
@@ -952,7 +2022,31 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2KRf2V4KaVfVWn6fUKmKdgUDh5LsErWD9xJp6vqU4Jfp",
+    "2WNiNdco2ZrgGp161FESimPqfg17j6wtxy5ZhjSdvjGg",
+    "2ZpMe2JCc9hsNDJgV2oGUyVhCuociD3TNEdBcjF8KMbz",
+    "6QMHKtrN8f6aqDphoFFcbYWAm7m2KwXyfFFRDUiA9bum",
+    "7Aj4PbVDTYvzBVrmnBpKTuDZ2RUu2GkpeNEUpG71cmPi",
+    "7WQcQi2dDgZDnpJKwoY7F9cALk3QEUG4kAyhtjZVkVa1",
+    "7fqohXEWP41Rjwr7Nbo4UQFeDZxJQEmZVup81iFhfMgy",
+    "8YNjiE4KG5XK7jQn2EpFT6TXPr1TktYeJHq93hvTLPUL",
+    "92ntxmz5vWkRAE1iSQ9HpX7y6bxMiNTaMf1Sh6rSa9BC",
+    "9KWAAyaYF7nmMWzirnBmVhE1q4YXPHcXjzfi6YreNtDY",
+    "A5nMynhy56HSscc4y2XhndkF3v3GNRyVczfA8mDeYg6J",
+    "B2q3X5QA47NTaVrQKNhGo2ii1Zs8x5h6CZK6qydRdJrA",
+    "B3QsKvpsBYVAuJBzyKRBWBJw8CAM45zStdJhtE1miBri",
+    "BgwPpa9ZoCiwZVJoHSmuLyvGo28N7tr1a2xHDdYLCNR4",
+    "C4LZ1YcqVbbCh3WqDuig7zQpG24o4UUDXwdJjhoy7PjR",
+    "CHrziAKSF7DZ248Kz1j9YFRtYsMmPQNwPQiumKJxnNgn",
+    "DmNZhF97P7tj2gkzFxqUmZKkbEj4A9fqdYCKH9aZcPLS",
+    "DrenqTKH8wKfLy3Yz19aYhqqe36Gn1WmLfGZiSrfXGxF",
+    "DxT2uLqvBDJVEPd1ccad2LS4V61c6YQ1VXdg2CVZVKLE",
+    "EUAa7W7omZMN6mzLFidmULMYwJBFxfUzE3kD8ywX9Qq9",
+    "J24aSiPSxLgVpDoegcbkxw1Jcaq69qj7rMsdEnYva3k"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "DnfNRX2zzuqJRfUdRVYofw1Bneppkvkx6V8PGiQ4pump",
@@ -970,7 +2064,13 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "7RwP4gkiSruXrL6GzkchnfFAx1jbpTvTPmJ2kBE6cNuV",
+    "F4uKZKd1cJ4GQ3iMDKdWXgUAAomfjHRRQKNQdz3GwcK5",
+    "HQY5HL2MbmUNmG8M5YVvCEP8D1ooF7ZoG2E55QXmamzC"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
@@ -988,6 +2088,34 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "221vkkX3py8HqWUU9Q3VhHY2B8G5hZezWsCTr7Mxnos8",
+    "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+    "4XhCWxdmoRrUX4Kde4RQ2bmWWgNLur5DQJn9Jzt8pN3e",
+    "58iQRQbAKgPU2ADzRLS4QJxBS2RsdUTEd567dPpMcLHe",
+    "5R1BSvrGvrhAZU2nSBkL99h8YvspDRUARH6mqhEQNWro",
+    "5dEBrzrm8F8aXNGkDR4qXEwXm11h62sJgPuPJMXHxCta",
+    "5pw5tNUaZJpUCnYjZ1V3gd7XkLbrb4zA9pir4LFph2mj",
+    "5yUU91xeKa3PYd6kcHyaxz3E7Ter7wD2ww1iooBRv7fv",
+    "64qZWHbLrG1LxfJmVox6SsgnHF5qsVTWFT4NsRYm9d8x",
+    "7mcKEBY6Y8EcCst4u55aNAP84Gn2a2VUGCV1n6AS3KoZ",
+    "7nVQtYQipN564E9oBi6yZFGox4WL6CR4zsLyYipqgTWu",
+    "7tJVK2uEaK1tKEykDHQ8KHdaV3aXrVuSH1J4u3xgkS7U",
+    "7u3Sxhz2dpBTk7P9fgsnTeHA1rv2Es5R5rewaW7iNJnN",
+    "8Md1op47WS2gUbddVMHF4HnoRcenjWGqQCc2uocVKpqR",
+    "9y7gyRcCNqhomGemFG3AH7v66rUu5pSiA9dZErex6LcR",
+    "BniAR97t4XVac66Wo8ZQkD6pHAiG8RorKquQoRp65FC1",
+    "CsioJDbZethDNdy6M6HV5ECeowF8zm7BFvTBcb7FZeCt",
+    "DUzBLHZ5RZdftPuWVijsvjupndogRM1adGJpsR7YTJro",
+    "DkNJBoh2KngPNumX5BdEakmpX2fYPNu57xZFn6C2dRE1",
+    "FgjxPHeYsq1axH29fnGKZi6UyRWi4tMPHgu1gc3ezA9U",
+    "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+    "hPepu6zAuzJfFZshUWhsiPqG4LFe1FhHsd9gbQy45nE"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1003,7 +2131,31 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "39iTNWkRFxHoXsWqA2JTWYUoqredPyDiPeNQoFLXAMhi",
+    "3cKZhATBomGQM69vgUq8hpi23EpRf72fcw3ThF1ER5oT",
+    "5D61GDiG586BZ3PQWaTEhx11xx9PWSjy85niWZ5oyR25",
+    "5i3qFuUgtT5iEjX8rwJatKbbSMtMJU46D8tbnqYiGgPu",
+    "63GewTCFPWgtrZu1UzkcjMXgYTnieuQkZizX2bA82LSA",
+    "6D5emTmRDXN6emkr8zrnfBV3LAYZVu5SzH4CzTKsgULL",
+    "6jyM7te6RB4cQCLVwH8ykJWpbenkt2wqRDPYfzc7XTs9",
+    "78hMqbtBcgoPnLiLungcf9XtZtJa85QDn3ab2owFJ5kp",
+    "8SamNi23MaXSYJSb7PVc3PVks7sphSufA1K1XhaAEruQ",
+    "8yf6QniUjXsESZRMk1Fnff5j8qNAXnprsBfq1b52uHuk",
+    "9yiqtM8gjGsFgCMxpC5GC1WhcAbV2Ck4rshUfqpvcVMb",
+    "BH3nXUH281YCpTQV3ttFxK6J92dU16yVrsM37pmcQfYo",
+    "BQEK8tuVpzZUQHK93aVYdNgvrzvmc1WgdhGLyNEXTQKL",
+    "BUeLwFCijUq7Ycx7Pup9k3wnSVmHeZuWX5j9Aw1oDTe9",
+    "BYqKkrTSatXbyccZ9NtAhJeED3v85NjL6dXqCsEnscZ5",
+    "Bd72gYV3igbQiEjBNgiYwpXRBjrhenmt1wEx5DLCob88",
+    "CuRYjQwcuEVL7DmbL5ADknE51pYsMUgMFRZmjKUEw3uL",
+    "DBaR9DPWo8iHbYv9s1Ct4jQonWVyVDNwD5HNm3B72ucm",
+    "DeVK5nKLaD6Lxph3t7h3B9bsPBMnMymkdeppiaBYPmF7",
+    "EtKfVrYocZVFcGEcL4Qoqh3qvus5T4kdjRzQd2P96DQ",
+    "GR2Fb1RPzX6xqwFEx1TF3hNAuckDhxvG21Vqf2yNz5JL"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "FBZjKfyDuWRBHqfq93w3WmCAvJGJCkPnueQ8Vtgppump",
@@ -1021,7 +2173,17 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "3xKpAhhvK65E3DWqZE1Jvhh3MSzfqrQFcLzHU3GEMkDp",
+    "4K6h1sd7Pdv5DsvgJcYq7455qSavHLK1pEMH2SCQGAxo",
+    "AGqEujaky2Yo8xyoCbqj9nTTJ9yTxwn2efZhabJ2x6m7",
+    "ATC3eNUymTTwRT25gm42pf7iiig5TzEyEVY9pzwgd7EX",
+    "AWkA2TZ6EiqxPUGJStFw7gLY9bgp4PRf9Se1NcTupDSE",
+    "C86aHzNA4t9TwZeHgyZH2MkpNJaTB7SoenGVDV8XTnxi",
+    "DiSfocBF96xsaZtxVz8DC1n6hYyzHXpy8RC9N3hyWNW3"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "FZqdw6oSDCbHtKYxmhnfbi97SnyVy8jaYpdCoMrrjKa2",
@@ -1038,7 +2200,30 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "22CfmLna8Bsh7xrbyvGSs6NdD31iFj1UFVnwB7EberWU",
+    "2N738qoS69EtDYqKeiWhwAFjfAejDoJciZYcA66tD8fU",
+    "2j286ahFax7b1dE48z2bqAsS5HNuj6m3AsCDq6otqnDu",
+    "2q9VVuXvTKX7ZVzPMcsQb75QkHfyy8D22r7tvj8VmGVH",
+    "2vkSadSTBacaZkyD26VUiJ586Sg67X8zGkDJ5hbVY633",
+    "3E5CXKe8waCrAcSX5jNr8xei5xD4CHunRqMbwMxmaqZD",
+    "4tGgLES6R9zZHQnfMcJEWsFXu74dPGNqNiPbWaCh3wh8",
+    "4uLwGbLQGy7y73r4USufSGzkdEXmJHMz4QnbERzC2nje",
+    "5nDXsFEYKTunuujq5Tmjs25PTyhuzJzxU6ZubvJpdvvd",
+    "6yJ1UBKudi4J3aZvuXP7cYVAhSZDnm4fr9Dq4omy2bTD",
+    "9KhEXavxD1QRQKzpdf6MHfyr3jPuiSV57MiPXV9i2zFy",
+    "BpYP1Vf3CE79SQCSmbpKV1MAgGpKQXSMziJVe3jmPybR",
+    "DKy4Gebq4fm4ZrFf5WqefQrYrWqqBE81hPAKebc5EDx9",
+    "EC4c8dG7RVMyLuyXdhXyNt5P2FrE6znxUY1ignZuMKyJ",
+    "FDf4YX6iNtZYraJZcsfe15N5MKZEL3xQrvejefNnCoiZ",
+    "FHsr1Xihz8zGe2eLDrEPcMCA5p8GyjaYXTPX9ji71VFy",
+    "FLgptz89qjXtckdcLZrwdo5QdvYhSf2uBmgZEDteUbp9",
+    "GQnutyoNZZ9834mnYCt6FhgjwZCMLk23AMXjsv38JF51",
+    "HDRSUcq25E9newKqFFr1aUv5VTdMuHAL6tuf1NXK9WtT",
+    "ny9mmiVSJCx74v53XdkfeRit559Z6qX46cdorfgZmU1"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "2V1VcRwbu9qpdfApnZ8iMwX8dTjZJK8eRy55jR5Upump",
@@ -1054,7 +2239,33 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "2SsqUyn6b56CVFYPuntD7Yjz9XMZVVjEq6CFySjof46c",
+    "33UbWfqDiBQAdeEZhTcTA57Hp5rmXe9fzvcPHnHrXGFp",
+    "3a15gRAzXh7MUn6FscBqHpknDkuveZw4PoZ2Lagw1bdo",
+    "4vRtj8J6bpacNX4uM3ZpfhuvMduugnEp2h7bv6Xe1H6x",
+    "5wurQQjjgotXgoC1zej9HKbzro55uzrA7MUKHXBMp3ZH",
+    "65r1x6FB9VfgB3TcQj72cJMcWT5cGqCMAj7UTTysGWsV",
+    "6jbEYB1XQ3SJegDW6ZbMVjzTr7PjFrL3GFpdQmdwnaEG",
+    "94FF9p93A57ixQ4Lhi4Vyn9mtu6cuWbrK2wHgCQUQyyb",
+    "9BwaX6w59gvBEnNqoN8TXR9rV28QMmAHEfKfuc4CpEZQ",
+    "9HvM6VEypEgtrESRGEc2cAvLFJeQtMk82oBgrx4VYTt",
+    "A2f8cNCS1573K7P2emwYYG4kGUQKxYLqxDP1PPQcaz3C",
+    "AG59o9CcU7rh16KixXmQ9VbxgYgddnQrghsXGuKzYRJf",
+    "AGobF43ra62YJn55p5kvySRAvGWJXznv9ofafiNcm5GG",
+    "BJZazQSqCBJtQCCNPnSEJfwUAPsiG6ThDR2x1FuNmiHh",
+    "CEPmrpBvcziaNZWPPP1VKkxRpHTENBrE7GCL66k3Rbky",
+    "Dw7MpLXhDtp5UdLRPzuoFTs6aHym8mRDzMpk3hPkC7bJ",
+    "E2Gh8NM6bHs4cQynBJCc2t98SdRwjavbeUTBS89wN5a7",
+    "EHUvigzF8gxY25a64o7hKrLBmGf4dMrKT8Gvt9Uq2B5J",
+    "EpqS4gdm2Z5MTbuH5ae3M1Z27UJ1Wo59byU1zEHrDF4L",
+    "FTjxQHEBsCVUKWdr8Q6NbP8mg7SkQ1ARdZ5U1yDM5bPc",
+    "FpVfcyDyWp4wTayi1gPoqNgGwt4vgQjvzi7iuDd2JDtQ",
+    "GMcafXqDHQ1XG1W3j6BXz9P8c7vafmypg4HS6kNDomMU",
+    "Hvc4yWQpSTMF2aqHZ4vGRmPJgG3oKtTPjn82s3q3vMVe"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc",
@@ -1072,7 +2283,30 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "37pbDmuWjWTp9KrynW1eTknpb9DVQk3pTGtQ43F23Jug",
+    "4tgXMLsDNHXjp7uvfKnx9BdjvSzgFydnsLBq7p3Cc6Ro",
+    "6h63EdMQXtC45JSc1kLgfsYFqJHLugCwyNB4kmJPVjmf",
+    "6pmkw8Vora3NUe3HrZoYmpTfsAvLhyayiWDCZRt4ZmUC",
+    "7A1YLzc3aWPSufPBhisqbYrUpyYazr9pZUVEUS7cCvz6",
+    "84VbAvczLTezH2TzotrZjou68nJhZpPjChsyfHTDnJ1r",
+    "8YDFCJrwB3wg2X5CZBKZRRSZRAqgonaVffWesQwf5TF3",
+    "9XzmpYRx5UBXbN53SkfuLhDite6Wt9bAH4Cf4tsZGFTZ",
+    "A17s7zbFfbV74XWEdqewjdh9jrDeCE7cPF1jN4hq4f32",
+    "CnbPMEu42RmELL3honbffkjq3v8KkhJ1SHYv3DXq2o7u",
+    "ComiecDMCEQg1xyoGzVt6B8xGNdGgvvYRuwzbtDb6FY",
+    "DrXcCkzfAK1LbQfG68hbJnuxiFgqjURwLoaYvJ3oz3cr",
+    "EQiVLxmymZ18g8fbEFvSoo7eQpnhNdnpVSpSUYxVm6kf",
+    "EU729fS3rCZHou8jjKcWuLaecmeHUrvupJezzphLTTXz",
+    "FamdZGWNepdvDQZ331Mk7JrXWtC4xGNVXGqEksTWnTTh",
+    "GVfwsFJfTLXa8Kpn812KRVTJrZqjfVNkvVq48xrjksYR",
+    "HGQn9Xit1BtV9pGPdKfmtGAXmcUCfZKECQbb7M7e4N6Q",
+    "HLVP8CRQNdbyQ7V7w3KuC6LXw6jjQ2AmsaKXoeMhFbN8",
+    "Hb8TT2qjKfGnj9Swk8quXAh7Uf1oksFC59CUQUB9XSpZ",
+    "HpgV2jnzgrGfrZjeZGkHgTnEgRFAhtzCVuk3BRFTFJwk"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "2UfBjNeDwzZsoUnr3hNKF4vkzAgiGmBNYCAxLq72cPa2",
@@ -1090,7 +2324,22 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "3JEZKpk6C7M4EEVyEfPSR3kQwinBEqXwH5hHpwKLWhTj",
+    "3gmD1HN2AgNuYyzktmwDJnBykF2MptuuG3in9jobJtka",
+    "5yD8YaSzfBMh4y2hU6oyFwVia24fzxmEXdQVB2VMitFP",
+    "6PGcoBpmZ5WdjRVpS8a1pNo6MEY39FQnEiuEDmrj6MYS",
+    "7YkQUA9SqDRLSWg8BLjXKbebU7Xmo8RjwuFxiwG9rtJ7",
+    "7pSq5NZemDnP88WeLpxCQyKBbTYWZrBc6nGvzRUpWgqc",
+    "AbA3iNWzoZCfBfiCCPYzkFBmCHxPvsKFQM6eSkJ7Krrf",
+    "BEHtrQRFGFaMdp82vBJ161Ybd8xyEDB422HWaF1Gfm3U",
+    "EvRvCNy5RyafxSWWmKUbkybXY3DqWqDNmh9rgYSg5qLu",
+    "FBXNpsrY8dtwUCXZ26A3fD31WkDtwnPfQT22US83ay1u",
+    "HQyV9qUWqoCXNQypina7dX9BtCFm7xJu4hkXGnbkPkyw",
+    "J3J9eZauqJXG23ULYLqAVQadDuAku9cNTzaKHn5cb3c5"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "DC3rgVzDQNNxz14XvuvdWQmVTTNsXBd9F5nXXuqMv7mD",
@@ -1108,7 +2357,11 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "7Qj6gze5jjEWV7XH3sUBKxeXcveRGmjKL6PJdgMtEGY4"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "CohyNMVQHwi5emsxchEMuaVzmCVcVWzud4hpF1uNNs41",
@@ -1126,7 +2379,11 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "A6f1oYrjn15UQrZ2WDXtCjD6y59LoNSjHthfkeHhDd8D"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
@@ -1144,7 +2401,30 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "3girzJuLow1EpbiU3rtrmbRAF25wHL7NHfZ462cUQWQs",
+    "4rS9cLCZoBasWCLTX1DEMCAQbtqYw3q5fYoPvtRhQvuv",
+    "4w2cysotX6czaUGmmWg13hDpY4QEMG2CzeKYEQyK9Ama",
+    "6xgTVWYycsLiAGg4iYaDBYTo9CEGhN9fJ7c193HWvUGE",
+    "6yUh6uJ7UpCGQXSXkrgQyFLDEcs61YXabVar34ia4p1L",
+    "7eq2eJybnAded9Fot2t2yDUScSiBqJ6YQMpvp8V6cAiM",
+    "8cGYpfrt1L1mAwJfvU9eWKiiaj6Wg4bbedaHAupKUTqZ",
+    "8rqxvVSu51ZJTYbwcx1vEWURisVk9Mi3Fj7oXVW9t4fm",
+    "9MkBBZhsNLryrdo3v95orMpnKswd7eHiwHEhNvVUtCYZ",
+    "9kZYHRBbLmDZB3S5yygfJbcuem22YSWezovQHAGDDVLT",
+    "BBG5UKhhmMe3P7uvrouM5i13Mh4coRS6D9K11Csrtvpn",
+    "C6EFmpBg2rmoiji4b1EGPhMeiEBh2pLPJqV8MuWCScXr",
+    "Cd8pTuwmwbf3rBRJ2VeXJJXX92kXKzraY6Nx6B7sut2Q",
+    "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+    "CpVVFWA3NRbRH7Uc4SvejopXkz9zAYEYHgomWPhXcFQj",
+    "DeNFmyYsMPyAcZx4NChYaU68zcqBQZuntQHwEyBrFE7f",
+    "EnpMy3FceFndMsoddYx3Y3kB8JxnkEEJN2uqAgb5uizp",
+    "Fki3e6DjiLq2pFb6AWiAx56XBJauhzGUqvkZU4U1ctpx",
+    "FqnkRPhNRdczpykakQxtxGs6LtdZRRGd1zQbWzzE1Hzx",
+    "Gucz6RYvHtNKt3t6Aumy3vkJxQG2NtowmqwtToqYgt3o"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "SATqS9DYpLQsM2z51P4QCoqJRHa5wboV4qjJerJRUSH",
@@ -1162,7 +2442,32 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2tJKDLJdHAoX8XjrsQ3JitAyd7BfUG8jp53QwjVQX7CG",
+    "3ymDaFRGWYGY4jD1AX1GPAhsd6m5MNwSA5cUm35wpqg8",
+    "4TwtU7bMefc39D5HPVVsqriLNDynZyZJMfHFWgR5fCm8",
+    "4Ws3sUQJX18ZHFuF1ZKsCPWkzSGqQyJNndxnpRLfhPtJ",
+    "4jHGB4Jecyd8JfKzsDPPx96B8wXQQz2esatG9QShjbz2",
+    "4mKkLnbXfzUbNzkKhUQgg2zGzTavSnKtimAmVB8LJodi",
+    "5Tgi4nWk5pTVXjkG8GdkqmMUZPz7udLZyaGB2wkRutUc",
+    "6GvUYJ68t9JeoJUyCSP4siokuCea37i4nfStMF2cD2Qp",
+    "6QxEVyvP2nSHJWHpNiftmcDAkBxSyHfqUAubSuJWjoav",
+    "71NgQqstSZgtT6r6ZkdcA94AKL5j2QopxVt9dMHRwxSR",
+    "7kYxJeibaDB8567mxBSZxk2x33GLFhdka6fcTbsyydFi",
+    "7utByhLZHu4JeXaNZRCy5u8DAxRhPnMMGXuZcMe3uiYB",
+    "8XbCDnZ74o3Fqw31H2XP4j7B8JazfHbbv7Vr7EsHzmGk",
+    "A3dTZM4pyVvSpboJve7RoxKpmgR9tsYKZbbCZGWXpftJ",
+    "AD8zGD97kdPphY77WWYjeiPCJBgCgNY3fvAP2EVnW1sH",
+    "AFdizLL2M716aPcV8gu4azEL3JxFpT7wWFgjVwNU3RNm",
+    "Dk73ufmjusZmzaFMh9EErPmff7gW4Zz2rS2N9vp6S5kL",
+    "E7e1a5MEVCD6hKxUtMMm5nx7E56o8f6LyRja1NECtdpn",
+    "G6eJgyVdupYx23TD3auEr9PFtv2q98jk3pbg5nP58rdh",
+    "HC9isCVNbfVLCrrqgUPDNc8sHJBBgM29uvRqLhuCdugb",
+    "njRA4aFTHZFk7Ge4Wad71SRUC3JNnvvVXqhMDbwYRih",
+    "pDS9Gm5dqWtzBpcXUKKJUVDAxPQxMp31sdT2G9ZprhE"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "euro5sNHrZC2wu2RoLvy6xxoVMc3Qnd1vjxoWf4MftA",
@@ -1180,7 +2485,16 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "94DwTKqjjF46GBrPx6kE8SRKbjugaWCkZeDMoku5fTKj",
+    "CMGcMxoYKxTXuRquENygLsXRykmSnNevVNXSbp6CncPG",
+    "EFMHgxne2mX2CH3TvnVem2zAbD4EQaphUUvVHMbJSTv9",
+    "EhciBjGqw86VCtyBAU4gsBXRMSe5uJihFDRJtHae1DV9",
+    "FzG7qARL4Xnu7s55Jk7J3XJwP6NDCmttNEq62h4nYmLd",
+    "GAAAT491QukHaFeHUCx4ivDXR9twYwwoTKPddehJu3nq"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "747gCfpoBV8MiV3f7da6jYsTQknKauuUGYiR9HBW9xV8",
@@ -1195,6 +2509,13 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "9NDsHEKh8GAJ9MkeGCCPZxFXXvp5tXNBdsNNmKFjvXcB"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1213,6 +2534,34 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "2QDGj5BWMSNyEfmyDFx7eEvWWm4KujUPJ38Xdkntvxtd",
+    "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+    "45ssPkUQs1ssbeDqxD2mZrMdJYAXF7GyQyhS5xDXuWC5",
+    "4AFAkCSkSNmra64irggEFd8ZtF4WCtFe51qVaFFNBL2D",
+    "5YPxToTobawvkbn5rkWKYDhZqHf5v6LAtRLNPGiq6U2A",
+    "88LoXa6pK8RjStugRxTwz3scTHMc986y7xE1DLNbwfPy",
+    "8s3DgwU6RJNGrzWCTQ1rXdGQ5Wh3ahAcbRamUV2UDVQj",
+    "9SMp4yLKGtW9TnLimfVPkDARsyNSfJw43WMke4r7KoZj",
+    "9YJdavFqUQeSERF28R3MEsaJS8F7BFV39CXvgS9zLiZe",
+    "AYJJY8hx9veVvzs2UpJEvG1Nj2C736xTp3xewAqUiFhV",
+    "BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW",
+    "Cb7ZRgPLhji3Th7htXyKEqbXvNjPpeTvckXuWakBUhXu",
+    "DCgP74AFBeKecVb4sMeXjoth3nsj6e6NDED7zkkqpLqS",
+    "Dwgaka8QiSkFQ3bGXhZpmncM63DwhjK5zzQRiqt9WA8K",
+    "EtPcWELeHvrwaUwESUJTtvSAtmJS4DRbqtzMcY82s58J",
+    "H4DJvfLuYiGF8XgHeQv6nQywZvMfduG9CUmwEEFPsiSc",
+    "HTMLddyTvuJSamrYZM6dXbqP7dWbwChLsCpnwrYu7EYm",
+    "HbjYfcWZBjCBYTJpZkLGxqArVmZVu3mQcRudb6Wg1sVh",
+    "HceK1ayymRvvsges4jToufX5biuK7Nu2cmg8mSPzQ6q8",
+    "HmgoG6HhVen7T9YkeTWGjSFgSC5UjR9gfyVMUzSTstGh",
+    "HyKbc1vUxNL9xJC2Q44qdGiuKC1Ey95KNdokfHivrFnZ",
+    "Wq64H4VQGoo2bpcbGsuWUbMKNqkjjioBUr99PqRjNDj"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1231,7 +2580,11 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "8RE3ErSL6EvBzy3Sb8sBSBwhZPHHfTKDCdpeL3VXjy3B"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "2F8sUmEs1BCHYDfNkuXNs6X2dNfPgC93XnzMFwdeyZfA",
@@ -1249,6 +2602,13 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "HAM5uVGbkVKP8cLwFK91vsrD2ebMYzn1Yonf7iYLHGbf"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1267,6 +2627,41 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "2FrW5vyiuLG4MCExXZvnianBQECBwzwRKibZgrLoqfaD",
+    "2WtgWKS75UgJ1nFpqLRMUPXwGEetHrF3iWnuRXc7zoxZ",
+    "2oUCjpmN4661THe7hkM6HRnTQyNRFY4G4S9R5ag1Ay2q",
+    "3GVB4bXtcrP3MM376mrcJDwfTNThvyorLmVgSTf6kxFt",
+    "3cLcDXxQWpStn7yvCEFGQrTnDpgHEg3pgSBsLB3Bx8rG",
+    "6EdNsxqmtu1HRtVDS8VgoEPSYamEEZQFqEtRoHs8ofDE",
+    "6LScqkVpzMSaB928dhf61t1rn1oWc4urbxxesMdvhEwY",
+    "6Z4SUgp7usEWf6sNrxHee6LoBbYCaeZPoJy41xsEtCqk",
+    "7A33cKZmiEiB1pXihXpqfRw3zeSmuu4qL9dLbTUUEP22",
+    "7mYFrN2TQtYc2HMZEXuVfWkPu9n5EFfX9Ha59X3n6PWE",
+    "8Z9m9PzPSMJymPHY7Rsbye4QCJHzxTrban5kcgujc6bw",
+    "8eZuE3QWxjxQuTPFRYmysY4PbfhacF8LKs1NZDSTcWZn",
+    "8w9MZXZPs3Aq3NnpmkU1wELX9poAxFiimCkDR19jMXXP",
+    "99TMkrE5NyerTGVqv78uf9cg91RLdjqV1QzvfoYnsZzt",
+    "9m3ppdTNgGnS3ZY3jgYaTb4vcHNMmhkSQqp4g3rskTvm",
+    "B6FEtQdwsq8Wuw4G52pW9WEWEA7ALGfyUgXDRKigDSHH",
+    "C3XvuQ2gGpskfJV53Pq2Wj9cTtLvu27mqg5tfQBEfHfn",
+    "CMnb6PXnmJWZRvHpV5NLDoHMBK4ziuEwv7NZmef7phdG",
+    "DCQgcWQNorxvB7Q7RNAaGRoRjQ7o4gfYQu2wd6mReUkK",
+    "DLm3szGd5VdiiLXp8i89j95FuUN9KKWtYF7XfmVvLTML",
+    "EAFE7CRP9kV21BdmZR44u9tQUi7ZdsasKGuZC5C7rk5E",
+    "Ej2bNA5Hy2rdoRmpzPzT8Gxc37dGNoVgVsmuxhjKhVPN",
+    "FN27PwZpDnSBNZR5vzx6B7waxowV84ZNFQrzgr6XeYbf",
+    "FSLSua26xaXSLUG31SnyifgS6wgkRh5SirbCZW9zXNoG",
+    "FTz3cSYTwbn6zHBbreFMRUXHceFHpzzvu3EvKsxYVW4Y",
+    "FaJku5mFhLtNmiM5srzhp8CFcUo4TbgCpuRQJVkswNrY",
+    "FknDV1F5n6QaA7rLmjquDjuU6wcPMNm5RYq7zWbqhpZw",
+    "GMjGLWzvK75LPetrgAmdeXnvxc4fUuQPwJxeQqTDU1aG",
+    "aFSCMESCrV53H3ZWN1rLHB1ouSppHqeFYkQs7HAfGYu"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1284,6 +2679,36 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2xF9iz2aNXKE8TYDsZBtWi8777XMF1ZZRFd6gAqNWSd4",
+    "3oBo5YBJpFndaw9kMkxyVzNLc7HoZBRGdRDRN4sF9TA9",
+    "3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391",
+    "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+    "5AFn1C5pFzq8CNmi41B9mkgHu5ZBB3L8UP2PCQhyY22v",
+    "6Y7Zrb4tQtYA1GFKnTcHoon1LXt46TkTf3xx8PgnrPCA",
+    "6gFFkp7PEpcwPRNn7Lhb1Kgs4hSTpjpKvf6HPW5zqj9",
+    "7Hc5hST7qxZrGifFJMyazczxwgZdBqaNUKHqdNq6RWHD",
+    "7gjfi8tb3VypB3mCcgKdzizJ9jbhrVhAMZR8n1oBx7Ck",
+    "7nZCPaLVSkMDSP9sGnM9uBPEV4ES4QbLJrxA7ExLJ1fJ",
+    "9BdDHmChMtDRBb8MLgu1GGzP8TWr7xspRhoNbjaGskFM",
+    "9heAJ37E1MGBKUmSGXkXrj7N745RjFHB6ND2SeXnNVwC",
+    "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+    "B5P4W4be5R14AWXtDX8rz6fnvsYfjfWPGy2VuNdJygQd",
+    "Bxmqw98rbnVUBX4FdzqZVY1HiYwsomh2oek93dkHeers",
+    "CemxZK39Z3p21hRVSgBpmN5E3WpJkuiTsFbTLvXmRdeE",
+    "CjcJaaxLGxYYxVibhrasNHyiemCx3bx4Q4WuQ5iEw61M",
+    "D4zA8CBgN5TvPpp8p5vwZouCH6ozjMFZaCheQGnCkqbd",
+    "DPDqyV1QkLyewKg738PKHoGEqXcYhjpjWsGhhYaARzuE",
+    "Ekqoc6nTAhgj4whge1iFgUUfwyP1pVPbBfkLRomxe9xx",
+    "ExuQt3me87aV1H6KPpCgoz3SCRDYk5JzHjB9aY5522hh",
+    "G1UTijfPbUmjQ2w7bq5DTAjKjuGUzrXtSPRVVt5qctGa",
+    "G88vDdm3T6G8EvSEn2wsjNusYbpMdHSAjzDUfY5nrwS8",
+    "HbF4gZka29r4tdUf7eJ17i3HfcfrzfK4rfTNGGtN8y4j"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1302,6 +2727,21 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "4etdFZGDjUYmvK7CJsRq1x7j3KiAtmco5T9F2CPin5xS",
+    "4iWtYHe5oWbXFk1zxRaKQSFrwmnwQWSfL3w2eQ9HiF2o",
+    "9JwUkEyxwAkBX64pSeT9kXn5QU3jXpLF6jM1stMMZpRF",
+    "9YSHzZngvFE2jPV44s88f87TPRBuDQYyYgBwNcL97ov8",
+    "CtoKraBy45R8ntFFGpMytuHrbwHw6JaTPGQ458Jah7PB",
+    "GaE5h8hAEjcgBL55aDtarcGQTt8rti1HdKJ2GcJitutu",
+    "GfjgwQRMhBof7RC1Wtx32WkBjffYUUv93DXiCAoQaJzr",
+    "HFoQvLA5V2tBipuabhEhPL6tkSugpteaQq9eNc1Xq28w",
+    "icPMeuLkGJJZgsXpzWVXKgX72xc1jz6PskKdDRmb33a"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1320,7 +2760,12 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "2L68AcwKTKfGdiSvHTBeRceXzaPSDSjpTSnAyLz2zYj6",
+    "GrgDKWHSkkzpF1Y3jBV5FFNEG82jSiF5iSPsU38KQ9vD"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "H1tVfbY4VLthfbkwV4BCxDb2f7EJ2Z28F39PYmrDpump",
@@ -1338,7 +2783,34 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "28EYJXcjFg7dMuosp12fLCHaPLjQ5T2sEUWMuufEpcKo",
+    "4h5rSD7oVKecqeMh8YXNs4A4eGTuW9oEtn16BAKxFUMy",
+    "5jFWKPPyd6DJ3cpZpKKwV6kz3en41nbJXVWQMGgcsggH",
+    "5jQHPpAYsAEVYaqvhfUUiP2GqEjoT7pa5GHC7jARgWrF",
+    "6C155skSP4Wg9CV8ddXQv6QNDguMhw9ZbtJ4aCS1pMv8",
+    "6ZAkg8SgdGC9XUyMhpwvJq3ZMrDQrV5PLPK1tcyJSXX",
+    "6a8UzrbtAPfDoJmWR1cEhapYSBKKfp3UMoANF3af3cuR",
+    "6nRV3E8sRKdLXsgZMH99ZgVBH4D7X62n6VuvaMJxR6Zv",
+    "7ieWfytKeHXAwb4e5wTwR2pzQD4N46J5KSDTHDTALmdC",
+    "99CYUy1GQ72X54agugexVB5SLvHcdw6jV55QbsvYnc3b",
+    "9KvjryGggCKa5gKb686FeKPB7ZXxTiEpsK1y7dk9DtQh",
+    "AWBy7cc2trLeeySfeQGbuo1WkPGMgMC1G6saPMVJsjzE",
+    "B3sSmixhtrwxscxtzM3PyyZeWpkx4xCdhP73BqBe9sw9",
+    "BBMDRPZJ1TxhjuE3TbjVu1iQxgTitcXThauu9Rki47YR",
+    "BPDD81yWcS2vWzJzF8yLAZAd8gf8T3bcXSbwwvPqtgyo",
+    "BZ5nBrRRsQWe4ms3tdMyhfLqYMev2D9L5fWH1DjiAoEY",
+    "BciwBWQAqmc6SVFGq8yEieVN2GJP6HqFqmhqPzrqKd5T",
+    "BevYs91pxaFB3LdYt7XjzK199aUqqxt1m5TULNqfVCg7",
+    "CS1JixEMEhBauM8Er81sW4K5VpCx2GMruXRgrbXsrkfq",
+    "FvpezqrBHbY7b8K4NeL1gq6mUZyz4tyRygdFFGm8FBKF",
+    "GAoKEKudWwhGCQ926z8hywgrc2kwWFsuFCQTgL3Vy6Dn",
+    "GctXDL1YnWhrDCr9J38FJxRDSvQkL5LJqxWRjUASZQiY",
+    "KzWfMsy7Po6SMVVGKghNjxuLabbjAgB4s6d62ExaoPN",
+    "hgVVYcgS8rsWnzVNFc3sexy4mzGmuJMhririBuiUtJ4"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "GU3XhmXdANCqjdzienhaFhaC8zzqrmWYsNtM82Jipump",
@@ -1355,6 +2827,13 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "CMi4eYh6YPTtZFH9mS31r6TDR7pgv6bkH6A6HpsVnMEN"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1373,6 +2852,37 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "2LWKRFXzfEXSsKdYpr5SERM1qJZXdaYMfMjzuzNzcLHL",
+    "2ngTuP7xA581dqX9uJkGRqxmKuehY3k4SDfPebeoRG2J",
+    "3NmQzDckWyVXaHeabrfkqFRHFoSzhGUokcAhoahNhuKj",
+    "4PguLq3Br98VJVjP1KPSgVbKQB7xFrQj1jYz5axatsiw",
+    "6JCn89DUqzFsp1ucCM7HUjfxRss9QJwv1VWBHY5yMcDA",
+    "6vqqQk9wBZPs8Sm9BDtNTtyKRjXyzXAwhVxU937bH7cG",
+    "8WT1GWcCtudsFdWUXnR1eQjoyvaPxJ5ZkrfmEvkzgZup",
+    "8yvEgE72BvZs86ZRr9j6ZHgn1zgVpBz2gTmwq7tMcgyH",
+    "9rwkXBkXZCavJNvLpSdBqpgiseAT8Epc9in7oNgrrN8C",
+    "AoQ9Tery9Zpx3tcYFjcdwfnbtaqmvePR9Je9f7hq9mPy",
+    "BLbSvth4Qowds1FX9E5Tfx2KV9ePt7LgZyE7hw3rMz6k",
+    "Beq8qZeJ4UkdWW7yhnssLzgcGYj9syivePzrtFyc1AYF",
+    "CJJV5dsFXcSoKvjmurS1nfBioH3KcTkP1s23SgQz1Jrs",
+    "CxEUkLtuPsmiVgmnaCnEM7Ki6yzLiuP8wE7dVKUTWXdQ",
+    "DSbgyhjnPzsdib48ZNgJAAahECUDqXc418VwXSczXcVf",
+    "DmHek82VP6HtBmSz56wDrfr4nJysmtGQhpY7D5HVkGnX",
+    "E7BYoJNVu7UsEiJofi65JgMMSt5Uo2oczBD73kz6x5yZ",
+    "EktKhmHiZXktcjhYEQHYRPjfeeNCaY4hAcQVEXKhxrMG",
+    "ExwtCL871L2QhHw7EikDPBHfoEHzadxcepdw1Fs3ofoR",
+    "Fv44ZP4nZa45cT7Vv2UaQ8o5jNdrZzjuE3jvT1jPYVDK",
+    "Fxy48ggDe67R8189bnmcsAtdhTMHhFHpMGUXc7CfJH4e",
+    "HnPbCd27YeKDBtBecLYi1ecZmrHy3nZ3obn1YifaW9F5",
+    "HzyHKnwmRnnu3yZKzvqfhm2VeWo8V4qWtyNVGVLXrcjC",
+    "RyhF4cksVZY7vcqJpoytHcxcGNKRp27PEGhSnEPpbGv"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool"
    ]
   },
   {
@@ -1391,6 +2901,32 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "3DbStN7JQ7XJJDNhSk8c7NPX2WX5qMtUFFqudjaFjuSU",
+    "45P2Mb39mXcpQoPZNBu5RhFCanue6pc5R8hBax7mHfpr",
+    "4uny6Y7daYwY4bt8B5DLrj4yqCD4XCYDkssKCyoVpS15",
+    "5Guq7ooZFtNju48kVNRzCVJmE9erW4DPcTQyrAk3z4UE",
+    "6MNzcqyJ9U5nGbLKTxvnxmPg5j7P7jrA5SrNEa5YmkPS",
+    "6eHwEALGksW5TTvjgfBUAXTToRY9xom4vvzCKht74wvU",
+    "9HjYe4QceE2kcarX5eBUYr2dHUY2rRRUMycBtJeQVXmp",
+    "9c5xYTnURgpQLDk4XqkJdaUab6p8EMBgE5n7n29pQzCy",
+    "Ba6QQ8vAMm4jZF6YvGiU6kVWsvpKqfkiwCt5QkJLFEo6",
+    "CnVBacV6FE6HFgEpFHrRbw4mqWUc9pAtxidmDVUro3C3",
+    "D3WaYMFanQRRq5zQA5vgKyrg99guuRHZUB4rpAopgC1",
+    "DCALKkpdk4dHE6bg7t3LXniuZ7VyDx4U4v4wTJtoBa6J",
+    "DEk6hUoP4v4SZQuirF1zBqg5sraKXCd9ehQGwzqpHcUZ",
+    "DX589zC15cQYZXVqdeozi79eaQ5UVwSJa3zSxnWzbbSQ",
+    "G4LTmHVnARsAmjDYAVukjPoMwae5AVhwWdWpHCjhJcqc",
+    "GePsyoVrMcG7wWJ4aMo62vGZkr58FE6bea4g7nAXSSqk",
+    "Gf4groUKvnBYAT47q3ecHzY8LqPf4MvyUM3r1PKgddWF",
+    "H8vCuBCHZPKfTC7pjjEFoJudX3Z9kaFhLiy6ceLDYVTo",
+    "Hbm8mKP4EAioTcC2QMQZrxWmWLdkChb2d59XvaUReFfv",
+    "JCpiRDLFJxdEPsd1rb6Y1xqPRsxwgkdfXKuW53yZWA3P"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1407,6 +2943,44 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "3ZG5GgqMVQr5h1sUus7r6f7rUPj2WsP7nfArVXgAHupz",
+    "3sdDM4RXYeM53oCWoqaSRRtrNbSL4Fis7iaucMuvriTE",
+    "3xG1RkQbARb9pZY6cogQp9mYecfsA7J55U9kndVpjhyu",
+    "58zL2PapGXw7bote8bBFpRMsRdoFvv3bS4L93DZEKPuR",
+    "5qBriSN4ZNNbMYBzHsbdW65L4SgCSaGhn5mkFdTw9Z3K",
+    "5yafRvPWsJPd5TWUsWi5xgCCSp87wuagJsuuLCcZp7cB",
+    "6D1kg9TG7ecaA8Ukd35LQdG2geCvkwG8qjY5ZfyyrEyX",
+    "78jTzN8ygRF9rsbkSLYSgmJhBzCvJ4rtoDc8SF1UZvpo",
+    "7K2EZhMVQJdw63RwPpSUw8fZGWv9DZRdB3dBv7wjnybg",
+    "7gkB2D1SqhUYgKrSpDU5cma4tK9efijHouYituABdJcG",
+    "84cCTu1hakTvAHN6WcRcNUC4q6G8bns3p3prN1hqYfNa",
+    "8AW7UaDsPZCshkAXVn2uGvLixZHZy9dHgKc43rVHnCPt",
+    "8cJYoK3nUW7BdqXF1QJwuHvttffqR7WfY6BCeUNnqoaU",
+    "8jKjdBrsHTHGaghcWW65D8UV1Zwha29bA4sn78PJ27E2",
+    "8osK3jgeAVq3y2xrkNvRCPNrtfWnspXrugdb1TR9MQz1",
+    "9747ak9UfqT3ZNeQ6PoVa51MyqjSB7qkWeWoKrCXLVCX",
+    "9MKwXN6QWwCjkUxvY3oCm6mqWV2Cte1TKjE89cck9i8L",
+    "A1FFvyTZW8RVVS21Av3AdHJWMoSHv56Gv9pJn2YE1Xns",
+    "Anqeks2BvoAncXjfrRqUkYymxs6DTZStBP8Ho2UoiHGN",
+    "BBD4xYi1RLyA4rM23TEeepzp4cUayvteSooNFtp2dz77",
+    "BcbQfEr3NKp8tJfbCmveqSS1o87npjfSbxuuLDSHwpsU",
+    "CzQthwm8STsPrHK8AaiVQgEJkGm25qGzASzbSVS9ZXHN",
+    "DANuS9A8QGCJ2anNp7y5zGZuefg2eg6pMaXHtJDNrziD",
+    "DGY9E7CJt55VD6FA8ouZ5hMs9b4sj7Crnk5zahWn7yYJ",
+    "Dok34bZDNVEaijtsEoNXWcQWamEzp5iFN9ZsjjvtjQZq",
+    "E6yDxMxDkkjCDGiwxpcL4YKfDPxnWbnX953VHhnCD5Xi",
+    "G9rSJ6EMeyjXWKXWonvrLHxYoJpQHCwEQeAt1XjxhiFP",
+    "HeRiM4ZL7rFuP25JVqopnJaS7mTNE77XfkNjkjKGyM4G",
+    "HgNtdvYCq7sjZfTo4CbdvDZRCztwLqNZka7csaqPBwKJ",
+    "J8ycPU48paq3c52d3QArCo2kC4y8wBJkZBsdQBmtz3De",
+    "Po9o8U5BcEjUBcELSDH8eURJKSyePxYfaGzpmCA3dH3"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth",
+    "singlePool"
    ]
   },
   {
@@ -1425,7 +2999,20 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "67S76kmKmqjBuAwufeAtRTsmHWrEM7VXEsZfPK6NGhHq",
+    "6Q1XMPLsr4FHt1dVPqDbzrQCjCnh4BxAfuTbib3t3ksC",
+    "7UAxNMjTHReNNFarGGhXYjWijN6Lq3GjZzjrsT4bcGPj",
+    "84X5N3w51ihMbHeYJfqE3veuppfVtxEHgJnkzv7Abbsg",
+    "8obGpjiUu7QTJHK58YHCoz5HxobmrVP2x5zpMZu3c4BT",
+    "9sZQe48HLLPQZqtF2x3GGdthoHZNQSnCj3pYU5FY8PET",
+    "CtHdVQbsWfWHUcNqcM2xrxvozVbKJ6d9NP6N1qwgTcS8",
+    "EBiaBosamH5MagrjMtmxntaNfpPBfVczoZVhaazgions",
+    "FTDVESD9rfAEHe5YKumXdEgnSFViwgxbLHBsxi1E7t8Q",
+    "FTZ35axwtPLAUk3FaP7pgjL5op869kbMsChWHSYT5Tma"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "BFgdzMkTPdKKJeTipv2njtDEwhKxkgFueJQfJGt1jups",
@@ -1443,6 +3030,32 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "24A3UwLnuuhGJP97EMe29XxXdneBkxFo34ZChCFeJm2F",
+    "35GXuN5gdnZtTx9x4D8W7BUxLeKx2G1z8TvowBzyN3Mb",
+    "3G4PsnNbYaKQSmDtr5c9E6ZyWpWShCHSQnc1nUMXtCAo",
+    "4V65dUK1Hd9nFn8w2uiYXcQVGewNup3Pe9WcoyS6v4Hn",
+    "5tjSrFeu3fcbhLtPTRVouECv37Sp1TNSkyw4zrGqd1j1",
+    "635bD6sauQ526JaZad6bwcdJKb1p58vtQXD4Di17uvBm",
+    "7U6U86YbwDzsKTb2vsh2x66aMAge2zLgS5Xw6RGHykKF",
+    "7ccKzmrXBpFHwyZGPqPuKL6bEyWAETSnHwnWe3jEneVc",
+    "84xVuyy42dsHsuMaxfhLGmv9iPJ3feSXXQqYbRyQNQgo",
+    "8QmgwQsSqNiK2AqYXZ4cPACGL5nLwhLqmZLFKNVX3UKd",
+    "8tQKBL35hKzM26DVZM4G975jtXGxnciPKKPcSkDfxkpi",
+    "8x3jFPcFT4axdL5tb5rmwcZpVauYPuvmoVxZNzEzgQzq",
+    "BWxVWKbzVbqxNR2Xp2Y1rhLky1ZZJ5r4FVPC9WucX1va",
+    "DqpkprMAzQvQ5HA99TZHU5tZ4rfkQwJ19MMqj6cWMq4T",
+    "EiM4jFVhVxWgn9BbVTcwnZg7FDQSVPZMSLna7XzGr5sv",
+    "ExRKXapC94tnG4iLT8Y4rs3MbwbPcvcw5u9fPDQMiXmz",
+    "FhGTeSzVtR2uDx9xLaRigTeGNL7cAkDPaechsNUTH6hB",
+    "FnguQkd9BJDjhwdr75fYhJShDCmr9i3Zz8cevkZmPfPF",
+    "Hr3EaWphqLn7PvZwim2b9beZLhLnPaqXZ32Mc9WT7E3w",
+    "VebPMgrfvkPe3Hcvozjt7KVNP5PWSeY4Xfuz9kvjvES"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1461,6 +3074,40 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "22djLbueKBzsx2vcYR8uzTT89dTgGQyd9jSpeDLSWwEu",
+    "2n18sT6hXZUYMtBWhRJLop8XRZUq3BoqyKQG3eogqRSp",
+    "3L7KbPVaAQA4UTecaGQYsm6UCq5F3sZM9zAYkxqYt63j",
+    "3dFJeF2GFjGJsdY55JDJRMbkSVDMdo73M36nBZHccbUp",
+    "3gC1emiNx3bTq4nFw5PV37fJrsWeyH6XYHsVfDqdBUnw",
+    "3vRbFguh3gqQoFD16NeCZmdjMabZdexqmg6uLxQ9A2qw",
+    "4iM4Ghk7aTJu3uxoApyXEtmKXir5X9mM3NA5FDduQtoj",
+    "4jciwzKtc3rKB3A1wxHjeWr8DiXTWfzrnSnKUc1bf1tK",
+    "4puQP9T3GkXE2EhMzsdnopraZqjeBUgWaU6p6ykEAAph",
+    "59qH56HhMXrXiCMWH46NZ5M3SWhyzVzZnvMP2R27aR7Z",
+    "6qa3WQDYd5bH1vBUsDbD6ZfSNFRvqCPJkJ15U2bvWT1P",
+    "7DYPFDUr9rxrbCTZREgaYNwWoroQybJdrcfYJep94PzE",
+    "7GotocqNqbQcZy1yzbNuij1NNwiK8uSaY9TUuinJSg9r",
+    "8GtcagqnyhScUecbB9UU4f7R1XrsJVq5h2U5LKpXxccX",
+    "ApT4V5bQzhqGMFU1mhXFmustxYnrHujsJqUgRwaGsnHE",
+    "BE9uiVCxUovYpgA6ard68QRRzo3sCneAkhUtSgy8AjVW",
+    "BdZ5MowMZPchhuNFV3tahyBw1YxtRXW1VU45unrXcBMP",
+    "BqXGCG4vcD81GMiX2Rw9sKrSTqeAAZS6mGR5Ek69B7Lm",
+    "D8pGWVN3vWeyexBtMZjyyPbcLhM1oeTEMibE9h3nNRYL",
+    "DQ1gzE6YN74q44PPe1sKvCpxe592EmiG8oR3gAHAP18",
+    "DUKmnaXkB6AoYBUkeeb25Arfq4oeK4XPf4gkYe7evwkh",
+    "DpzGDvRfwDk4xfydfjRoSeE9fm1mQnTd3zQaSKhw1oE6",
+    "E8f1GUQH7s1fwz9WPLg9NafkAq2zKk7t746e4rP26Xt2",
+    "GGMA5LAaPrQXJHqegyMMLd869jNzATniVeZ3Ebmagh2G",
+    "GrPnsQ2LCSm23czZtNQJHndwKEWqwMkQL2vt9ZduVBpi",
+    "H4UibpEXnvcS7G7ejPDYLPGBHDxkKDgFVoyLxGnFeKqB",
+    "HLxsU9WX9tK5WsVtKXMy3mT1aPVsXw8RMMdhHPkFu1qx",
+    "VGmkVUb4SUjeL6V7hUM5grDH661xKoCDwxrw3UaMJLo"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth"
    ]
   },
   {
@@ -1479,6 +3126,34 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "2NEyzRPGjPLSDm1DzE1CGMxZnRBqiCe95GXngVHy4iZS",
+    "2WMimGAdhcWKPLb6kZfz6stWDveHs5TTrGMmjFKMNAv7",
+    "4eDx4Gt3VKxE6SJw3AKmD91gswMxN6ZusALEegYBaxgD",
+    "5Jq86nPnT36LtMCJ2uALP9qVMao5JYXPEXWGh7DSQtki",
+    "5T4nh9nLz9ewCWmdRNUDHZegsXow9UzZqLKFcRkL9PFC",
+    "5vSdWo6agWwjeZEeyJoXtpb5NCmkaXGhsUMahvKEBDVv",
+    "5yqjLup4B5NyUEMnhgrxxBsUe7BiQrJM5ceduXY8bS8N",
+    "6m9xuF92rqh3i2sMMPuXZNwG4EDZPpawJF83VP5FCQgK",
+    "7ErU5q8ersbRQKxNeoSLy7g4GGnu2UjYmvwygkRouUdn",
+    "7rFDUiorS3r4S8PiepwEXWSUJMzYFNLRXv5Sim7sau8u",
+    "9QfuJCKPVbsmWjz1k4ZgB35JaCesjMKEvz8kD7BQpXe7",
+    "AtJ8y3D83ctXETaWJb15GnckZFUE6fBCnJoNHJu1ZFxV",
+    "BN7CfsGm6Vq9w8NibLZXRGW2tp5y2axwXuLAs85NGakf",
+    "BvDRpXYp7byytcN43MiSoADrKcK59XRtRFeFbiDBrS8B",
+    "Cb7ZRgPLhji3Th7htXyKEqbXvNjPpeTvckXuWakBUhXu",
+    "Cv8BrzGw3D9z1M235UwVb1SvgBhHnB2xnoEXVB3znYGk",
+    "FUCXPAXjcsQeuKzjFf9d9yXx5qq8QF6KptEYMsoFYGh5",
+    "Gm8CBhkkPyquKDoiuVx4wrn7NAic5VfwAotRuPrRzGXa",
+    "HTLSGkwD8kyv8mupj1YYWwLYjQUccwEsjrs1VXGmYanm",
+    "HWnC7upeaqUoztFii12kH1LsXU528Zvj91cttLHkqyBx",
+    "J87YU8oiH16dAcV6VgR4Lny1uoy9NUTyRPavFWhD3rns",
+    "bFsVzSMig72r5fBBTzXRpkvpbntKnj9VMrtA7EVwJrU"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1497,6 +3172,13 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "5343e4HLQH9RB5kZdoV3sFstgNm5L1TsS7YjBMN22jRi"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1514,25 +3196,50 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "GnpPc94UYxptUaofHdW8F5yLqsFNFSfCts9CHbSLGgE8"
+   ],
+   "heldOut": "clean"
   },
   {
-   "mint": "HUMA1821qVDKta3u2ovmfDQeW2fSQouSKE8fkF44wvGw",
-   "symbol": "HUMA",
+   "mint": "USCRdwZP5UkKhJzhWuD7XjTUviHBtZJbLG7XpbKng9S",
+   "symbol": "USCR",
    "inputMint": "So11111111111111111111111111111111111111112",
    "family": "damm",
    "class": "long-tail",
-   "origin": "depth-test",
+   "origin": "hash-test",
    "buySizesUsd": [
     100,
     1000,
-    10000,
-    100000
+    10000
    ],
    "sellSizesUsd": [
-    100,
-    10000
-   ]
+    1000
+   ],
+   "pools": [
+    "3byYuKyaDymzWnxNQiGDUnpv2vrSGL534MffAEsTvubd",
+    "4tWj5kWYGM5uim3fnqUsqLMDzAgJ96Q7o6JutvnRJmM6",
+    "4vFQPCUKzaNc8viSFg7r2M4C1AVwfc8tegJZcURDdUST",
+    "6kzpAnivXtqooLcvBGEKyAEV34RwjvUPMbmJ8J1oP2bX",
+    "6yxpRZNnLbTAJcZ6ZyjonwLn9uS5UYvTNQwgywwusM5E",
+    "8Cy2wNk3kTm9FTszBBSZidir7qyEF8ZYJq5Q4Drt1FbY",
+    "9345F1jpPuBEXiTnbszvrKg9AafPtNUeVW9B9evPGpwC",
+    "9XDM2jKEnnZbjij7rNVC5NW5h58NpCcyLsHtDPJuoGDb",
+    "C8uHtu7VQpteQkrmtXtVhrjYVHJ7YNy737bWS1HTepLX",
+    "CcmkdAKFZTuw8fKfxrcPLbDbVGZkMqWwCrjjiuCkhgoo",
+    "E3Zg26RWp4v5uq5za2GbpBB66mJ2XxynE37uGD91y8Ph",
+    "EcyWMYZ65HW8pj3dtdg1DuLg1dMSrp2h45EvffoKWbFJ",
+    "EgbRCo9aCjYqSAHb5RqMDBvGF5vYyC99UajMtmZjXuwD",
+    "F7ieYHB3DaQu19M2CPZVf3Kg4EBajLzWCzwkqEnyDJEJ",
+    "FGEd9P5kTfTk4f5WxaE2mLTuRuuwk2s62fFLEiAWt5CQ",
+    "FNKZT4XJLQJEdXnp4MJrez6fgdrs5nSZA1bvnaCRXiKA",
+    "G7PGNKTLZZiqrf88VxNTbCphDEh4hcbBqYcZ2UKcqGWn",
+    "Gh9XMj3EMAdTiYSUQfY7YSX3L2h9nfgDd4DYxeZ9JiKf",
+    "H21AG23ZZTQMuexqrywvoXMoBQJGjDDLhfhTAyEvvjhS",
+    "ZgbULT3ooppfWdskdiSCZc5LpP9E9JSPZ1o14x4zwFz"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "6N7aaD1NdJoxXGKVAPdt2Ajbnz862e2dXFt426YPNaKb",
@@ -1550,6 +3257,21 @@
    "sellSizesUsd": [
     1000,
     100000
+   ],
+   "pools": [
+    "5r5zkexe2k6sbuZWTiACZ6HFu9xkpRLYwjSHTnSjifAy",
+    "7EHNVsGPFGsBZQddMGZh7MguRA2AY93Eiyb1zGrgWZkX",
+    "7n7NtvR326vDooS8aNCqYC6vv3AzodyJ2FoeP1PL2u6G",
+    "84iehq71RbZSxUsaUTwKBDN2xK93GqK8x8hGDyZhugg2",
+    "8SX5vPwKw52VHTZQWAatYunpXismXybBgwagKxoPxsKz",
+    "BJ8BKcbbdgvSYE1AsdYjpYcFkgh7ZY978pdiCrU9DmW2",
+    "DQdvWBiQ4wqq7veS1tsCkNyPRCXcgsynqpdCk7h4vJNh",
+    "Eq2LooRuPbPu9H5cQBAgC2Lc4hqd7J8HYrseLnXuawwa",
+    "G3a7M3MVh5N18PMXpQ3zvdotEsRqQcr16PePis6eAU7u"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1567,6 +3289,13 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "FohcKy981JhxS82GvxE2HNkKx2wPv53BmxjXUKktT1Tq"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1583,7 +3312,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "CkRez7uZM4CNksZZXkHhWWRuRgjDXL6aWkBPVzJPewT9"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "9zH6HaM57qjeFKcCXMcAZNFL3TwjvwTNPzvbNzmApump",
@@ -1599,6 +3332,13 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "9MKSU3JQt93WsYJYhSBRFGoqbzRnC6UYuvu8YGwhekug"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1617,7 +3357,31 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "4NRNMkz8bK7NruCSk5ghDddvynSLG6AgkEvrHYidJGA4",
+    "4QXURQmNRZ73YhkyKXmxjjYXn9wYk9xwsY9YAUFYQiBN",
+    "5Em2iwYmdvV6rFRv7F5gVy9ndVxReoCpoPeF4wYaRzTE",
+    "5K4HK6gMDUoEakfebr8cuYNQRDxYYThVwUzwXmzGb1s9",
+    "6TLxzsE7Tc6jCnaGEmcvUyqQhTYN1KnbnjF7B5KiUpgk",
+    "74SjiXsNJg52EmDnaSpEc4QuktwEzaxgQV5J3meRGKcm",
+    "7ZBcePF6KaKEY6Qik2SNcxHoZnyK2bpciAWsk9psdb4D",
+    "84PimMVyRosDcWjFJestzSdkrMkA5nQP91nnhywt9812",
+    "9FoGkHhSEFixiSQSHF3aNzBtBuGd1EFrHLAQJRSztmUV",
+    "9S6hJQpUEAnZKAbMfw42v4MEaJsDCwKxqi72r8QCSPQJ",
+    "9UMDzuBjs6ZyAhRC669DTNfYZ2uYUL8Lw2EJruX5qUay",
+    "9efkJ4Mt9rKthvgf849qsUsFfc8652BFJbc7WbuLDdER",
+    "ATH32pbLRupjq8YNUHQWaJbgBbGPRbrw2GZw5jdZXiRr",
+    "AhNMociuaQABE95T1okFCopWckXTxzSyL5TWoLNVUaEX",
+    "CYpo1kwGR5U8426qHPZxXyRdXGLXMNMuxFRL63huK2oM",
+    "E7SDepH4EeBLNqMGF42ht8Np9Z7FGH6EtucFhtt1nEAb",
+    "EPvvz9xp31EpgmgJ26TCzeRRNVqkrE172Wri7aE8tKLq",
+    "Fga3pdeNxQvDXZfdMgHgYCnYH3wEJfCT5HgYHXsENt9G",
+    "GzxMLDKLZ7mc9if2UkCYHfC38HsaeULRGqyWSTDyCij7",
+    "HXz5RF8XmiRaMG8JKHLwy5gPLvdy24RQjLKo26f9SSQq",
+    "J5hUkUeATpGfs6iugJZtEenUThTWh7Uur9F2gmNHbAvC"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "F4muryBmiPm5CzPb4ExNUx88rvkiCRkeri6cm71VgQmt",
@@ -1635,6 +3399,13 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "sLsqGodU99x5bgRsdMokfNVkDkWvmazqLePpYLnZgzA"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1653,7 +3424,11 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "Dxh24gYLJt9BuxrE8pXJ73WCPYg1Q1pJNVmHe4rmz3SB"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
@@ -1671,6 +3446,34 @@
    "sellSizesUsd": [
     100,
     10000
+   ],
+   "pools": [
+    "2YwUUKD4YVnK8jCn2K8H42yE9x6uKWjAdcCrEWn1f7rx",
+    "2wWS1PWAzJP3bxfgKPDpyvW3pY7WMtiuRKR3zUbW1mLu",
+    "3U3e2z11Sa5s9niZkDZbXtGbodh21nK1CoZkk8zTM1Y1",
+    "3zozghHn3cCmbAVPF3Bm5AiyT7VorSdHwTt2qJjLfDo2",
+    "46DXWAke355YdDmaeVsr8sW9PX57QM6mk9x89KnonoDk",
+    "5ThN8VGdJvRQUQcejyrGbe6KMpmuurgEw5q9J3L8qsK3",
+    "5nhLwqLoJw6EbvwViXPjBfmM74pdgh853SmBParWAmru",
+    "5wZoi4gUp8PxZHMgCTDSyDDQDoem5t2vFKh4p4oTPNaH",
+    "5xsE6u22VGG4hVcCAajWCgHPDyQUC1kaEwm6uDgKHmbj",
+    "6csjqnF5v3FqABgcGy9aQLCHh7MsPcQ75pSFpXuiT3FG",
+    "AgxrQbQfzqin9uDdsaiixTEW6WMaetXTincUaeSeRzoF",
+    "Beq8qZeJ4UkdWW7yhnssLzgcGYj9syivePzrtFyc1AYF",
+    "DpAp6W79eBGBDsxbiYeXmwN64pKeNtyz6gd5vXQZj82Y",
+    "EGxN7NHMGQLwJC89cbfT1VQtgeNRTnfpYbKh88QnMP1F",
+    "ESDpYHhmQwefwno2Nq5Cip6z6FQ6nFknvct4jWkZp4yw",
+    "ExwtCL871L2QhHw7EikDPBHfoEHzadxcepdw1Fs3ofoR",
+    "FS86ohSNYHW1B9vQDBVmeN68C5sBmhfCuK1ahE6HZs7",
+    "G39wywquKbHK8F2wZZZFX3fcsyG91VCCbbr6WEVp5axy",
+    "GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV",
+    "HZck8d6gt9n4B2fam9JGLm2w2hYJKm98iAWw1176QgeB",
+    "Hv44BZaqT5URrrAtGk6jvfbWKL2PytWA4ur2r1QnvtQa",
+    "fEcraMALcKnajiM8haLrZx1qAnvAXeMH7ocuPAYcgRY"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "learnedDepth"
    ]
   },
   {
@@ -1686,6 +3489,13 @@
    ],
    "sellSizesUsd": [
     1000
+   ],
+   "pools": [
+    "EN87yLZqcGG9sftx2z2Zx6PW7RmmDy9sENthoN2V9XEk"
+   ],
+   "heldOut": "in-sample",
+   "inSampleVia": [
+    "singlePool"
    ]
   },
   {
@@ -1704,11 +3514,16 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "4SSg9ksuFzsKcq8qehjia5qFcJY2iiXDZfTXzMefJmu9",
+    "Djb3Ss4c4BY8k6KrCuTQ2CpUav43R4KnxFW8HFLokwuG"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "3STApFSfFDiCWnfV5eimnCeoHZqmLzqu9hqcGnsZ4XoN",
-   "symbol": "ՍЅⅮΤ",
+   "symbol": "\u054d\u0405\u216e\u03a4",
    "inputMint": "So11111111111111111111111111111111111111112",
    "family": "dlmm",
    "class": "liquid",
@@ -1722,7 +3537,12 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2K3Gjeh6jKEth1867UYSrEhpZq4977PJ5UgwVC687tpW",
+    "CAngSupLDAtHZ6Z3SG3ePZNk4U2Bcmjf28ugjmiaNrDs"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "GZsghJaJL8QEKoCe2ZpNkomHjuw4jCoptHznjeLW9ptW",
@@ -1738,7 +3558,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "8QyPRuHapHhfyUpZxV36hjLg599NwgMh8owWwkxR5sS3"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "CNXk66T6wAr2k2LEHPqyE2R9Nw5NaS58kzFte7Zqzbwp",
@@ -1754,7 +3578,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "7ZGh2VPnuJh7HPz3kBsZeXJdPREvXfAQAP7ThbEEZgqX"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "H11oKF84XwhcV68QcKQDvTbqprDFxLUn4xUVN7AnQp9n",
@@ -1770,7 +3598,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "7UUvoPrvkUTsY9KrTfSAMY6WB1Mq3W3UkyZ6LVdHkPZc"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "2mCdJHdPdyNVB6UZ58tM54p5vofMm3Bng8TgjzrMpump",
@@ -1786,7 +3618,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "9ZRAYe2rcoZj4wBpthpGdqRpqVhrAuMEZvWRpCx3G9fr"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "8iquyKcShVFeocHryhjtqp6prN3Q9sQjF2WyAHTRpump",
@@ -1803,7 +3639,11 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "8dphbUgA2FGPsLKQhFQjeZWvkivNxGt5RvA6mS8ofwvV"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "JSEcFdVh3eLRSbLd6FLvnH4KGnVgox1EM8t59fEpump",
@@ -1819,7 +3659,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "Epu2YKscM9QMbzQBYrdN51u3aznPEatpfU5UDBYrm5d5"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "Hb6zPnkXnRBFYrvpFDxgDogcjZmSxetttrT3JGtypump",
@@ -1835,7 +3679,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "CEq1cyu8FeppNZtz1wjrS8QmmQgbiSdZ2yhctAjH1WMZ"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "DqRg8NKQM18SJqz5LBNTg2MhbJsGU1nuwxG6ojCMpump",
@@ -1852,7 +3700,11 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "6M5HJCz1ADH6rQwnCYexhMhx88te3csQYb2kYFH7yMLo"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "GA6LUjZsGKihniPsLwAq9HEw44Uke9GamvJND5pdpump",
@@ -1868,7 +3720,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "74Ccjkvxu5YSQg3mREfAn6VKx3DtJJmooKwL5d1CoSBa"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "21286u2JqKz88u6SJxC1y75Pb4r3VHi6bZY8DWRcpump",
@@ -1885,7 +3741,11 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "4Qjwvw4rZjE94FcvbDv56ft2JU8Gh7i6oA6XwCrKyFh7"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "Bqn7L2iZ2mjcNso8y1FyPXdiG3vcwBX9XhrpRMiDpump",
@@ -1902,7 +3762,11 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "8gwknua8kXZHXujBYuzjTtTuaxdEm3qK2PGptuSAtTm6"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "HmsEBmQEAhRG8kTL4X4KAQdTgd2VQ8bpkyJir1arpump",
@@ -1918,7 +3782,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "3ReapdHeMWjArSd8wGwLC497DkcdJVoSaemR73k46sd1"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "HgQUY2iGjua8rnNCRVa5njg3M9uxfxxzw9hv4dEpump",
@@ -1935,7 +3803,11 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "8sRwBLYGVKPWG2ghZGUUbVWgtcC8NcL1dRu6GQkpqUat"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "CKAJBWoQbrRcoq8fyc2AiiGXgwqH7gbkBM27E68wpump",
@@ -1951,7 +3823,11 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "563FJTnV4uRPg9rJerkpCkAJhb8Djaj396Bu6GGfU81r"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "6fZmJrDaMYd4kUeboS6hqHfQJ1uz2xtiXCySA3xipump",
@@ -1968,7 +3844,11 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "EQbY2EKHP9f59B2d8sYpCNfnu3kd66NJPgmpfJkHqbmU"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "133GD7eQN2pbCvaoBkm5o5U81JHViWddtnDNKZv4pump",
@@ -1986,7 +3866,30 @@
    "sellSizesUsd": [
     1000,
     100000
-   ]
+   ],
+   "pools": [
+    "2EgTtL3SeKa29hLodC1cf3DcNQ297UTymmqzbtw4EZub",
+    "2PdBZkUQ8BmYe7GahKfsy3XLjM7TKs7vLN31VVCgSNCb",
+    "2SSp6eGJWXKzYp3x3a6EC8HVoYVnq7LETdq5P55CguJK",
+    "2qCEVnjuAjPxLZvFD73b6MUkAk1fq1HeiUL3L2qNLbs2",
+    "3kLCio4paV5Q1arqKmEuhWGmTDjhvmwVich9eEFeXBxF",
+    "581yv9MzCq2rGbEQEMUKXN4T1Z64f3W2ncj1WBZ71gA9",
+    "9gAZuDEdH3qJx7CH43HgaUkUuz4K78abg7DHPBwk2a1v",
+    "B6wkRJS4hVWaWzyBerzVrh7Kw6njMJ4pnAxKxiCQcPzE",
+    "BUPeRF7WNYGaDj8yyGJhduwuj8VGXNeDNtQu9PotyWXL",
+    "C82yCuD7SY6ChKSdABnKCURFzMWtbE5MdcEH6KU4s2pi",
+    "ECrfP8ww97KT1aqSLegeToCZ7aa8V7H5fLb3SWdUMc1G",
+    "FnkrzAaSK5C7RmfM4vgFH2VuwhAGJftNswKpgYi5fYgW",
+    "G7kPkUaFwLQWDVqdxBNhYKGrsLcwhGnH8gQnouDqf56P",
+    "GNmJjfJBM35Vs3gE9G61F2hsEkmfoJT8v2wCxtzGbS8A",
+    "H55dervUb7dWvWXf4jVipPxYV2v4Dx29HYtCLAhwySU4",
+    "HJxuFJEdz3eAunurpLLqyf53tw9YCo2pExcJM9MJ75si",
+    "HS1J2SHP8YPjXLgTPpJdzwVUz49yqBrJqQR3jDLXsS9A",
+    "P4xRqdBxdRJdMWMNEKYpknH77uJ8Qngtj4eiq4yHAX8",
+    "c3iKGiq3wbRAQQUZyfNDC8rKm4rppUV7vaixeXFTyvE",
+    "vB6Njzt476m7oyQrhigmNpvyL24eocSVgvWNH6FyY4F"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "5QfUiUiEq9Dj71D9tqfhXn5Wx18TRvvp4Ue8zZGppaHm",
@@ -2002,7 +3905,13 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "7neqhUgDKwjMNd3kqmiwPqGWfWxc6QLYkR7C4yNogR36",
+    "ADQZf9BHRjjCMc9KCbJkR78nzor21fpvx7VnNan3RA5q",
+    "DHN1WabjCg28JcZ5a35UCvsCtrPYRtkicnFCygMiYYj9"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "CcGypbPxD7Q4iMBNjwwsNyLQoMLdZVJyy4kYDqDMpump",
@@ -2018,7 +3927,13 @@
    ],
    "sellSizesUsd": [
     1000
-   ]
+   ],
+   "pools": [
+    "26M8BGW5114Adv9u6XuKeBta3FZZN8nQ67Cppjr7yDnq",
+    "Di7aTseBoaTtjvGudNDgypH9AvWq4Qzd9CF3XoRPma3Y",
+    "J5268paZWsEY4MeK98Hgi1FepkouSrzxCCG5z5CEFsaF"
+   ],
+   "heldOut": "clean"
   },
   {
    "mint": "Zjyz1KevvGGYJ5FFyQtdGb3EHTHgaHLvDW8cnrGn4Zf",
@@ -2035,7 +3950,18 @@
    "sellSizesUsd": [
     100,
     10000
-   ]
+   ],
+   "pools": [
+    "4ex1vNqxZeETDpcbxPSnZAnEBVZpFySHZMr1FuRfpHQx"
+   ],
+   "heldOut": "clean"
+  }
+ ],
+ "fitCalVersion": "fitcal-2026-12-08",
+ "previousVersions": [
+  {
+   "version": "daily-panel-2026-12-08",
+   "change": "replaced in the next version: HUMA -> USCR (damm|long-tail)"
   }
  ]
 }

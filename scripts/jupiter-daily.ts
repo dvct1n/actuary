@@ -9,6 +9,14 @@
  *       --candidates=/tmp/quantB/tokens.json,/tmp/quantB/tokens-r2.json,/tmp/tok/tokens.json --single-band=-2.928657,2.470151
  *
  *       (plus --fresh=1 --cg-cache=/tmp/m3/panel-cg: a copy of that cache, topped up with fresh test-split tokens)
+ *   Clean held-out flags (2026-12-08, offline from the cached pool lists; data/benchmarks/fitcal-pools.json):
+ *   npx tsx scripts/jupiter-daily.ts --mark-panel=1 --cg-cache=/tmp/m3/panel-cg,/tmp/quantB/cg-cache,/tmp/m3/daily-2026-12-08/cg-cache \
+ *       [--replace=<clean test-split mint>,...]
+ *   Re-score a committed record with the clean filter from its run's scratch observations (no quote, no refit):
+ *   npx tsx scripts/jupiter-daily.ts --rescore=/tmp/m3/daily-2026-12-08 --date=2026-12-08 --cg-cache=/tmp/m3/panel-cg,/tmp/quantB/cg-cache
+ *
+ * Held-out metrics score clean panel tokens only (no pool in a shipped model's fit / calibration set, on the panel's frozen
+ * lists and on the day's list); the in-sample control tokens are scored apart (record.metricsInSample).
  *
  * Run: for each panel token, the CoinGecko token -> pools list (features of the learned-depth model, venues of the token-wide
  * model, deepest venue of the single-pool model), then Jupiter lite-api best-route quotes (quotes only, ~1 req/s): a $1 buy
@@ -38,6 +46,7 @@ import {
   plannedQuotes,
   plannedRequests,
   predictAll,
+  splitHeldOut,
   validatePanel,
   type DailyObs,
   type DailyPanel,
@@ -46,6 +55,8 @@ import {
   type TokenClass,
 } from "../src/lib/bench/daily";
 import { JupiterAbort, JupiterQuoter, type RawQuote } from "../src/lib/bench/jupiter-quoter";
+import { contamination, fitCalIndex, type FitCalPools, type FitCalSource } from "../src/lib/bench/fitcal";
+import { cachedPoolAddresses, cachedTokenPools, poolAddresses } from "./lib/cg-cache";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=") as [string, string]));
 const ROOT = process.cwd();
@@ -54,6 +65,8 @@ const SCRATCH = args.scratch ?? path.join(os.tmpdir(), "actuary-daily", DATE);
 const OUT_DIR = args["out-dir"] ?? path.join(ROOT, "data", "benchmarks", "daily");
 const PANEL_FILE = path.join(ROOT, "data", "benchmarks", "daily-panel.json");
 const BASELINE_FILE = path.join(ROOT, "data", "cache", "daily", "deff-day1.json");
+const FITCAL_FILE = path.join(ROOT, "data", "benchmarks", "fitcal-pools.json");
+const loadFitCal = async () => JSON.parse(await readFile(FITCAL_FILE, "utf8")) as FitCalPools;
 const SOL = "So11111111111111111111111111111111111111112";
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 const cal = IMPACT_CALIBRATION;
@@ -76,7 +89,7 @@ function symbolOf(r: TokenPoolsResponse, mint: string): string {
 }
 
 /** Learned-depth features and token-wide venues from a token -> pools list (the live Risk Card's rules). */
-function featuresOf(r: TokenPoolsResponse, mint: string, inputMint: string, nowSec: number): { f: TokenDepthFeatures | null; tw: TokenVenue[] } {
+function featuresOf(r: TokenPoolsResponse, mint: string, inputMint: string, nowSec: number): { f: TokenDepthFeatures | null; tw: TokenVenue[]; pools: string[] } {
   const pools = tokenPoolInputs(r, "solana");
   const f = depthFeatures(pools, mint, inputMint, cal, ldc.rules, nowSec);
   const tw = tokenVenues(pools, mint, inputMint, cal, {
@@ -86,7 +99,7 @@ function featuresOf(r: TokenPoolsResponse, mint: string, inputMint: string, nowS
     otherQuote: tcal.otherQuote,
     ...(tcal.minShareOfDeepest !== undefined ? { minShareOfDeepest: tcal.minShareOfDeepest } : {}),
   }).venues;
-  return { f, tw };
+  return { f, tw, pools: poolAddresses(r) };
 }
 
 async function mapLimit<T, R>(xs: T[], n: number, fn: (x: T, i: number) => Promise<R>): Promise<R[]> {
@@ -143,14 +156,29 @@ async function buildPanel() {
     }
     log(`fresh test-split candidates: ${extra.length}`);
   }
+  const fitcal = await loadFitCal();
+  const fcIdx = fitCalIndex(fitcal);
   const describe = async (mint: string, origin: PanelEntry["origin"]): Promise<(PanelEntry & { total: number }) | null> => {
     const inputMint = mint === SOL ? USDC : SOL;
     const r = await getTokenPools(cg, "solana", mint, { ttlSec: 60 * 86_400 });
-    const { f } = featuresOf(r, mint, inputMint, Math.floor(Date.parse("2026-12-07T12:00:00Z") / 1000));
+    const { f, pools } = featuresOf(r, mint, inputMint, Math.floor(Date.parse("2026-12-07T12:00:00Z") / 1000));
     if (!f) return null;
     // A fake listing (one venue holding more than $10M against a token of its own) is not a panel token.
     if (origin === "hash-test" && f.venues === 1 && f.totalReserveUsd > 1e7) return null;
-    return { mint, symbol: symbolOf(r, mint), inputMint, family: f.deepest.family, class: f.totalReserveUsd >= 1e6 ? "liquid" : "long-tail", origin, ...panelSizes(mint, f.totalReserveUsd), total: f.totalReserveUsd };
+    const c = contamination(pools, fcIdx);
+    return {
+      mint,
+      symbol: symbolOf(r, mint),
+      inputMint,
+      family: f.deepest.family,
+      class: f.totalReserveUsd >= 1e6 ? "liquid" : "long-tail",
+      origin,
+      ...panelSizes(mint, f.totalReserveUsd),
+      pools: [...new Set(pools)].sort(),
+      heldOut: c.clean ? "clean" : "in-sample",
+      ...(c.clean ? {} : { inSampleVia: [...new Set(c.hits.flatMap((h) => h.sources))].sort() }),
+      total: f.totalReserveUsd,
+    };
   };
   const base = (await mapLimit(testMints, 4, (m) => describe(m, "depth-test"))).filter((x): x is NonNullable<typeof x> => !!x && x.buySizesUsd.length > 0);
   const pool = (await mapLimit(extra, 4, (m) => describe(m, "hash-test").catch(() => null))).filter((x): x is NonNullable<typeof x> => !!x && x.buySizesUsd.length > 0);
@@ -187,12 +215,127 @@ async function buildPanel() {
     singlePoolBand: { impact: band, provenance: "split-conformal 5% / 95% log-ratio quantiles of the single-pool model on the depth benchmark's calibration tokens (2026-12-07), as used in its held-out table" },
     sizesUsd: [100, 1000, 10_000, 100_000],
     plannedRequests: plannedRequests(entries),
+    fitCalVersion: fitcal.version,
     entries: entries.map(({ total: _t, ...e }) => (void _t, e)),
   };
   const errs = validatePanel(panel);
   if (errs.length) throw new Error(`panel invalid: ${errs.join("; ")}`);
   await writeFile(PANEL_FILE, JSON.stringify(panel, null, 1) + "\n");
   log(`panel: ${entries.length} tokens (${base.length} depth-test + ${entries.length - base.length} hash-test), ${panel.plannedRequests} planned requests; cells ${JSON.stringify(cells)}`);
+}
+
+// ---------------------------------------------------------------- clean held-out flags (one-off, 2026-12-08)
+
+/**
+ * --mark-panel=1 --cg-cache=<dirs> [--replace=<mint>,...]: flag every panel token clean / in-sample against
+ * data/benchmarks/fitcal-pools.json, from its cached pool lists (build day and first run; no request), and replace in-sample
+ * tokens by the given clean test-split tokens (same family x class cell, no more planned requests than the token replaced).
+ */
+async function markPanel() {
+  const dirs = (args["cg-cache"] ?? "").split(",").filter(Boolean);
+  if (!dirs.length) throw new Error("--cg-cache=<dir>,... required");
+  const panel = JSON.parse(await readFile(PANEL_FILE, "utf8")) as DailyPanel;
+  const fitcal = await loadFitCal();
+  const idx = fitCalIndex(fitcal);
+  const flag = (pools: string[]) => {
+    const c = contamination(pools, idx);
+    return c.clean ? { heldOut: "clean" as const } : { heldOut: "in-sample" as const, inSampleVia: [...new Set(c.hits.flatMap((h) => h.sources))].sort() as FitCalSource[] };
+  };
+  const entries: PanelEntry[] = [];
+  for (const e of panel.entries) {
+    const pools = await cachedPoolAddresses(dirs, e.mint);
+    if (!pools.length) throw new Error(`no cached pool list for ${e.symbol || e.mint}`);
+    const rest: Omit<PanelEntry, "pools" | "heldOut" | "inSampleVia"> & Partial<PanelEntry> = { ...e };
+    delete rest.pools;
+    delete rest.heldOut;
+    delete rest.inSampleVia;
+    entries.push({ ...rest, pools, ...flag(pools) });
+  }
+  const replaced: string[] = [];
+  for (const mint of (args.replace ?? "").split(",").filter(Boolean)) {
+    if (!isTestToken(mint)) throw new Error(`${mint}: not in the test split`);
+    if (entries.some((e) => e.mint === mint)) throw new Error(`${mint}: already in the panel`);
+    const c = await cachedTokenPools(dirs, mint);
+    if (!c) throw new Error(`${mint}: no cached pool list`);
+    const inputMint = mint === SOL ? USDC : SOL;
+    const { f } = featuresOf(c.r, mint, inputMint, Math.floor(Date.parse("2026-12-07T12:00:00Z") / 1000));
+    const pools = await cachedPoolAddresses(dirs, mint);
+    const fl = flag(pools);
+    if (!f || fl.heldOut !== "clean") throw new Error(`${mint}: no venue or not clean`);
+    const e: PanelEntry = { mint, symbol: symbolOf(c.r, mint), inputMint, family: f.deepest.family, class: f.totalReserveUsd >= 1e6 ? "liquid" : "long-tail", origin: "hash-test", ...panelSizes(mint, f.totalReserveUsd), pools, ...fl };
+    const victims = entries
+      .map((x, i) => [x, i] as const)
+      .filter(([x]) => x.heldOut === "in-sample" && x.family === e.family && x.class === e.class && plannedQuotes(x) >= plannedQuotes(e))
+      .sort((a, b) => hash32(`daily:${a[0].mint}`) - hash32(`daily:${b[0].mint}`));
+    if (!victims.length) throw new Error(`${mint}: no in-sample token to replace in ${e.family}|${e.class}`);
+    const [v, i] = victims[0];
+    replaced.push(`${v.symbol || v.mint} -> ${e.symbol || e.mint} (${e.family}|${e.class})`);
+    entries[i] = e;
+  }
+  const clean = entries.filter((e) => e.heldOut === "clean").length;
+  const next: DailyPanel = {
+    ...panel,
+    ...(replaced.length ? { version: `${panel.version}-r2`, previousVersions: [...(panel.previousVersions ?? []), { version: panel.version, change: `replaced in the next version: ${replaced.join("; ")}` }] } : {}),
+    selection: {
+      ...panel.selection,
+      cleanFilter: `${clean} clean tokens (no pool of the token's CoinGecko lists of 2026-12-07 / 2026-12-08 in any shipped model's fit / calibration set, ${fitcal.version}) are the held-out panel; ${entries.length - clean} in-sample tokens are kept as an in-sample control group, scored separately.${replaced.length ? ` Replaced (2026-12-08, clean test-split candidates with a plausible venue among the cached candidates): ${replaced.join("; ")}.` : ""}`,
+    },
+    plannedRequests: plannedRequests(entries),
+    fitCalVersion: fitcal.version,
+    entries,
+  };
+  const errs = validatePanel(next);
+  if (errs.length) throw new Error(`panel invalid: ${errs.join("; ")}`);
+  await writeFile(PANEL_FILE, JSON.stringify(next, null, 1) + "\n");
+  log(`panel ${next.version}: ${clean} clean, ${entries.length - clean} in-sample; ${next.plannedRequests} planned requests${replaced.length ? `; replaced ${replaced.join("; ")}` : ""}`);
+}
+
+/**
+ * --rescore=<scratch dir of a past run> --date=<its date> [--cg-cache=<dirs>]: apply the clean held-out filter to a committed
+ * record from that run's own scored observations (obs.json) and pool lists (cg-cache, offline): no quote, no refit. Checks
+ * first that the observations reproduce the committed all-token metrics exactly.
+ */
+async function rescore() {
+  const dir = args.rescore;
+  const out = path.join(OUT_DIR, `${DATE}.json`);
+  const rec = JSON.parse(await readFile(out, "utf8")) as DailyRecord;
+  const obs = JSON.parse(await readFile(path.join(dir, "obs.json"), "utf8")) as DailyObs[];
+  const before = rec.heldOutFilter ? null : rec.metrics;
+  if (before && JSON.stringify(aggregateDay(obs)) !== JSON.stringify(before)) throw new Error("obs.json does not reproduce the committed metrics");
+  const panel = JSON.parse(await readFile(PANEL_FILE, "utf8")) as DailyPanel;
+  if (panel.version !== rec.panelVersion) throw new Error(`record ${rec.panelVersion} vs panel ${panel.version}: rescore before changing the panel`);
+  const fitcal = await loadFitCal();
+  const idx = fitCalIndex(fitcal);
+  const dirs = [path.join(dir, "cg-cache"), ...(args["cg-cache"] ?? "").split(",").filter(Boolean)];
+  const cleanOf = new Map<string, boolean>();
+  let inSampleToday = 0;
+  for (const m of new Set(obs.map((o) => o.mint))) {
+    const e = panel.entries.find((x) => x.mint === m);
+    const today = await cachedPoolAddresses([path.join(dir, "cg-cache")], m);
+    const pools = [...(e?.pools ?? (await cachedPoolAddresses(dirs, m))), ...today];
+    const clean = contamination(pools, idx).clean;
+    if (e?.heldOut === "clean" && !contamination(today, idx).clean) inSampleToday++;
+    cleanOf.set(m, clean);
+  }
+  const held = splitHeldOut(obs.map((o) => ({ ...o, clean: cleanOf.get(o.mint)! })));
+  const next: DailyRecord = {
+    ...rec,
+    coverage: { ...rec.coverage, tokensScored: held.cleanTokens, scoredQuotes: held.metrics[0].n },
+    heldOutFilter: {
+      fitCalVersion: fitcal.version,
+      cleanPanelTokens: panel.entries.filter((e) => e.heldOut === "clean").length,
+      inSamplePanelTokens: panel.entries.filter((e) => e.heldOut !== "clean").length,
+      inSampleToday,
+      inSampleTokensScored: held.inSampleTokens,
+      inSampleQuotes: held.metricsInSample[0].n,
+      rescored: `filter applied on ${new Date().toISOString().slice(0, 10)}, after the run, from its ${obs.length} scored quotes on ${cleanOf.size} tokens (the original record scored all of them as held-out)`,
+    },
+    metrics: held.metrics,
+    metricsInSample: held.metricsInSample,
+  };
+  await writeFile(`${out}.tmp`, JSON.stringify(next, null, 1) + "\n");
+  await rename(`${out}.tmp`, out);
+  log(`rescored ${out}: clean ${held.cleanTokens} tokens / ${held.metrics[0].n} quotes, in-sample ${held.inSampleTokens} / ${held.metricsInSample[0].n}`);
 }
 
 // ---------------------------------------------------------------- daily run
@@ -249,7 +392,11 @@ async function run() {
   }
   await writeFile(path.join(SCRATCH, "runs.json"), JSON.stringify({ date: DATE, solUsd, runs }));
 
-  // 3. Score.
+  // 3. Score (clean held-out tokens and the in-sample control group separately).
+  const fitcal = await loadFitCal();
+  if (fitcal.version !== panel.fitCalVersion) throw new Error(`panel flags were computed against ${panel.fitCalVersion}, fit / calibration list is ${fitcal.version}`);
+  const fcIdx = fitCalIndex(fitcal);
+  let inSampleToday = 0;
   const models = frozenModels(panel.singlePoolBand.impact);
   const obs: DailyObs[] = [];
   let pathological = 0;
@@ -270,6 +417,9 @@ async function run() {
       continue;
     }
     const { f, tw } = ft;
+    const todayClean = contamination(ft.pools, fcIdx).clean;
+    if (e.heldOut === "clean" && !todayClean) inSampleToday++;
+    const clean = e.heldOut === "clean" && todayClean;
     const d = deffAt10k(f);
     deffToday.set(e.mint, d.deffUsd);
     byClass[e.class].push(d);
@@ -290,7 +440,7 @@ async function run() {
       if (!ref?.ok) continue;
       const meas = (1 - rate(p.q) / rate(ref)) * 100;
       if (!Number.isFinite(meas)) continue;
-      obs.push({ mint: e.mint, family: e.family, class: e.class, side: p.side, sizeUsd: p.sizeUsd, measPct: Math.max(0, meas), preds: predictAll(f, tw, p.side, p.sizeUsd, 1, models) });
+      obs.push({ mint: e.mint, family: e.family, class: e.class, side: p.side, sizeUsd: p.sizeUsd, measPct: Math.max(0, meas), preds: predictAll(f, tw, p.side, p.sizeUsd, 1, models), clean });
     }
   }
   const plannedQ = panel.entries.reduce((a, e) => a + plannedQuotes(e), 0);
@@ -305,6 +455,7 @@ async function run() {
   }
   const drift = baseline ? { ...deffDrift(deffToday, new Map(Object.entries(baseline.deffUsd))), baselineDate: baseline.date } : { ...deffDrift(new Map(), new Map()), baselineDate: null };
   const med = (xs: number[]) => (xs.length ? Number(quantile(xs, 0.5).toPrecision(4)) : null);
+  const held = splitHeldOut(obs);
   const record: DailyRecord = {
     date: DATE,
     generatedAt: new Date().toISOString(),
@@ -318,13 +469,13 @@ async function run() {
       panelTokens: panel.entries.length,
       tokensWithFeatures: panel.entries.length - noVenue,
       tokensRouted: panel.entries.length - noVenue - noRoute,
-      tokensScored: new Set(obs.map((o) => o.mint)).size,
+      tokensScored: held.cleanTokens,
       pathologicalTokens: pathological,
       noVenueTokens: noVenue,
       noRouteTokens: noRoute,
       plannedQuotes: plannedQ,
       okQuotes,
-      scoredQuotes: obs.length,
+      scoredQuotes: held.metrics[0].n,
       gatedLearned,
       classChanged,
     },
@@ -332,7 +483,16 @@ async function run() {
       byClass: Object.fromEntries((["liquid", "long-tail"] as const).map((c) => [c, { tokens: byClass[c].length, medianDeffUsd: med(byClass[c].map((x) => x.deffUsd)), medianMultiple: med(byClass[c].map((x) => x.multiple)) }])) as DailyRecord["deff"]["byClass"],
       driftVsDay1: drift,
     },
-    metrics: aggregateDay(obs),
+    heldOutFilter: {
+      fitCalVersion: fitcal.version,
+      cleanPanelTokens: panel.entries.filter((e) => e.heldOut === "clean").length,
+      inSamplePanelTokens: panel.entries.filter((e) => e.heldOut !== "clean").length,
+      inSampleToday,
+      inSampleTokensScored: held.inSampleTokens,
+      inSampleQuotes: held.metricsInSample[0].n,
+    },
+    metrics: held.metrics,
+    metricsInSample: held.metricsInSample,
   };
   await writeFile(path.join(SCRATCH, "obs.json"), JSON.stringify(obs));
   await mkdir(OUT_DIR, { recursive: true });
@@ -341,11 +501,11 @@ async function run() {
   await rename(`${out}.tmp`, out);
   if (!baseline) await writeFile(path.join(OUT_DIR, "deff-day1.json"), JSON.stringify({ date: DATE, deffUsd: Object.fromEntries(deffToday) }));
   const all = record.metrics.find((g) => g.group === "all")!;
-  log(`wrote ${out}: ${obs.length} quotes on ${record.coverage.tokensScored} tokens; ${jq.requests} Jupiter requests (${jq.transientFailures} transient failures), ${Math.round((Date.now() - t0) / 1000)} s`);
+  log(`wrote ${out}: ${record.coverage.scoredQuotes} clean quotes on ${record.coverage.tokensScored} clean tokens (+ ${held.metricsInSample[0].n} in-sample control quotes on ${held.inSampleTokens}); ${jq.requests} Jupiter requests (${jq.transientFailures} transient failures), ${Math.round((Date.now() - t0) / 1000)} s`);
   for (const k of ["singlePool", "tokenWide", "learnedDepth", "gated"] as const) log(`  ${k.padEnd(12)} ${JSON.stringify(all.models[k])}`);
 }
 
-(args["build-panel"] ? buildPanel() : run()).catch((e) => {
+(args["build-panel"] ? buildPanel() : args["mark-panel"] ? markPanel() : args.rescore ? rescore() : run()).catch((e) => {
   console.error(e instanceof JupiterAbort ? `ABORT: ${e.message}` : e);
   process.exit(1);
 });

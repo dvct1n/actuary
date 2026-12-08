@@ -29,8 +29,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CoinGeckoClient, indexIncluded, mapPool } from "../src/lib/coingecko";
 import { getTokenPools, tokenPoolInputs } from "../src/lib/coingecko/token-pools";
+import { contamination, fitCalIndex, type FitCalPools } from "../src/lib/bench/fitcal";
 import {
   IMPACT_CALIBRATION,
+  TOKEN_IMPACT_CALIBRATION,
   TOKEN_IMPACT_DEFAULTS,
   calibratedCost,
   conformalQuantiles,
@@ -360,6 +362,84 @@ type OtherQuote = "all" | "base-only" | "none";
 /** Held-out rows for orders of at least this size (large enough to spread over venues). */
 const FIT_MIN_USD = 10_000;
 
+/** The held-out table (single-pool with its conformal band, the plain split, the fitted token-wide model), by group. */
+function heldOutTable(test: Obs[], k: number, hops: { major: number; other: number }, vr: Variant, qSingle: [number, number], qFor: (o: Obs) => [number, number]) {
+  const groups: Array<[string, (o: Obs) => boolean]> = [
+    ["all", () => true],
+    ["multi-venue", (o) => o.group === "multi"],
+    ["single-venue (control)", (o) => o.group === "single"],
+    ["buy", (o) => o.side === "buy"],
+    ["sell", (o) => o.side === "sell"],
+    [">= $10k", (o) => o.sizeUsd >= FIT_MIN_USD],
+    ["multi-venue >= $10k", (o) => o.group === "multi" && o.sizeUsd >= FIT_MIN_USD],
+    ...SIZES.map((s) => [`$${s.toLocaleString("en-US")}`, (o: Obs) => o.sizeUsd === s] as [string, (o: Obs) => boolean]),
+    ...SIZES.map((s) => [`multi $${s.toLocaleString("en-US")}`, (o: Obs) => o.group === "multi" && o.sizeUsd === s] as [string, (o: Obs) => boolean]),
+  ];
+  const heldOut = groups.map(([name, f]) => {
+    const os = test.filter(f);
+    return {
+      group: name,
+      n: os.length,
+      tokens: new Set(os.map((o) => o.mint)).size,
+      medianJupiterPct: median(os.map((o) => o.jupPct)),
+      singlePool: evalRows(os.map((o) => ({ pred: o.singlePct, meas: o.jupPct, band: bandAround(o.singlePct, qSingle) }))),
+      // The plain split: every venue at its CoinGecko reserve (w = 1), no unobserved depth (k = 1), fee-aware impact.
+      tokenWideNaive: evalRows(os.map((o) => ({ pred: tokenPred(o, 1, hops, NAIVE), meas: o.jupPct }))),
+      tokenWide: evalRows(os.map((o) => {
+        const p = tokenPred(o, k, hops, vr);
+        return { pred: p, meas: o.jupPct, band: bandAround(p, qFor(o)) };
+      })),
+    };
+  });
+  return heldOut;
+}
+
+/**
+ * --phase=heldout-clean: the held-out table again with the SHIPPED calibration (no refit, no request: the scratch runs and
+ * token lists of 2026-12-07), on all test tokens (must reproduce the committed table), on the clean test tokens only (none
+ * of the token's CoinGecko pools in a shipped model's fit / calibration set, data/benchmarks/fitcal-pools.json) and on the
+ * in-sample rest. Adds heldOutClean / heldOutInSample to data/benchmarks/jupiter-token-<date>.json.
+ */
+async function heldOutClean() {
+  const stored = JSON.parse(await readFile(path.join(SCRATCH, "tokens.json"), "utf8")) as TokenEntry[];
+  const R = JSON.parse(await readFile(path.join(SCRATCH, "runs.json"), "utf8")) as { date: string; runs: TokenRun[] };
+  const tcal = TOKEN_IMPACT_CALIBRATION;
+  const common = new Set(stored.filter((t) => withVenues(t, { otherQuote: "none" }).venues.length > 0).map((t) => t.mint));
+  const tokens = new Map(stored.filter((t) => common.has(t.mint)).map((t) => [t.mint, withVenues(t, { otherQuote: tcal.otherQuote, minShareOfDeepest: tcal.minShareOfDeepest ?? 0 })]));
+  const obs = observations(tokens, R.runs);
+  const vr: Variant = { measure: tcal.impactMeasure ?? "vs-ref", w: tcal.secondaryWeight ?? 1 };
+  const hops = { major: tcal.majorHopPct, other: tcal.otherHopPct };
+  const calib = obs.filter((o) => o.split === "cal");
+  const test = obs.filter((o) => o.split === "test");
+  const qSingle = conformalQuantiles(calib.map((o) => lr(o.singlePct, o.jupPct)), 0.1);
+  const qFor = (o: Obs) => (o.group === "multi" ? tcal.band.byGroup?.multi?.impact : tcal.band.byGroup?.single?.impact) ?? tcal.band.impact;
+  const file = path.join(ROOT, "data", "benchmarks", `jupiter-token-${R.date}.json`);
+  const summary = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown> & { heldOut: unknown[] };
+  const before = heldOutTable(test, tcal.depthMultiplier, hops, vr, qSingle, qFor);
+  if (JSON.stringify(before) !== JSON.stringify(summary.heldOut)) throw new Error("the shipped calibration does not reproduce the committed held-out table");
+  const fitcal = JSON.parse(await readFile(path.join(ROOT, "data", "benchmarks", "fitcal-pools.json"), "utf8")) as FitCalPools;
+  const idx = fitCalIndex(fitcal);
+  const cleanOf = new Map([...new Set(test.map((o) => o.mint))].map((m) => [m, contamination(stored.find((t) => t.mint === m)!.pools.map((p) => p.address), idx).clean]));
+  const clean = test.filter((o) => cleanOf.get(o.mint));
+  const inSample = test.filter((o) => !cleanOf.get(o.mint));
+  const tokensOf = (os: Obs[]) => new Set(os.map((o) => o.mint)).size;
+  const next = {
+    ...summary,
+    heldOutClean: {
+      filter: `clean = test tokens none of whose CoinGecko pools (2026-12-07 lists) is in a shipped model's fit / calibration set (${fitcal.version}); shipped calibration, no refit`,
+      tokens: tokensOf(clean),
+      observations: clean.length,
+      table: heldOutTable(clean, tcal.depthMultiplier, hops, vr, qSingle, qFor),
+    },
+    heldOutInSample: { filter: "the other test tokens (a pool in a fit / calibration set): in-sample control", tokens: tokensOf(inSample), observations: inSample.length, table: heldOutTable(inSample, tcal.depthMultiplier, hops, vr, qSingle, qFor) },
+  };
+  await writeFile(file, JSON.stringify(next, null, 2) + "\n");
+  console.log(`held-out reproduced; clean ${tokensOf(clean)} tokens / ${clean.length} quotes, in-sample ${tokensOf(inSample)} / ${inSample.length}`);
+  const c = (e: ReturnType<typeof evalRows>) => (e.n ? `${fmt(e.medAbsErrPp)} / ${fmt(e.medAbsLogRatio, 2)} / ${fmt(e.medLogRatio, 2)} / ${fmt(e.within2x, 2)}${e.bandCoverage !== undefined ? ` / ${fmt(e.bandCoverage, 2)}` : ""}` : "n/a");
+  for (const [name, t] of [["all", before], ["clean", next.heldOutClean.table], ["in-sample", next.heldOutInSample.table]] as const)
+    for (const h of t) console.log(`${name.padEnd(9)} ${h.group.padEnd(22)} n=${String(h.n).padStart(4)} tok=${String(h.tokens).padStart(3)} jup ${fmt(h.medianJupiterPct)} | single ${c(h.singlePool)} | naive ${c(h.tokenWideNaive)} | token-wide ${c(h.tokenWide)}`);
+}
+
 async function analyze() {
   const stored = JSON.parse(await readFile(path.join(SCRATCH, "tokens.json"), "utf8")) as TokenEntry[];
   const R = JSON.parse(await readFile(path.join(SCRATCH, "runs.json"), "utf8")) as { date: string; solUsd: number; hop: Array<{ sizeUsd: number; costPct: number }>; runs: TokenRun[] };
@@ -425,33 +505,7 @@ async function analyze() {
     calTokens: new Set(calib.map((o) => o.mint)).size,
   };
   const qFor = (o: Obs) => (o.group === "multi" ? byGroup.multi?.impact : byGroup.single?.impact) ?? tcal.band.impact;
-  const groups: Array<[string, (o: Obs) => boolean]> = [
-    ["all", () => true],
-    ["multi-venue", (o) => o.group === "multi"],
-    ["single-venue (control)", (o) => o.group === "single"],
-    ["buy", (o) => o.side === "buy"],
-    ["sell", (o) => o.side === "sell"],
-    [">= $10k", (o) => o.sizeUsd >= FIT_MIN_USD],
-    ["multi-venue >= $10k", (o) => o.group === "multi" && o.sizeUsd >= FIT_MIN_USD],
-    ...SIZES.map((s) => [`$${s.toLocaleString("en-US")}`, (o: Obs) => o.sizeUsd === s] as [string, (o: Obs) => boolean]),
-    ...SIZES.map((s) => [`multi $${s.toLocaleString("en-US")}`, (o: Obs) => o.group === "multi" && o.sizeUsd === s] as [string, (o: Obs) => boolean]),
-  ];
-  const heldOut = groups.map(([name, f]) => {
-    const os = test.filter(f);
-    return {
-      group: name,
-      n: os.length,
-      tokens: new Set(os.map((o) => o.mint)).size,
-      medianJupiterPct: median(os.map((o) => o.jupPct)),
-      singlePool: evalRows(os.map((o) => ({ pred: o.singlePct, meas: o.jupPct, band: bandAround(o.singlePct, qSingle) }))),
-      // The plain split: every venue at its CoinGecko reserve (w = 1), no unobserved depth (k = 1), fee-aware impact.
-      tokenWideNaive: evalRows(os.map((o) => ({ pred: tokenPred(o, 1, hops, NAIVE), meas: o.jupPct }))),
-      tokenWide: evalRows(os.map((o) => {
-        const p = tokenPred(o, k, hops, vr);
-        return { pred: p, meas: o.jupPct, band: bandAround(p, qFor(o)) };
-      })),
-    };
-  });
+  const heldOut = heldOutTable(test, k, hops, vr, qSingle, qFor);
   console.log("\nHeld-out (test tokens): median |err| pp / median |log ratio| / median log ratio (meas/pred) / within 2x / 90% band coverage");
   for (const h of heldOut) {
     const c = (e: ReturnType<typeof evalRows>) => `${fmt(e.medAbsErrPp)} / ${fmt(e.medAbsLogRatio, 2)} / ${fmt(e.medLogRatio, 2)} / ${fmt(e.within2x, 2)}${e.bandCoverage !== undefined ? ` / ${fmt(e.bandCoverage, 2)}` : ""}`;
@@ -533,6 +587,7 @@ async function main() {
   if (PHASE === "tokens" || PHASE === "all") await tokensPhase();
   if (PHASE === "collect" || PHASE === "all") await collect();
   if (PHASE === "analyze" || PHASE === "all") await analyze();
+  if (PHASE === "heldout-clean") await heldOutClean();
 }
 
 main().catch((e) => {

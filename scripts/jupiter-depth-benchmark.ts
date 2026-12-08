@@ -30,10 +30,13 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CoinGeckoClient, indexIncluded, mapPool } from "../src/lib/coingecko";
+import { contamination, fitCalIndex, type FitCalPools } from "../src/lib/bench/fitcal";
+import { cachedPoolAddresses } from "./lib/cg-cache";
 import { getTokenPools, tokenPoolInputs, type TokenPoolsResponse } from "../src/lib/coingecko/token-pools";
 import {
   DEPTH_FEATURES,
   IMPACT_CALIBRATION,
+  LEARNED_DEPTH_CALIBRATION,
   TOKEN_IMPACT_CALIBRATION,
   calibratedCost,
   conformalQuantiles,
@@ -457,14 +460,17 @@ const FULL: DepthFeature[] = [...DEPTH_FEATURES];
 /** Liquid: total venue reserve >= $1M (fixed before fitting). */
 const isLiquid = (o: Obs) => o.f.totalReserveUsd >= 1_000_000;
 
-async function analyze() {
+const DEPTH_RULES = {
+  minReserveUsd: TOKEN_IMPACT_CALIBRATION.minReserveUsd,
+  majorHopPct: TOKEN_IMPACT_CALIBRATION.majorHopPct,
+  otherHopPct: TOKEN_IMPACT_CALIBRATION.otherHopPct,
+  otherQuote: TOKEN_IMPACT_CALIBRATION.otherQuote,
+};
+
+/** Every labelled observation (all three sources) with its features and the two baseline predictions. */
+async function loadObservations() {
   const cg = cgClient();
-  const rules = {
-    minReserveUsd: TOKEN_IMPACT_CALIBRATION.minReserveUsd,
-    majorHopPct: TOKEN_IMPACT_CALIBRATION.majorHopPct,
-    otherHopPct: TOKEN_IMPACT_CALIBRATION.otherHopPct,
-    otherQuote: TOKEN_IMPACT_CALIBRATION.otherQuote,
-  };
+  const rules = DEPTH_RULES;
   const featCache = new Map<string, { f: TokenDepthFeatures | null; tw: TokenVenue[] }>();
   const feats = async (mint: string, inputMint: string) => {
     const key = `${mint}|${inputMint}`;
@@ -534,6 +540,53 @@ async function analyze() {
   const nTok = new Map<string, number>();
   for (const o of obs) nTok.set(o.mint, (nTok.get(o.mint) ?? 0) + 1);
   const all: Obs[] = obs.map((o) => ({ ...o, weight: 1 / Math.sqrt(nTok.get(o.mint)!) }));
+  return { all, excluded, requests };
+}
+
+/** The held-out table: single-pool (its conformal band on the calibration tokens), token-wide, v3 and gated, by group. */
+function heldOutTable(test: Obs[], calib: Obs[], ldc: LearnedDepthCalibration) {
+  const tokensOf = (os: Obs[]) => new Set(os.map((o) => o.mint)).size;
+  const v3 = (o: Obs) => {
+    const p = relImpactPct(learnedImpactPct(o.sizeUsd, o.f, ldc, cal, o.side) / 100, learnedImpactPct(o.refUsd, o.f, ldc, cal, o.side) / 100);
+    return { pred: p, band: bandAround(p, ldc.band.bySize?.[depthSizeBucket(o.sizeUsd)]?.impact ?? ldc.band.impact) };
+  };
+  const qSingle = conformalQuantiles(calib.map((o) => lr(o.singlePct, o.measPct)), 0.1);
+  const tcal = TOKEN_IMPACT_CALIBRATION;
+  const qTw = (o: Obs) => (o.twVenues.length > 1 ? tcal.band.byGroup?.multi?.impact : tcal.band.byGroup?.single?.impact) ?? tcal.band.impact;
+  const groups: Array<[string, (o: Obs) => boolean]> = [
+    ["all", () => true],
+    ["multi-venue", (o) => o.twVenues.length >= 2],
+    ["single-venue", (o) => o.twVenues.length === 1],
+    ...SIZES.map((s) => [`$${s.toLocaleString("en-US")}`, (o: Obs) => o.sizeUsd === s] as [string, (o: Obs) => boolean]),
+    ["liquid (venue reserve >= $1M)", isLiquid],
+    ["long-tail (< $1M)", (o) => !isLiquid(o)],
+    ...SIZES.map((s) => [`liquid $${s.toLocaleString("en-US")}`, (o: Obs) => isLiquid(o) && o.sizeUsd === s] as [string, (o: Obs) => boolean]),
+    ...SIZES.map((s) => [`long-tail $${s.toLocaleString("en-US")}`, (o: Obs) => !isLiquid(o) && o.sizeUsd === s] as [string, (o: Obs) => boolean]),
+    ["listed on CoinGecko", (o) => o.f.raw.listed === 1],
+    ["not listed", (o) => o.f.raw.listed !== 1],
+    ["buys", (o) => o.side === "buy"],
+    ["sells", (o) => o.side === "sell"],
+  ];
+  const heldOut = groups.map(([name, g]) => {
+    const os = test.filter(g);
+    return {
+      group: name,
+      n: os.length,
+      tokens: tokensOf(os),
+      medianJupiterPct: os.length ? median(os.map((o) => o.measPct)) : NaN,
+      singlePool: evalRows(os.map((o) => ({ pred: o.singlePct, meas: o.measPct, band: bandAround(o.singlePct, qSingle) }))),
+      tokenWide: evalRows(os.filter((o) => Number.isFinite(o.tokenWidePct)).map((o) => ({ pred: o.tokenWidePct, meas: o.measPct, band: bandAround(o.tokenWidePct, qTw(o)) }))),
+      learnedDepth: evalRows(os.map((o) => ({ meas: o.measPct, ...v3(o) }))),
+      // As the card uses it (added after the first look at this table): learned depth for liquid tokens, the token-wide
+      // model (else single-pool) for the rest.
+      gated: evalRows(os.map((o) => (isLiquid(o) ? { meas: o.measPct, ...v3(o) } : Number.isFinite(o.tokenWidePct) ? { pred: o.tokenWidePct, meas: o.measPct, band: bandAround(o.tokenWidePct, qTw(o)) } : { pred: o.singlePct, meas: o.measPct, band: bandAround(o.singlePct, qSingle) }))),
+    };
+  });
+  return heldOut;
+}
+
+async function analyze() {
+  const { all, excluded, requests } = await loadObservations();
   const by = (s: Split) => all.filter((o) => o.split === s);
   const train = by("train");
   const calib = by("cal");
@@ -639,7 +692,7 @@ async function analyze() {
     version: `jupiter-depth-2026-12-07`,
     fittedOn: "2026-12-07",
     model: { ...model, mean: round(model.mean), sd: round(model.sd), coef: round(model.coef), slopeCoef: round(model.slopeCoef ?? []), intercept: Number(model.intercept.toFixed(6)), sizeSlope: Number(model.sizeSlope.toFixed(6)), sizeCenter: Number((model.sizeCenter ?? 0).toFixed(6)), ...(model.floorPct !== undefined ? { floorPct: Number(model.floorPct.toFixed(6)) } : {}), impute: Object.fromEntries(Object.entries(impute).map(([k, v]) => [k, Number(v!.toFixed(6))])) },
-    rules,
+    rules: DEPTH_RULES,
     logRatioRange: [-6, 8],
     // Gate added after the first held-out evaluation (see the METHODOLOGY section): liquid tokens only.
     gate: { minTotalReserveUsd: 1_000_000 },
@@ -654,9 +707,6 @@ async function analyze() {
     const p = relImpactPct(learnedImpactPct(o.sizeUsd, o.f, ldc, cal, o.side) / 100, learnedImpactPct(o.refUsd, o.f, ldc, cal, o.side) / 100);
     return { pred: p, band: bandAround(p, ldc.band.bySize?.[depthSizeBucket(o.sizeUsd)]?.impact ?? ldc.band.impact) };
   };
-  const qSingle = conformalQuantiles(calib.map((o) => lr(o.singlePct, o.measPct)), 0.1);
-  const tcal = TOKEN_IMPACT_CALIBRATION;
-  const qTw = (o: Obs) => (o.twVenues.length > 1 ? tcal.band.byGroup?.multi?.impact : tcal.band.byGroup?.single?.impact) ?? tcal.band.impact;
   const calCoverage = evalRows(calib.map((o) => ({ meas: o.measPct, ...v3(o) }))).bandCoverage;
 
   if (args.test !== "1") {
@@ -664,35 +714,7 @@ async function analyze() {
     return;
   }
   // Held-out (test tokens; evaluated once with the chosen model).
-  const groups: Array<[string, (o: Obs) => boolean]> = [
-    ["all", () => true],
-    ["multi-venue", (o) => o.twVenues.length >= 2],
-    ["single-venue", (o) => o.twVenues.length === 1],
-    ...SIZES.map((s) => [`$${s.toLocaleString("en-US")}`, (o: Obs) => o.sizeUsd === s] as [string, (o: Obs) => boolean]),
-    ["liquid (venue reserve >= $1M)", isLiquid],
-    ["long-tail (< $1M)", (o) => !isLiquid(o)],
-    ...SIZES.map((s) => [`liquid $${s.toLocaleString("en-US")}`, (o: Obs) => isLiquid(o) && o.sizeUsd === s] as [string, (o: Obs) => boolean]),
-    ...SIZES.map((s) => [`long-tail $${s.toLocaleString("en-US")}`, (o: Obs) => !isLiquid(o) && o.sizeUsd === s] as [string, (o: Obs) => boolean]),
-    ["listed on CoinGecko", (o) => o.f.raw.listed === 1],
-    ["not listed", (o) => o.f.raw.listed !== 1],
-    ["buys", (o) => o.side === "buy"],
-    ["sells", (o) => o.side === "sell"],
-  ];
-  const heldOut = groups.map(([name, g]) => {
-    const os = test.filter(g);
-    return {
-      group: name,
-      n: os.length,
-      tokens: tokensOf(os),
-      medianJupiterPct: os.length ? median(os.map((o) => o.measPct)) : NaN,
-      singlePool: evalRows(os.map((o) => ({ pred: o.singlePct, meas: o.measPct, band: bandAround(o.singlePct, qSingle) }))),
-      tokenWide: evalRows(os.filter((o) => Number.isFinite(o.tokenWidePct)).map((o) => ({ pred: o.tokenWidePct, meas: o.measPct, band: bandAround(o.tokenWidePct, qTw(o)) }))),
-      learnedDepth: evalRows(os.map((o) => ({ meas: o.measPct, ...v3(o) }))),
-      // As the card uses it (added after the first look at this table): learned depth for liquid tokens, the token-wide
-      // model (else single-pool) for the rest.
-      gated: evalRows(os.map((o) => (isLiquid(o) ? { meas: o.measPct, ...v3(o) } : Number.isFinite(o.tokenWidePct) ? { pred: o.tokenWidePct, meas: o.measPct, band: bandAround(o.tokenWidePct, qTw(o)) } : { pred: o.singlePct, meas: o.measPct, band: bandAround(o.singlePct, qSingle) }))),
-    };
-  });
+  const heldOut = heldOutTable(test, calib, ldc);
   console.log("\nHeld-out (test tokens): median |err| pp / median |log ratio| / median log ratio (jup/pred) / within 2x / 90% band coverage");
   const cell = (e: ReturnType<typeof evalRows>) =>
     e.n ? `${fmt(e.medAbsErrPp)} / ${fmt(e.medAbsLogRatio, 2)} / ${fmt(e.medLogRatio, 2)} / ${fmt(e.within2x, 2)} / ${fmt(e.bandCoverage, 2)}` : "n/a";
@@ -773,11 +795,50 @@ async function analyze() {
   }
 }
 
+/**
+ * --phase=heldout-clean: the held-out table again, with the SHIPPED calibration (no refit, no request: the scratch runs and
+ * CoinGecko cache of the 2026-12-07 run), (1) on all test tokens (must reproduce the committed table), (2) on the clean test
+ * tokens only (no pool of the token's pool list in any model's fit / calibration set, data/benchmarks/fitcal-pools.json) and
+ * (3) on the in-sample rest. Adds heldOutClean / heldOutInSample to data/benchmarks/jupiter-depth-2026-12-07.json.
+ */
+async function heldOutClean() {
+  const { all } = await loadObservations();
+  const test = all.filter((o) => o.split === "test");
+  const calib = all.filter((o) => o.split === "cal");
+  const file = path.join(process.cwd(), "data", "benchmarks", "jupiter-depth-2026-12-07.json");
+  const summary = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown> & { heldOut: unknown[] };
+  const before = heldOutTable(test, calib, LEARNED_DEPTH_CALIBRATION);
+  if (JSON.stringify(before) !== JSON.stringify(summary.heldOut)) throw new Error("the shipped calibration does not reproduce the committed held-out table");
+  const fitcal = JSON.parse(await readFile(path.join(process.cwd(), "data", "benchmarks", "fitcal-pools.json"), "utf8")) as FitCalPools;
+  const idx = fitCalIndex(fitcal);
+  const cleanOf = new Map<string, boolean>();
+  for (const m of new Set(test.map((o) => o.mint))) {
+    const pools = await cachedPoolAddresses([path.join(SCRATCH, "cg-cache")], m);
+    if (!pools.length) throw new Error(`no cached pool list for ${m}`);
+    cleanOf.set(m, contamination(pools, idx).clean);
+  }
+  const clean = test.filter((o) => cleanOf.get(o.mint));
+  const inSample = test.filter((o) => !cleanOf.get(o.mint));
+  const tokensOf = (os: Obs[]) => new Set(os.map((o) => o.mint)).size;
+  const filter = `clean = test tokens none of whose CoinGecko pools (2026-12-07 lists) is in a shipped model's fit / calibration set (${fitcal.version}); shipped calibration, no refit`;
+  const next = {
+    ...summary,
+    heldOutClean: { filter, tokens: tokensOf(clean), observations: clean.length, table: heldOutTable(clean, calib, LEARNED_DEPTH_CALIBRATION) },
+    heldOutInSample: { filter: "the other test tokens (a pool in a fit / calibration set): in-sample control", tokens: tokensOf(inSample), observations: inSample.length, table: heldOutTable(inSample, calib, LEARNED_DEPTH_CALIBRATION) },
+  };
+  await writeFile(file, JSON.stringify(next, null, 2) + "\n");
+  console.log(`held-out reproduced; clean ${tokensOf(clean)} tokens / ${clean.length} quotes, in-sample ${tokensOf(inSample)} / ${inSample.length}`);
+  const cell = (e: ReturnType<typeof evalRows>) => (e.n ? `${fmt(e.medAbsErrPp)} / ${fmt(e.medAbsLogRatio, 2)} / ${fmt(e.within2x, 2)} / ${fmt(e.bandCoverage, 2)}` : "n/a");
+  for (const [name, t] of [["all", before], ["clean", next.heldOutClean.table], ["in-sample", next.heldOutInSample.table]] as const)
+    for (const h of t) console.log(`${name.padEnd(9)} ${h.group.padEnd(30)} n=${String(h.n).padStart(4)} tok=${String(h.tokens).padStart(3)} jup ${fmt(h.medianJupiterPct)} | ${cell(h.singlePool)} | ${cell(h.tokenWide)} | ${cell(h.learnedDepth)} | ${cell(h.gated)}`);
+}
+
 async function main() {
   await mkdir(SCRATCH, { recursive: true });
   if (PHASE === "tokens") await tokensPhase();
   else if (PHASE === "collect") await collect();
   else if (PHASE === "analyze") await analyze();
+  else if (PHASE === "heldout-clean") await heldOutClean();
   else throw new Error(`unknown phase ${PHASE}`);
 }
 

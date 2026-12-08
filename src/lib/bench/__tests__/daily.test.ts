@@ -18,16 +18,20 @@ import {
   predictAll,
   renderDailyMarkdown,
   replaceBetweenMarkers,
+  splitHeldOut,
   validatePanel,
   type DailyObs,
   type DailyPanel,
   type DailyRecord,
   type Predictions,
 } from "../daily";
+import { FIT_CAL_SOURCES, contamination, fitCalIndex, type FitCalPools } from "../fitcal";
 
 const ROOT = process.cwd();
 const panel = JSON.parse(readFileSync(path.join(ROOT, "data/benchmarks/daily-panel.json"), "utf8")) as DailyPanel;
 const SOL = "So11111111111111111111111111111111111111112";
+const fitcal = JSON.parse(readFileSync(path.join(ROOT, "data/benchmarks/fitcal-pools.json"), "utf8")) as FitCalPools;
+const readBench = <T,>(f: string) => JSON.parse(readFileSync(path.join(ROOT, "data/benchmarks", f), "utf8")) as T;
 
 function records(): DailyRecord[] {
   const dir = path.join(ROOT, "data/benchmarks/daily");
@@ -55,9 +59,43 @@ describe("daily panel", () => {
   it("holds only test-split tokens (the token benchmarks' hash), no reserves or prices", () => {
     for (const e of panel.entries) {
       expect(hash32(`tok:${e.mint}`) % 100).toBeGreaterThanOrEqual(70);
-      expect(Object.keys(e).sort()).toEqual(["buySizesUsd", "class", "family", "inputMint", "mint", "origin", "sellSizesUsd", "symbol"]);
+      const keys = ["buySizesUsd", "class", "family", "heldOut", "inputMint", "mint", "origin", "pools", "sellSizesUsd", "symbol", ...(e.heldOut === "in-sample" ? ["inSampleVia"] : [])];
+      expect(Object.keys(e).sort()).toEqual(keys.sort());
     }
-    expect(panel.entries.filter((e) => e.origin === "depth-test").length).toBe(94);
+    expect(panel.entries.filter((e) => e.origin === "depth-test").length).toBeGreaterThanOrEqual(90);
+  });
+  it("clean held-out tokens have no pool in any model's fit / calibration set; the in-sample control tokens do", () => {
+    expect(panel.fitCalVersion).toBe(fitcal.version);
+    const idx = fitCalIndex(fitcal);
+    const clean = panel.entries.filter((e) => e.heldOut === "clean");
+    expect(clean.length).toBeGreaterThanOrEqual(50);
+    for (const e of clean) {
+      expect(e.pools.length).toBeGreaterThan(0);
+      expect(contamination(e.pools, idx).hits).toEqual([]);
+      for (const p of e.pools) for (const s of FIT_CAL_SOURCES) expect(fitcal.sources[s].pools).not.toContain(p);
+    }
+    for (const e of panel.entries.filter((x) => x.heldOut === "in-sample")) {
+      const c = contamination(e.pools, idx);
+      expect(c.clean).toBe(false);
+      expect(e.inSampleVia).toEqual([...new Set(c.hits.flatMap((h) => h.sources))].sort());
+    }
+  });
+});
+
+describe("fit / calibration pool list", () => {
+  it("holds exactly the single-pool model's train-fit / train-cal pools and the token-wide fit tokens' venues", () => {
+    const r2 = readBench<{ calibration: { version: string }; pools: Array<{ address: string; split: string }> }>("jupiter-2026-12-07-run2.json");
+    expect(r2.calibration.version).toBe(IMPACT_CALIBRATION.version);
+    const train = new Set(r2.pools.filter((p) => p.split.startsWith("train")).map((p) => p.address));
+    expect(new Set(fitcal.sources.singlePool.pools)).toEqual(train);
+    const tok = readBench<{ tokens: Array<{ split: string; venueList: Array<{ address: string }> }> }>("jupiter-token-2026-12-07.json");
+    expect(new Set(fitcal.sources.tokenWide.pools)).toEqual(new Set(tok.tokens.filter((t) => t.split !== "test").flatMap((t) => t.venueList.map((v) => v.address))));
+    expect(fitcal.sources.learnedDepth.pools.length).toBeGreaterThan(100);
+  });
+  it("contamination flags any shared pool and names the models", () => {
+    const idx = fitCalIndex({ ...fitcal, sources: { singlePool: { description: "", pools: ["A", "B"] }, tokenWide: { description: "", pools: ["B"] }, learnedDepth: { description: "", pools: [] } } });
+    expect(contamination(["X", "Y"], idx).clean).toBe(true);
+    expect(contamination(["X", "B", "B"], idx).hits).toEqual([{ pool: "B", sources: ["singlePool", "tokenWide"] }]);
   });
   it("covers every family x class cell it was built from, both classes, both sides and every size", () => {
     expect(new Set(panel.entries.map((e) => e.class))).toEqual(new Set(["liquid", "long-tail"]));
@@ -66,6 +104,17 @@ describe("daily panel", () => {
       expect(panel.entries.some((e) => e.buySizesUsd.includes(s))).toBe(true);
       expect(panel.entries.some((e) => e.sellSizesUsd.includes(s))).toBe(true);
     }
+  });
+});
+
+describe("held-out benchmark tables", () => {
+  it.each(["jupiter-depth-2026-12-07.json", "jupiter-token-2026-12-07.json"])("%s: clean + in-sample tables partition the test tokens", (f) => {
+    type T = { heldOut: Array<{ group: string; n: number; tokens: number }>; heldOutClean: { tokens: number; observations: number; table: T["heldOut"] }; heldOutInSample: { tokens: number; observations: number; table: T["heldOut"] } };
+    const b = readBench<T>(f);
+    const all = b.heldOut.find((g) => g.group === "all")!;
+    expect(b.heldOutClean.observations + b.heldOutInSample.observations).toBe(all.n);
+    expect(b.heldOutClean.tokens + b.heldOutInSample.tokens).toBe(all.tokens);
+    expect(b.heldOutClean.table.find((g) => g.group === "all")!.n).toBe(b.heldOutClean.observations);
   });
 });
 
@@ -107,9 +156,9 @@ describe("metrics", () => {
   });
   it("aggregateDay groups by class, family, size and side", () => {
     const obs: DailyObs[] = [
-      { mint: "a", family: "clmm", class: "liquid", side: "buy", sizeUsd: 100, measPct: 0.1, preds: preds(0.1) },
-      { mint: "a", family: "clmm", class: "liquid", side: "sell", sizeUsd: 100_000, measPct: 2, preds: preds(1) },
-      { mint: "b", family: "cpmm", class: "long-tail", side: "buy", sizeUsd: 10_000, measPct: 5, preds: preds(5) },
+      { mint: "a", family: "clmm", class: "liquid", side: "buy", sizeUsd: 100, measPct: 0.1, preds: preds(0.1), clean: true },
+      { mint: "a", family: "clmm", class: "liquid", side: "sell", sizeUsd: 100_000, measPct: 2, preds: preds(1), clean: true },
+      { mint: "b", family: "cpmm", class: "long-tail", side: "buy", sizeUsd: 10_000, measPct: 5, preds: preds(5), clean: false },
     ];
     const g = aggregateDay(obs);
     const by = (n: string) => g.find((x) => x.group === n)!;
@@ -121,6 +170,13 @@ describe("metrics", () => {
     expect(by("sells").n).toBe(1);
     expect(by("liquid $100k").models.gated.medAbsErrPp).toBeCloseTo(1, 6);
     for (const k of MODEL_KEYS) expect(by("all").models[k].n).toBe(3);
+    const h = splitHeldOut(obs);
+    expect(h.metrics[0].group).toBe("all");
+    expect(h.metrics[0].n).toBe(2);
+    expect(h.cleanTokens).toBe(1);
+    expect(h.metricsInSample[0].n).toBe(1);
+    expect(h.inSampleTokens).toBe(1);
+    expect(splitHeldOut([]).metrics[0]).toMatchObject({ group: "all", n: 0 });
   });
   it("deffDrift: per-token log ratio vs day 1, tokens missing on either day skipped", () => {
     const d = deffDrift(new Map([["a", 200], ["b", 100], ["c", 50]]), new Map([["a", 100], ["b", 100]]));
@@ -170,7 +226,7 @@ describe("report", () => {
       solUsd: 100,
       coverage: { tokensScored: 1, panelTokens: 1, scoredQuotes: n, plannedQuotes: n, pathologicalTokens: 0, gatedLearned: 0 },
       deff: { driftVsDay1: { tokens: 0, medianLogRatio: null, medianAbsLogRatio: null, p90AbsLogRatio: null, baselineDate: null } },
-      metrics: aggregateDay(Array.from({ length: n }, (_, i) => ({ mint: `m${i}`, family: "clmm", class: "liquid", side: "buy", sizeUsd: 100, measPct: 1 + err, preds: preds(1) }) as DailyObs)),
+      metrics: aggregateDay(Array.from({ length: n }, (_, i) => ({ mint: `m${i}`, family: "clmm", class: "liquid", side: "buy", sizeUsd: 100, measPct: 1 + err, preds: preds(1), clean: true }) as DailyObs)),
     }) as unknown as DailyRecord;
   it("pools days with quote-count weights", () => {
     const p = pooledMetrics([rec("2026-12-08", 3, 1), rec("2026-12-09", 1, 3)]);
@@ -200,7 +256,11 @@ describe("committed / staged daily records", () => {
     for (const r of rs) expect(doc).toContain(`| ${r.date} |`);
   });
   it.each(rs.map((r) => [r.date, r] as const))("%s: consistent aggregates, within budget", (_d, r) => {
-    expect(r.panelVersion).toBe(panel.version);
+    expect([panel.version, ...(panel.previousVersions ?? []).map((v) => v.version)]).toContain(r.panelVersion);
+    // Held-out metrics are the clean tokens'; the in-sample control group is reported apart.
+    expect(r.heldOutFilter.fitCalVersion).toBe(fitcal.version);
+    expect(r.metricsInSample.find((g) => g.group === "all")!.n).toBe(r.heldOutFilter.inSampleQuotes);
+    expect(r.coverage.tokensScored + r.heldOutFilter.inSampleTokensScored).toBeLessThanOrEqual(r.coverage.panelTokens);
     expect(r.jupiterRequests).toBeLessThanOrEqual(DAILY_REQUEST_BUDGET);
     const c = r.coverage;
     expect(c.scoredQuotes).toBeLessThanOrEqual(c.okQuotes);

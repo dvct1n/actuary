@@ -38,7 +38,11 @@ was still open at snapshot time stays in. The backtest universe (`getUniverse()`
 drops that still-open bar (`prepareCandles(candles, asOf)`, the same convention live risk cards use) and then
 excludes the pool as `noCandles`. 21 pools in the snapshot have only the open bar; 11 of them pass train's other
 filters, hence 2,701 − 11 = 2,690. Those 11 pools have no finished day to trade on, so they could never produce a
-backtest signal; we document the gap instead of changing either universe.
+backtest signal; we document the gap instead of changing either universe. Exclusions by reason (first matching rule):
+survival model 459 = 60 major base + 128 late start + 271 never active (`data/models/eval-latest.json`); backtest
+universe 470 = 21 no finished candle + 59 major base + 127 late start + 263 never active
+(`data/precomputed/dataset-meta.json`). The 21 open-bar-only pools are dropped first in the backtest, so 10 of them no
+longer count under the other rules (1 major base, 1 late start, 8 never active) and 11 passed them.
 
 **Versions in a backtest response.** The top-level `dataVersion` of `/api/backtest` is the snapshot's
 `dataVersion` (core `dataVersion()` over all 3,160 pools; the same value as the model's `dataVersion` and

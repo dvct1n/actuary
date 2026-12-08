@@ -297,7 +297,10 @@ snapshot, so the card shows a $0 Kelly cap and "no positive edge found historica
 
 - **Survivorship in the listing itself.** Pools come from CoinGecko's megafilter by age cohort (3,160 pools). We cannot tell how many
   dead pools the index no longer lists, so the true graveyard is probably larger and our survival curves are likely optimistic.
-  459 pools were excluded from the model: 60 with a major base token, 128 whose first candle is more than 30 days after creation, 271 that were never active.
+  The survival model excludes 459 of them (`data/models/eval-latest.json`): 60 with a major base token, 128 whose first candle is more than 30 days
+  after creation, 271 that were never active. The backtest universe excludes 470 (`data/precomputed/dataset-meta.json`): 59 major base, 127 late
+  start, 263 never active and 21 whose only candle is the still-open daily bar, which it drops first
+  ([two universe sizes](docs/METHODOLOGY.md#data)).
 - **The death definition is ours.** Death = a daily close at or below 5% of the running peak that never recovers above 10% of that peak, or no day with
   at least $100 of volume for 14 days. Inactivity is the larger cause (1,213 vs 1,001 crashes). Launchpad bonding-curve pools that graduate to another pool
   are treated as censored by a heuristic (last close near the peak and at least 5x the first open), which can misclassify.

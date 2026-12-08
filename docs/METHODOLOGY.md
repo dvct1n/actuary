@@ -959,9 +959,10 @@ The card fetches the token's pool list (CoinGecko token → pools, a 10-minute i
 not queue behind the card's other CoinGecko requests, at most 1 s of extra wait after the other requests; a late list
 still fills the cache), adds the card's own pool when it is missing (with its probe-measured fee when there is one),
 and shows **"Token-wide impact (all N pools)"** with its 90% band in the "Model vs Jupiter" section, next to the
-single-pool model and Jupiter. The divergence flag ("Jupiter is inside the band" / "Diverges") now compares Jupiter
-with the token-wide band. Verdict and sizing still use Jupiter when it answers; without Jupiter they use the
-token-wide estimate (and its 2% impact cap, by bisection on size), else the single-pool model, and the caveat says which.
+single-pool model and Jupiter. Verdict and sizing use Jupiter when it answers. **Since 2026-12-08 the token-wide
+estimate is reference only** (`TOKEN_WIDE_AS_FALLBACK = false`): on the clean held-out tokens it is slightly worse than
+the single-pool model, so without Jupiter the card uses the single-pool model and the divergence flag compares Jupiter
+with the single-pool band. Before that change the token-wide estimate was the fallback and drove the flag.
 
 Before / after on the two reference pools (local `npm start`, live quotes minutes apart, so Jupiter and the probe-anchored
 single-pool number move between runs; impact %):
@@ -1029,8 +1030,9 @@ venue, 7 with no route. Of the 310 tokens, 124 are "liquid" (venue reserves >= $
   venue reserve is >= $1M (`learnedDepthApplies`, gate `minTotalReserveUsd` = 1,000,000). The clean held-out evaluation
   (below) showed v3 losing to the single-pool model even on liquid clean tokens, so `LEARNED_DEPTH_AS_FALLBACK = false`
   in `src/lib/server/riskcard.ts`: the Risk Card shows the v3 number labelled "reference only" for every token, and the
-  fallback without Jupiter is the token-wide model (or the single-pool model). With Jupiter available, verdict and sizing
-  use Jupiter; the divergence flag compares Jupiter with the fallback model's band. The daily benchmark still reports the
+  fallback without Jupiter is the single-pool model: the token-wide model is also slightly worse than it on clean tokens
+  (liquid 0.23 vs 0.19, multi-venue 0.71 vs 0.67), so `TOKEN_WIDE_AS_FALLBACK = false` too and both are shown "reference
+  only". With Jupiter available, verdict and sizing use Jupiter; the divergence flag compares Jupiter with the fallback model's band. The daily benchmark still reports the
   "gated (v3 if liquid)" column so the rule can be re-enabled if clean data ever supports it.
 - Fitted D_eff / R_deep at $10k: liquid tokens median 0.99 (p10 0.71, p90 36.2; the tail is the proprietary-venue
   tokens), long-tail median 1.10 (p10 0.39, p90 1.43).

@@ -183,7 +183,7 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   coverage 61%, $1M (3 points). The backtest's honest mode uses this model (since bt3). Tables and caveats:
   [METHODOLOGY](docs/METHODOLOGY.md#cost-model-vs-jupiter).
 - **Token-wide impact.** The Risk Card also splits the order across all of the token's CoinGecko pools (`src/lib/core/token-impact.ts`,
-  water-filling on marginal cost; fallback cost when Jupiter is unavailable); on 34 test tokens vs Jupiter's best route it is only
+  water-filling on marginal cost; shown for reference, not the fallback since 2026-12-08: on clean held-out tokens it is slightly worse than the single-pool model, liquid median |log ratio| 0.23 vs 0.19); on 34 test tokens vs Jupiter's best route it is only
   slightly better than the single-pool model (median |log ratio| 0.86 vs 0.97 at $100k) because most of the missing depth sits in venues
   CoinGecko does not list. Only 8 of those 34 tokens are clean held-out (no pool in any model's fit / calibration set), too few
   to confirm even that ([METHODOLOGY](docs/METHODOLOGY.md#token-wide-impact)).
@@ -192,7 +192,7 @@ Every panel shows "Data: CoinGecko, Powered by CoinGecko API" with a link to htt
   tokens (median |log ratio| at $100k 0.57 vs 0.97 single-pool), but 51 of them trade in a pool that fitted or calibrated the models;
   on the clean liquid tokens it is worse than the single-pool model (0.29 vs 0.19 over all sizes, 0.41 vs 0.15 at $100k).
   So since 2026-12-08 the Risk Card shows v3 for reference only and never uses it as the fallback cost; without Jupiter
-  the fallback is the token-wide model, else the single-pool model. A daily benchmark on a fixed panel keeps scoring it on
+  the fallback is the single-pool model (Shin's choice on the clean numbers). A daily benchmark on a fixed panel keeps scoring it on
   clean tokens ([METHODOLOGY](docs/METHODOLOGY.md#learned-effective-depth-v3)).
 - **Mainnet swap is gated.** The "Swap via Jupiter (mainnet)" button stays disabled unless `NEXT_PUBLIC_ENABLE_MAINNET_SWAP=true`
   **and** `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`. The shipped configuration is devnet and paper trading.

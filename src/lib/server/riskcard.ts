@@ -177,6 +177,9 @@ export interface VerdictInput {
 
 /** v3 learned depth as the no-Jupiter fallback for liquid tokens. Off: it lost to the single-pool model on clean held-out tokens. */
 export const LEARNED_DEPTH_AS_FALLBACK = false;
+/** Token-wide model as the no-Jupiter fallback. Off (Shin, 2026-12-08): on the 43 clean held-out tokens it is slightly worse than
+ * the single-pool model in every group (liquid median |log ratio| 0.23 vs 0.19), so the single-pool model is the fallback. */
+export const TOKEN_WIDE_AS_FALLBACK = false;
 
 export const NO_EDGE_NOTE =
   "Sizing note: no positive edge found historically for pools like this (empirical Kelly 0, max size $0); any size is speculation. The verdict above reflects this pool's own risk, not expected profit.";
@@ -425,9 +428,9 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
         out.push(
           `On-chain depth differs from the learned-depth estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside its ${Math.round(l.bandLevel * 100)}% band (${lBand}).`,
         );
-    } else if (t ? j.withinTokenBand === false : !j.withinModelBand)
+    } else if (t && card.modelBasis === "token-wide" ? j.withinTokenBand === false : !j.withinModelBand)
       out.push(
-        t
+        t && card.modelBasis === "token-wide"
           ? `On-chain depth differs from the token-wide estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside the ${Math.round(t.bandLevel * 100)}% band over all ${t.venues} pools (${tBand}). ` +
               "Jupiter may route through venues CoinGecko does not list, or a pool's liquidity sits in a narrow price range."
           : `On-chain depth differs from the TVL-based estimate: Jupiter's impact ${j.priceImpactPct.toFixed(2)}% is outside the model's ${Math.round(m.bandLevel * 100)}% band (${band}). ` +
@@ -447,7 +450,8 @@ export function costCaveats(card: Pick<RiskCard, "costSource" | "modelCost" | "j
   } else {
     out.push(
       `No live Jupiter quote (no route, error or timeout): price impact and the impact cap are the ${est}. ` +
-        "Concentrated-liquidity pools can deviate a lot from a TVL-based estimate, especially for trades above about 1% of TVL.",
+        "Concentrated-liquidity pools can deviate a lot from a TVL-based estimate, especially for trades above about 1% of TVL." +
+        (t || l ? ` For reference only (less accurate on clean held-out tokens): ${[t ? tEst : "", l ? lEst : ""].filter(Boolean).join("; ")}.` : ""),
     );
   }
   return out;
@@ -597,10 +601,10 @@ export function assembleRiskCard(x: AssembleInput): RiskCardResponse {
       };
     }
   }
-  // Fallback cost without Jupiter: the token-wide model when it has an estimate, else the single-pool model (the learned
-  // depth would be used for a liquid token only if LEARNED_DEPTH_AS_FALLBACK were on) (docs/METHODOLOGY.md, "Learned depth"). With
-  // Jupiter, the verdict uses Jupiter.
-  const modelBasis: RiskCard["modelBasis"] = learnedCost?.applies ? "learned-depth" : tokenCost ? "token-wide" : "single-pool";
+  // Fallback cost without Jupiter: the single-pool model, the best of the three on clean held-out tokens. The token-wide and
+  // learned-depth estimates are shown for reference; each is the fallback only if its switch above is on
+  // (docs/METHODOLOGY.md, "Clean held-out"). With Jupiter, the verdict uses Jupiter.
+  const modelBasis: RiskCard["modelBasis"] = learnedCost?.applies ? "learned-depth" : TOKEN_WIDE_AS_FALLBACK && tokenCost ? "token-wide" : "single-pool";
   const fb = modelBasis === "learned-depth" ? learnedCost! : modelBasis === "token-wide" ? tokenCost! : null;
   const fbImpact = fb ? fb.priceImpactPct : mc.impactPct;
   const fbSlippage = fb ? fb.slippagePct : mc.slippagePct;

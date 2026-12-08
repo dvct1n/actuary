@@ -39,7 +39,7 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
   const lBand = l ? `${l.impactBandPct[0].toFixed(2)}-${l.impactBandPct[1].toFixed(2)}%` : "";
   const lDepth = l ? `effective depth ${l.depthMultiple.toFixed(2)}x the deepest pool (${l.deepestDex}, ${usd(l.deepestReserveUsd)})` : "";
   // Which estimate the divergence flag and the fallback use.
-  const basis = card.modelBasis ?? (t ? "token-wide" : "single-pool");
+  const basis = card.modelBasis ?? "single-pool";
   if (!j) {
     return (
       <section aria-labelledby="mvj-title" className="rounded-2xl border border-dashed bg-surface px-4 py-3 text-xs" data-testid="model-vs-jupiter">
@@ -60,7 +60,8 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
             </>
           ) : (
             <>
-              The verdict uses the model estimate <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span> impact ({lvl} band {band}; {how}).
+              The verdict uses the single-pool model estimate <span className="num text-foreground">{m.priceImpactPct.toFixed(3)}%</span> impact ({lvl} band {band}; {how})
+              {t ? <>; token-wide <span className="num text-foreground" data-testid="token-wide-impact">{t.priceImpactPct.toFixed(3)}%</span> for reference</> : null}.
             </>
           )}
           {m.depthWarnings && m.depthWarnings.length > 0 && <span className="text-warning"> Depth unverified: {m.depthWarnings.join("; ")}.</span>}
@@ -105,7 +106,7 @@ export function ModelVsJupiter({ card }: { card: RiskCard }) {
         )}
         {t && (
           <div data-testid="token-wide">
-            <div className="text-xs text-muted-foreground">{tLabel}</div>
+            <div className="text-xs text-muted-foreground">{tLabel}{basis === "token-wide" ? ", the fallback" : ", reference only"}</div>
             <div className="num text-lg font-semibold text-foreground" data-testid="token-wide-impact">{t.priceImpactPct.toFixed(3)}%</div>
             <div className="text-xs text-muted-foreground">
               {Math.round(t.bandLevel * 100)}% band {tBand}

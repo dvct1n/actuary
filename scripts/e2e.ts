@@ -172,7 +172,7 @@ async function main() {
     // Token-wide estimate, or the note that the token's pool list did not arrive in time (cold cache).
     const tw = ((await mvj.getByTestId("token-wide").first().textContent({ timeout: 2000 }).catch(() => "")) ?? "").trim();
     const twNote = await mvj.getByTestId("token-wide-unavailable").isVisible().catch(() => false);
-    c(`Model vs Jupiter section has the token-wide estimate (${tw.slice(0, 80) || (twNote ? "unavailable note" : "missing")})`, /Token-wide impact \(all \d+ pools?\)\s*\d+\.\d+%/.test(tw) || twNote);
+    c(`Model vs Jupiter section has the token-wide estimate (${tw.slice(0, 80) || (twNote ? "unavailable note" : "missing")})`, /Token-wide impact \(all \d+ pools?\)(, (the fallback|reference only))?\s*\d+\.\d+%/.test(tw) || twNote);
     // Learned depth (model v3): shown with the token-wide estimate when the pool list arrived; "the fallback" for liquid tokens,
     // "reference only" for long-tail ones. Absent only when there is no pool list.
     const ld = ((await mvj.getByTestId("learned-depth").first().textContent({ timeout: 2000 }).catch(() => "")) ?? "").trim();

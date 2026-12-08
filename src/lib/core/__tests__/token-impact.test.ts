@@ -120,6 +120,109 @@ describe("optimalSplit", () => {
   });
 });
 
+describe("optimalSplit vs brute force (incl. beyond every venue's convex range)", () => {
+  // Seeded LCG: deterministic cases.
+  const rng = (seed: number) => {
+    let x = seed >>> 0;
+    return () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  };
+  const impact = (x: number, v: SplitVenue) => {
+    const u = v.curve.a * (x / v.reserveUsd) ** v.curve.b;
+    return Number.isFinite(u) ? u / (1 + u) : 1;
+  };
+  const loss = (xs: number[], V: SplitVenue[]) =>
+    xs.reduce((acc, x, i) => acc + (x > 0 ? x * (1 - (1 - V[i].feePct / 100) * (1 - (V[i].hopPct ?? 0) / 100) * (1 - impact(x, V[i]))) : 0), 0);
+  /** Fine grid over the simplex (step S / G) plus a shrinking-step local search around the best point. */
+  function bruteForce(S: number, V: SplitVenue[]): number {
+    const G = V.length === 2 ? 4000 : 300;
+    let best = Infinity;
+    let bx: number[] = [];
+    if (V.length === 2) {
+      for (let k = 0; k <= G; k++) {
+        const x = [(S * k) / G, S - (S * k) / G];
+        const l = loss(x, V);
+        if (l < best) [best, bx] = [l, x];
+      }
+    } else {
+      for (let k = 0; k <= G; k++)
+        for (let m = 0; m <= G - k; m++) {
+          const x = [(S * k) / G, (S * m) / G, S - (S * (k + m)) / G];
+          const l = loss(x, V);
+          if (l < best) [best, bx] = [l, x];
+        }
+    }
+    for (let step = S / G; step > S * 1e-12; step /= 2)
+      for (let improved = true; improved; ) {
+        improved = false;
+        for (let i = 0; i < V.length; i++)
+          for (let j = 0; j < V.length; j++) {
+            if (i === j || bx[i] < step) continue;
+            const y = [...bx];
+            y[i] -= step;
+            y[j] += step;
+            const l = loss(y, V);
+            if (l < best - 1e-15 * best) [best, bx, improved] = [l, y, true];
+          }
+      }
+    return best;
+  }
+
+  it("total loss within 1e-4 (relative) of the brute-force optimum for 2-3 venues, normal and saturated sizes", () => {
+    const r = rng(20261208);
+    let saturated = 0;
+    for (let c = 0; c < 120; c++) {
+      const n = c % 2 === 0 ? 2 : 3;
+      const allSteep = c % 3 !== 0; // every venue b > 1: sizes past every venue's convex range exist
+      const V: SplitVenue[] = Array.from({ length: n }, (_, i) => ({
+        id: `v${i}`,
+        reserveUsd: 10 ** (3 + r() * 4),
+        curve: { a: 0.1 + 2 * r(), b: allSteep ? [1.02, 1.08, 1.19, 1.5, 2][Math.floor(r() * 5)] : [0.8, 1, 1.08, 1.19][Math.floor(r() * 4)] },
+        feePct: [0.01, 0.05, 0.25, 1][Math.floor(r() * 4)],
+        ...(r() < 0.3 ? { hopPct: 0.25 } : {}),
+      }));
+      const total = V.reduce((acc, v) => acc + v.reserveUsd, 0);
+      const S = total * 10 ** (-2 + r() * 6);
+      const res = optimalSplit(S, V);
+      expect(res.alloc.reduce((acc, a) => acc + a.sizeUsd, 0)).toBeCloseTo(S, 6 - Math.ceil(Math.log10(S)));
+      for (const a of res.alloc) expect(a.sizeUsd).toBeGreaterThanOrEqual(0);
+      const mine = loss(res.alloc.map((a) => a.sizeUsd), V);
+      const brute = bruteForce(S, V);
+      expect(mine).toBeLessThanOrEqual(brute * (1 + 1e-4));
+      expect(Math.abs((res.allInPct / 100) * S - mine)).toBeLessThanOrEqual(1e-9 * Math.max(1, mine));
+      if (res.impactPct > 90) saturated++;
+    }
+    expect(saturated).toBeGreaterThanOrEqual(20);
+  });
+
+  it("the reported failing case: equal marginal costs, loss no worse than a scan", () => {
+    // Two steep venues (b > 1) past their convex range: the old fallback put the overflow on the deepest venue.
+    const V: SplitVenue[] = [
+      { id: "x", reserveUsd: 20_000, curve: { a: 0.5, b: 1.5 }, feePct: 0.25 },
+      { id: "y", reserveUsd: 8_000, curve: { a: 1.2, b: 1.19 }, feePct: 0.05 },
+    ];
+    for (const S of [2e5, 1e6, 5e6, 1e8]) {
+      const res = optimalSplit(S, V);
+      const mine = loss(res.alloc.map((a) => a.sizeUsd), V);
+      expect(mine).toBeLessThanOrEqual(bruteForce(S, V) * (1 + 1e-6));
+      expect(optimalSplit(S, V)).toEqual(res);
+    }
+  });
+
+  it("average cost stays non-decreasing in size across the saturated range", () => {
+    const V: SplitVenue[] = [
+      { id: "x", reserveUsd: 20_000, curve: { a: 0.5, b: 1.5 }, feePct: 0.25 },
+      { id: "y", reserveUsd: 8_000, curve: { a: 1.2, b: 1.19 }, feePct: 0.05 },
+      { id: "z", reserveUsd: 50_000, curve: { a: 0.34, b: 1.08 }, feePct: 0.05, hopPct: 0.25 },
+    ];
+    let prev = -Infinity;
+    for (let lg = 2; lg <= 12; lg += 0.25) {
+      const a = optimalSplit(10 ** lg, V).allInPct;
+      expect(a).toBeGreaterThanOrEqual(prev - 1e-9);
+      prev = a;
+    }
+  });
+});
+
 describe("tokenVenues", () => {
   const T = "TOKEN";
   const pools: TokenPoolInput[] = [

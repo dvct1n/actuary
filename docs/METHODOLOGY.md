@@ -833,8 +833,12 @@ Aggregates, the train choices and the token list (mint, split, venue addresses /
   depth is ignored).
 - **Split** (`optimalSplit`): minimizes total loss Σ xᵢ(1 − gᵢ(1 − Iᵢ(xᵢ))), gᵢ = (1 − feeᵢ)(1 − hopᵢ), by water-filling
   on the marginal cost (bisection on the common marginal cost, each venue solved in closed form for constant product,
-  by bisection otherwise). The marginal cost is increasing up to impacts above ~90% (u* = (1 + b)/(b − 1) for b > 1), so the
-  loss is convex and the average cost non-decreasing in size; one venue without a hop reproduces the single-pool model;
+  by bisection otherwise). The marginal cost is increasing up to impacts above ~90% (u* = (1 + b)/(b − 1) for b > 1), so
+  water-filling is exact while the order fits at a marginal cost below 100%. Beyond that (every venue with b > 1 past
+  ~90% impact) a venue's loss turns concave past u*; the split then enumerates the optimality candidates (at most one venue
+  past u*, the rest water-filled at a common marginal cost; fixed 2026-12-08: the earlier version put the overflow on the
+  deepest venue, up to 0.47 pp of all-in cost too high in a random test, never below ~85% impact) and is checked against
+  a brute-force optimum for 2-3 venues. The average cost is non-decreasing in size; one venue without a hop reproduces the single-pool model;
   two identical venues behave as one venue of double depth (tests in `src/lib/core/__tests__/token-impact.test.ts`).
 - **Fitted on train tokens** (grid; criterion: the mean over the four sizes of the median |log ratio| of impact): which
   venues count (above), the impact measure ("vs-ref", beyond the cheapest venue's fee + hop like Jupiter's measure, or

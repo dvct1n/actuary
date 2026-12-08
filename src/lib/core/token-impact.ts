@@ -11,8 +11,11 @@
 // and the split minimizes sum_i loss_i(x_i) subject to sum_i x_i = S (water-filling on the marginal cost
 // m_i(x) = 1 - g_i D(u),  D(u) = (1 + (1 - b) u) / (1 + u)^2: every venue used ends at the same marginal cost lambda,
 // every venue not used starts above it). m_i is increasing in x for b <= 1, and for b > 1 up to u* = (1 + b) / (b - 1),
-// where m_i already exceeds 100% (D(u*) < 0), so each lambda < 1 has a unique allocation and the loss is convex: the
-// average cost is non-decreasing in S.
+// where m_i already exceeds 100% (D(u*) < 0), so each lambda < 1 has a unique allocation and water-filling is the exact
+// optimum while it can place S at lambda < 1. Beyond that (every venue b > 1 and past u0 = 1 / (b - 1), impact above ~90%)
+// a venue's loss turns concave past u*: beyondCapacitySplit then enumerates the KKT candidates (at most one venue past u*)
+// for the exact minimum. Either way the average cost of the optimum is non-decreasing in S (scaling the optimal split for
+// a larger size down lowers every venue's average cost).
 //
 // k (depthMultiplier) scales every venue's reserve: Jupiter also routes through proprietary AMMs and order books that
 // CoinGecko does not list (e.g. Hadron, BisonFi, Scorch, SolFi), so the observed pools understate the depth Jupiter sees.
@@ -238,6 +241,149 @@ function solveU(target: number, b: number): number {
 }
 
 /**
+ * u on the convex branch (D decreasing: u in [0, u*], u* = (1 + b) / (b - 1) for b > 1, else unbounded) with D(u, b) = T,
+ * in closed form: D(u) = T is the quadratic T u^2 + (2T + b - 1) u + (T - 1) = 0 (discriminant (b - 1)^2 + 4 b T). u* when
+ * T is at or below D(u*) = -(b - 1)^2 / (4 b); Infinity when T <= 0 and b <= 1 (the venue absorbs any size below 100%).
+ */
+function convexBranchU(T: number, b: number): number {
+  if (T >= 1) return 0;
+  if (b <= 1 && T <= 0) return Number.POSITIVE_INFINITY;
+  const uStar = b > 1 ? (1 + b) / (b - 1) : Number.POSITIVE_INFINITY;
+  const disc = (b - 1) ** 2 + 4 * b * T;
+  if (disc <= 0) return uStar;
+  if (T === 0) return 1 / (b - 1);
+  const B = 2 * T + b - 1;
+  const q = -(B + (B >= 0 ? 1 : -1) * Math.sqrt(disc)) / 2;
+  const r1 = q / T;
+  const r2 = (T - 1) / q;
+  let u = uStar;
+  if (r1 >= 0 && r1 < u) u = r1;
+  if (r2 >= 0 && r2 < u) u = r2;
+  return u;
+}
+
+/**
+ * Cost-minimizing split when the order exceeds what the venues absorb at a marginal cost below 100% (every venue with
+ * b > 1 past u0 = 1 / (b - 1), impact above ~90%). Each venue's loss is convex up to u* = (1 + b) / (b - 1) (marginal cost
+ * increasing) and concave beyond it (marginal cost falling back toward 100%), so water-filling alone is not enough. Exact
+ * by enumeration of the KKT candidates:
+ *   - an optimum exists with at most one venue j beyond u* (two venues in their concave ranges: moving size between them
+ *     is concave in the shift, so one of the ends is no worse);
+ *   - given x_j, the rest is convex (venues capped at u*): water-filling at a common marginal cost lambda;
+ * so the candidates are (a) every venue within u* (water-filling with lambda up to the largest marginal cost at u*),
+ * (b) one venue takes the whole order, (c) venue j beyond u* at a stationary point (its marginal cost = lambda of the
+ * rest; roots of the total size in u_j, found on a log grid and refined by bisection), (d) venue j takes the rest with
+ * every other venue at u*. The smallest total loss wins (first in that order on ties). Deterministic.
+ */
+function beyondCapacitySplit(S: number, V: SplitVenue[], g: number[], depth: number[]): number[] {
+  const n = V.length;
+  const a = V.map((v) => v.curve.a);
+  const b = V.map((v) => v.curve.b);
+  const uStar = b.map((bi) => (bi > 1 ? (1 + bi) / (bi - 1) : Number.POSITIVE_INFINITY));
+  const xOfU = (i: number, u: number) => depth[i] * (u / a[i]) ** (1 / b[i]);
+  const uOfX = (i: number, x: number) => a[i] * (x / depth[i]) ** b[i];
+  const xStar = uStar.map((u, i) => (Number.isFinite(u) ? xOfU(i, u) : Number.POSITIVE_INFINITY));
+  const mStar = uStar.map((u, i) => (Number.isFinite(u) ? 1 - g[i] * D(u, b[i]) : 1));
+  const lossOf = (i: number, x: number) => (x > 0 ? x * (1 - g[i] * (1 - powerLawImpact(x / depth[i], V[i].curve))) : 0);
+  const totalLoss = (x: number[]) => x.reduce((acc, xi, i) => acc + lossOf(i, xi), 0);
+  /** Venue i's size at marginal cost lambda within its convex range (capped at u*). */
+  const alloc = (i: number, lam: number) => {
+    const target = (1 - lam) / g[i];
+    if (target >= 1) return 0;
+    const u = convexBranchU(target, b[i]);
+    return Number.isFinite(u) ? xOfU(i, u) : Number.POSITIVE_INFINITY;
+  };
+  /** Water-filling of R over the venues in idx, each within its convex range; null when R exceeds their capacity. */
+  const waterFill = (idx: number[], R: number): number[] | null => {
+    const x = new Array<number>(n).fill(0);
+    if (!(R > 0) || !idx.length) return R > 0 ? null : x;
+    const cap = idx.reduce((acc, i) => acc + xStar[i], 0);
+    if (R > cap) return null;
+    let lo = Math.min(...idx.map((i) => 1 - g[i]));
+    let hi = Math.max(...idx.map((i) => mStar[i]));
+    const tot = (lam: number) => idx.reduce((acc, i) => acc + alloc(i, lam), 0);
+    for (let it = 0; it < 120 && hi - lo > 1e-16; it++) {
+      const mid = (lo + hi) / 2;
+      if (tot(mid) > R) hi = mid;
+      else lo = mid;
+    }
+    for (const i of idx) x[i] = Math.min(alloc(i, hi), xStar[i]);
+    const sum = idx.reduce((acc, i) => acc + x[i], 0);
+    if (sum > 0) for (const i of idx) x[i] *= R / sum;
+    return x;
+  };
+  const all = V.map((_, i) => i);
+  const candidates: number[][] = [];
+  // (a) every venue within its convex range.
+  const wa = waterFill(all, S);
+  if (wa) candidates.push(wa);
+  for (let j = 0; j < n; j++) {
+    // (b) venue j alone.
+    const alone = new Array<number>(n).fill(0);
+    alone[j] = S;
+    candidates.push(alone);
+    if (!Number.isFinite(uStar[j])) continue;
+    const rest = all.filter((i) => i !== j);
+    const restCap = rest.reduce((acc, i) => acc + xStar[i], 0);
+    // (d) venue j takes what the others cannot hold within their convex ranges.
+    if (S - restCap > xStar[j]) {
+      const xd = rest.reduce((acc, i) => ((acc[i] = xStar[i]), acc), new Array<number>(n).fill(0));
+      xd[j] = S - restCap;
+      candidates.push(xd);
+    }
+    // (c) stationary points with venue j beyond u*: its marginal cost lambda(u_j) = 1 - g_j D(u_j) in (1, m*_j); the rest at
+    // lambda; roots of F(u_j) = x_j + sum of the rest - S on a log grid of u_j in (u*_j, u(S)].
+    const uMax = uOfX(j, S);
+    if (!(uMax > uStar[j])) continue;
+    const F = (lu: number) => {
+      const u = Math.exp(lu);
+      const lam = 1 - g[j] * D(u, b[j]);
+      let sum = xOfU(j, u) - S;
+      for (const i of rest) sum += alloc(i, lam);
+      return sum;
+    };
+    const l0 = Math.log(uStar[j]) + 1e-12;
+    const l1 = Math.log(uMax);
+    const N = 128;
+    let prevL = l0;
+    let prevF = F(l0);
+    for (let k = 1; k <= N; k++) {
+      const l = l0 + ((l1 - l0) * k) / N;
+      const f = F(l);
+      if ((prevF < 0) !== (f < 0) || f === 0) {
+        let lo = prevL;
+        let hi = l;
+        const loNeg = prevF < 0;
+        for (let it = 0; it < 80 && hi - lo > 1e-15; it++) {
+          const mid = (lo + hi) / 2;
+          if ((F(mid) < 0) === loNeg) lo = mid;
+          else hi = mid;
+        }
+        const u = Math.exp((lo + hi) / 2);
+        const xj = Math.min(S, xOfU(j, u));
+        const xr = waterFill(rest, S - xj);
+        if (xr) {
+          xr[j] = xj;
+          candidates.push(xr);
+        }
+      }
+      prevL = l;
+      prevF = f;
+    }
+  }
+  let best = candidates[0];
+  let bestLoss = totalLoss(best);
+  for (const c of candidates.slice(1)) {
+    const l = totalLoss(c);
+    if (l < bestLoss - 1e-12 * Math.max(1, Math.abs(bestLoss))) {
+      best = c;
+      bestLoss = l;
+    }
+  }
+  return best;
+}
+
+/**
  * Cost-minimizing split of sizeUsd across venues (water-filling on the marginal cost, see the file header).
  * depthMultiplier k scales every reserve (unobserved venues). Deterministic; all-in and impact are non-decreasing in size and
  * <= 100%. One venue with no hop reproduces the single-pool model's impact.
@@ -263,10 +409,9 @@ export function optimalSplit(sizeUsd: number, venues: SplitVenue[], opts: { dept
   let x: number[];
   const tMin = 1e-15;
   if (total(tMin) < S) {
-    // Beyond every venue's convex range (impact > ~90% on all of them): fill each to its limit, the rest to the deepest.
-    x = V.map((_, i) => sizeAt(i, tMin));
-    const deepest = depth.indexOf(Math.max(...depth));
-    x[deepest] += S - x.reduce((a, b) => a + b, 0);
+    // Beyond the size every venue absorbs at a marginal cost below 100% (impact above ~90% on all of them): the exact
+    // minimizer over the non-convex region (see beyondCapacitySplit).
+    x = beyondCapacitySplit(S, V, g, depth);
   } else {
     let lo = Math.log(tMin);
     let hi = Math.log(gMax);

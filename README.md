@@ -31,7 +31,7 @@ Paper trading and Solana **devnet** only. Not financial advice.
 3. **/risk.** Paste a pool address, for example `3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp` (ZEREBRO / SOL on
    Raydium), press *Analyze*. You get the card, a live Jupiter quote and a paper trade. *Share as Blink* copies a
    dial.to link for the same card.
-4. **/autopsy.** Enter a wallet, for example `F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe` (takes 10 to 25 seconds).
+4. **/autopsy.** Enter a wallet, for example `F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe` (takes 2 to 5 seconds).
 5. **/lp** and **/hedge.** Net expected value of an LP position after impermanent loss and death, then the perp funding cost to hedge it.
 6. **/receipts.** Hash any result and anchor it on devnet with the Memo program, then verify it from the signature.
 

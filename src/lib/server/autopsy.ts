@@ -2,7 +2,7 @@
 // Pure maths lives in src/lib/autopsy/*.
 import { COINGECKO_DEATH_CONFIG, computeFeatures, poolDeath, predictDeath, type SurvivalModel } from "@/lib/core";
 import { CoinGeckoClient, CoinGeckoError } from "@/lib/coingecko";
-import type { PoolRecord } from "@/lib/types";
+import type { Candle, PoolRecord } from "@/lib/types";
 import { prepareCandles } from "./dataset";
 import {
   IMPLAUSIBLE_COST_PCT,
@@ -24,9 +24,14 @@ const NETWORK = "solana";
 const TRADE_PAGES = 3; // 3 x 300 = up to 900 trades fetched
 const MAX_POOLS = 20; // pools whose death is evaluated (by capital)
 const MAX_PRICED = 70; // swaps priced via minute candles (largest first)
-const CONCURRENCY = 8;
+const CONCURRENCY = 16;
 const MAX_REF_GAP_SEC = 10 * 60; // each neighbouring candle must be within 10 min of the trade
+/** One minute-candle request covers every priced swap of a (pool, token) whose reference falls inside it (see priceSwaps). */
+const MINUTE_WINDOW_LIMIT = 1000;
 const BUDGET_MS = 22_000;
+/** In-memory TTL of pool metadata and daily candles (the same pool is looked up again by the next wallet that traded it). */
+export const AUTOPSY_POOL_CACHE_TTL_MS = 60_000;
+const POOL_CACHE_MAX = 2000;
 
 export interface AutopsyResult {
   wallet: string;
@@ -50,11 +55,100 @@ export interface AutopsyResult {
   source: string;
 }
 
-/** A dedicated client: key has 500 rpm; the shared singleton throttles to 30 rpm which is too slow here. */
+/**
+ * Dedicated clients (the shared singleton throttles to 30 rpm): one for trades, pool metadata and daily candles, one for the
+ * minute candles, each with its own limiter so the two phases run side by side. Together at most 430 requests a minute plus
+ * a burst of 55 after an idle spell (the key allows 500 a minute); one autopsy needs about 30-60 requests.
+ */
 let client: CoinGeckoClient | null = null;
+let candleClient: CoinGeckoClient | null = null;
 function ag(): CoinGeckoClient {
-  if (!client) client = new CoinGeckoClient({ cacheDir: null, maxRetries: 2, timeoutMs: 12_000, maxRequestsPerMinute: 450 });
+  if (!client) client = new CoinGeckoClient({ cacheDir: null, maxRetries: 2, timeoutMs: 12_000, maxRequestsPerMinute: 200, burst: 20 });
   return client;
+}
+function agCandles(): CoinGeckoClient {
+  if (!candleClient) candleClient = new CoinGeckoClient({ cacheDir: null, maxRetries: 2, timeoutMs: 12_000, maxRequestsPerMinute: 230, burst: 35 });
+  return candleClient;
+}
+
+/** Pool metadata (pools/multi) and daily candles per pool, cached in memory for AUTOPSY_POOL_CACHE_TTL_MS. */
+const metaCache = new Map<string, { at: number; rec: PoolRecord | null }>();
+const dayCache = new Map<string, { at: number; p: Promise<Candle[]> }>();
+const fresh = (at: number) => Date.now() - at < AUTOPSY_POOL_CACHE_TTL_MS;
+function trim<K, V>(m: Map<K, V>): void {
+  while (m.size > POOL_CACHE_MAX) m.delete(m.keys().next().value as K);
+}
+/** For tests and the comparison script. */
+export function clearAutopsyCaches(): void {
+  metaCache.clear();
+  dayCache.clear();
+}
+
+/** Metadata of the pools, one pools/multi request per 50 uncached pools. Failures leave pools without metadata (optional). */
+async function poolMeta(c: CoinGeckoClient, pools: string[]): Promise<Map<string, PoolRecord>> {
+  const out = new Map<string, PoolRecord>();
+  const missing: string[] = [];
+  for (const p of pools) {
+    const hit = metaCache.get(p);
+    if (hit && fresh(hit.at)) {
+      if (hit.rec) out.set(p, hit.rec);
+    } else missing.push(p);
+  }
+  if (missing.length) {
+    try {
+      const got = new Map((await c.getPools(NETWORK, missing)).map((r) => [r.address, r]));
+      const at = Date.now();
+      for (const p of missing) {
+        const rec = got.get(p) ?? null;
+        metaCache.set(p, { at, rec });
+        if (rec) out.set(p, rec);
+      }
+      trim(metaCache);
+    } catch (e) {
+      if (!(e instanceof CoinGeckoError)) throw e; // metadata is optional; continue without
+    }
+  }
+  return out;
+}
+
+/** Up to 200 daily candles of the pool priced in `token` (cached; failed fetches are not). */
+function dailyCandles(c: CoinGeckoClient, pool: string, token: string, now: number): Promise<Candle[]> {
+  const key = `${pool}|${token}`;
+  const hit = dayCache.get(key);
+  if (hit && fresh(hit.at)) return hit.p;
+  const p = c.getPoolOhlcv(NETWORK, pool, "day", { token, limit: 200, maxPages: 1, fromTs: now - 200 * 86_400, ttlSec: 0 }).then((o) => o.candles);
+  dayCache.set(key, { at: Date.now(), p });
+  p.catch(() => {
+    if (dayCache.get(key)?.p === p) dayCache.delete(key);
+  });
+  trim(dayCache);
+  return p;
+}
+
+/**
+ * Market reference of a swap from minute candles (ascending): mean of the last close before the trade's minute and the first
+ * open after it, both within MAX_REF_GAP_SEC, considering only candles up to minute + 10 min (what a request ending there
+ * returns). null when either side is missing.
+ */
+export function minuteReference(candles: Candle[], minute: number): number | null {
+  let prev: Candle | undefined;
+  let next: Candle | undefined;
+  for (const k of candles) {
+    if (k.t > minute + MAX_REF_GAP_SEC) break;
+    if (k.t < minute) prev = k;
+    else if (k.t > minute && !next) next = k;
+  }
+  if (!prev || !next || !(prev.c > 0) || !(next.o > 0) || minute - prev.t > MAX_REF_GAP_SEC || next.t - minute > MAX_REF_GAP_SEC) return null;
+  return (prev.c + next.o) / 2;
+}
+
+/**
+ * Which swaps a minute-candle response ending at minute M + 10 min fully covers: every swap at or before M whose previous
+ * candle is inside the response, i.e. the response reaches back before the swap's minute, or holds the whole history (fewer
+ * rows than requested).
+ */
+export function windowCovers(rawRows: number, limit: number, oldestT: number | undefined, minute: number): boolean {
+  return rawRows < limit || (oldestT !== undefined && oldestT < minute);
 }
 
 async function mapLimit<T>(items: T[], n: number, deadline: number, fn: (x: T) => Promise<void>): Promise<boolean> {
@@ -79,11 +173,12 @@ interface WalletTradesPage {
   meta?: { next_cursor?: string | null };
 }
 
-export async function buildAutopsy(wallet: string, days: number, model: SurvivalModel): Promise<AutopsyResult> {
+export async function buildAutopsy(wallet: string, days: number, model: SurvivalModel, opts: { asOf?: number } = {}): Promise<AutopsyResult> {
   const started = Date.now();
   const deadline = started + BUDGET_MS;
   const c = ag();
-  const now = Math.floor(started / 1000);
+  // asOf (unix s): the window's end; only scripts/autopsy-compare.ts sets it (to replay a run against the same window).
+  const now = opts.asOf ?? Math.floor(started / 1000);
   const from = now - Math.min(30, days) * 86_400;
   const skipped: Record<string, number> = {};
   const skip = (r: string, n = 1): void => {
@@ -112,24 +207,14 @@ export async function buildAutopsy(wallet: string, days: number, model: Survival
     else swaps.push(s);
   }
 
-  // 2. pool metadata (one multi call per 50 pools)
+  // 2-4 run side by side: pool metadata (pools/multi) and daily candles for the death check on one client, minute candles
+  // for the market reference on the other. Nothing waits for a phase it does not need.
   const usdByPool = new Map<string, number>();
   for (const s of swaps) usdByPool.set(s.pool, (usdByPool.get(s.pool) ?? 0) + s.usd);
   const poolsRanked = [...usdByPool.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p);
   const evalPools = poolsRanked.slice(0, MAX_POOLS);
-  const meta = new Map<string, PoolRecord>();
-  try {
-    for (const p of await c.getPools(NETWORK, evalPools, { ttlSec: 60 })) meta.set(p.address, p);
-  } catch (e) {
-    if (!(e instanceof CoinGeckoError)) throw e; // metadata is optional; continue without
-  }
-  const symbols = new Map<string, string>();
-  for (const p of meta.values()) {
-    symbols.set(p.baseToken.address, p.baseToken.symbol);
-    symbols.set(p.quoteToken.address, p.quoteToken.symbol);
-  }
+  const metaP = poolMeta(c, evalPools);
 
-  // 3. per pool/token: daily candles -> death + model + last price
   const poolToken = new Map<string, string>(); // pool -> traded token (most USD)
   const tokUsd = new Map<string, number>();
   for (const s of swaps) {
@@ -140,18 +225,20 @@ export async function buildAutopsy(wallet: string, days: number, model: Survival
     const [pool, token] = k.split("|");
     if (!poolToken.has(pool)) poolToken.set(pool, token);
   }
+
+  // 3. per pool/token: daily candles -> death + model + last price
   interface Life { died: boolean | null; deathT: number | null; cause: string | null; p7d: number | null; p30d: number | null; price: number | null; lastCandleT: number | null }
   const life = new Map<string, Life>();
-  let budgetHit = await mapLimit(evalPools, CONCURRENCY, deadline, async (pool) => {
+  const deathPhase = mapLimit(evalPools, CONCURRENCY, deadline, async (pool) => {
     const token = poolToken.get(pool) as string;
     try {
-      const o = await c.getPoolOhlcv(NETWORK, pool, "day", { token, limit: 200, maxPages: 1, fromTs: now - 200 * 86_400, ttlSec: 0 });
-      if (!o.candles.length) {
+      const candles = await dailyCandles(c, pool, token, now);
+      if (!candles.length) {
         life.set(pool, { died: null, deathT: null, cause: null, p7d: null, p30d: null, price: null, lastCandleT: null });
         return;
       }
-      const m = meta.get(pool);
-      const first = o.candles[0].t;
+      const m = (await metaP).get(pool);
+      const first = candles[0].t;
       const rec: PoolRecord = {
         address: pool,
         name: m?.name ?? pool,
@@ -161,9 +248,9 @@ export async function buildAutopsy(wallet: string, days: number, model: Survival
         createdAt: m?.createdAt && m.createdAt > 0 ? m.createdAt : first,
         reserveUsd: m?.reserveUsd ?? 0,
         volume24hUsd: m?.volume24hUsd ?? 0,
-        candles: prepareCandles(o.candles, now),
+        candles: prepareCandles(candles, now),
       };
-      const last = o.candles[o.candles.length - 1];
+      const last = candles[candles.length - 1];
       let d = null as ReturnType<typeof poolDeath> | null;
       if (rec.candles.length) d = poolDeath(rec, { asOf: now, config: COINGECKO_DEATH_CONFIG });
       let p7d: number | null = null;
@@ -180,7 +267,11 @@ export async function buildAutopsy(wallet: string, days: number, model: Survival
     }
   });
 
-  // 4. market reference price for the largest swaps (prior 1-minute candle close)
+  // 4. market reference price for the largest swaps (minute candles around the trade). One request per (pool, token)
+  // window instead of one per swap: a response ending 10 min after the latest unpriced swap's minute prices every swap of the
+  // same pool and token it reaches back past (windowCovers); the reference is the same function of the candle series as a
+  // per-swap request ending 10 min after that swap's minute (before_timestamp is inclusive). A failed window falls back to
+  // per-swap requests, so an error costs only the swaps whose own request fails.
   const priced: PricedSwap[] = [];
   const candidates = swaps.filter((s) => poolToken.get(s.pool) !== undefined).sort((a, b) => b.usd - a.usd);
   const half = Math.floor(MAX_PRICED / 2); // stratified: largest buys and largest sells, so one side cannot dominate
@@ -188,28 +279,69 @@ export async function buildAutopsy(wallet: string, days: number, model: Survival
   const ss = candidates.filter((x) => x.side === "sell");
   const toPrice = [...bs.slice(0, Math.max(half, MAX_PRICED - ss.length)), ...ss.slice(0, Math.max(half, MAX_PRICED - bs.length))].slice(0, MAX_PRICED).sort((a, b) => b.usd - a.usd);
   skip("not_priced_cap", Math.max(0, candidates.length - toPrice.length));
-  const hit2 = await mapLimit(toPrice, CONCURRENCY, deadline, async (s) => {
-    const minute = Math.floor(s.t / 60) * 60;
-    try {
-      // Candles up to 10 min after the trade's minute (ascending); reference = mean of the last close
-      // before the trade's minute and the first open after it, which cancels linear price drift.
-      const o = await c.getPoolOhlcv(NETWORK, s.pool, "minute", { token: s.token, limit: 14, maxPages: 1, toTs: minute + 600, ttlSec: 0 });
-      let prev: (typeof o.candles)[number] | undefined;
-      let next: (typeof o.candles)[number] | undefined;
-      for (const k of o.candles) {
-        if (k.t < minute) prev = k;
-        else if (k.t > minute && !next) next = k;
+  const priceOne = (s: Swap, ref: number | null) => {
+    if (ref === null) return skip("no_price_data");
+    const pct = executionCostPct(s.side, s.execPriceUsd, ref);
+    if (Math.abs(pct) > IMPLAUSIBLE_COST_PCT) return skip("implausible_vs_reference");
+    priced.push({ ...s, refPriceUsd: ref, costUsd: executionCostUsd(s.side, s.tokenAmount, s.execPriceUsd, ref), costPct: pct });
+  };
+  const cc = agCandles();
+  const groups = new Map<string, Swap[]>();
+  for (const s of toPrice) groups.set(`${s.pool}|${s.token}`, [...(groups.get(`${s.pool}|${s.token}`) ?? []), s]);
+  let windowHit = false;
+  const pricePhase = mapLimit([...groups.values()], CONCURRENCY, deadline, async (group) => {
+    let left = [...group].sort((a, b) => b.t - a.t);
+    while (left.length) {
+      if (Date.now() > deadline) {
+        windowHit = true;
+        return;
       }
-      if (!prev || !next || !(prev.c > 0) || !(next.o > 0) || minute - prev.t > MAX_REF_GAP_SEC || next.t - minute > MAX_REF_GAP_SEC) return skip("no_price_data");
-      const ref = (prev.c + next.o) / 2;
-      const pct = executionCostPct(s.side, s.execPriceUsd, ref);
-      if (Math.abs(pct) > IMPLAUSIBLE_COST_PCT) return skip("implausible_vs_reference");
-      priced.push({ ...s, refPriceUsd: ref, costUsd: executionCostUsd(s.side, s.tokenAmount, s.execPriceUsd, ref), costPct: pct });
-    } catch (e) {
-      if (!(e instanceof CoinGeckoError)) throw e;
-      skip("no_price_data");
+      const s0 = left[0];
+      const top = Math.floor(s0.t / 60) * 60;
+      let o: Awaited<ReturnType<CoinGeckoClient["getPoolOhlcv"]>>;
+      try {
+        o = await cc.getPoolOhlcv(NETWORK, s0.pool, "minute", { token: s0.token, limit: MINUTE_WINDOW_LIMIT, maxPages: 1, toTs: top + MAX_REF_GAP_SEC, ttlSec: 0 });
+      } catch (e) {
+        if (!(e instanceof CoinGeckoError)) throw e;
+        // Fallback: the original per-swap request (14 candles ending 10 min after the swap's minute) for each swap left.
+        for (const s of left) {
+          if (Date.now() > deadline) {
+            windowHit = true;
+            return;
+          }
+          const minute = Math.floor(s.t / 60) * 60;
+          try {
+            const one = await cc.getPoolOhlcv(NETWORK, s.pool, "minute", { token: s.token, limit: 14, maxPages: 1, toTs: minute + MAX_REF_GAP_SEC, ttlSec: 0 });
+            priceOne(s, minuteReference(one.candles, minute));
+          } catch (e2) {
+            if (!(e2 instanceof CoinGeckoError)) throw e2;
+            skip("no_price_data");
+          }
+        }
+        return;
+      }
+      const rows = o.firstPage?.data?.attributes?.ohlcv_list?.length ?? 0;
+      const oldest = o.candles[0]?.t;
+      const rest: Swap[] = [];
+      for (const s of left) {
+        const minute = Math.floor(s.t / 60) * 60;
+        if (s === s0 || windowCovers(rows, MINUTE_WINDOW_LIMIT, oldest, minute)) priceOne(s, minuteReference(o.candles, minute));
+        else rest.push(s);
+      }
+      left = rest;
     }
   });
+  const [hit1, hit2a] = await Promise.all([deathPhase, pricePhase]);
+  const hit2 = hit2a || windowHit;
+  let budgetHit = hit1;
+  const meta = await metaP;
+  const symbols = new Map<string, string>();
+  for (const p of meta.values()) {
+    symbols.set(p.baseToken.address, p.baseToken.symbol);
+    symbols.set(p.quoteToken.address, p.quoteToken.symbol);
+  }
+  // Same order as a per-swap run sorted by size (sums below do not depend on which request finished first).
+  priced.sort((a, b) => b.usd - a.usd || a.t - b.t);
   budgetHit = budgetHit || hit2;
   // swaps not reached because of the deadline
   const reached = priced.length + (skipped.no_price_data ?? 0) + (skipped.implausible_vs_reference ?? 0);

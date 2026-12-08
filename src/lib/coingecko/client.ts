@@ -42,6 +42,8 @@ export interface CoinGeckoClientOptions {
   baseUrl?: string;
   /** Global request ceiling. Default env COINGECKO_MAX_RPM or 30. */
   maxRequestsPerMinute?: number;
+  /** Requests that may start at once after an idle spell (token bucket; see RateLimiter). Default 1 (plain spacing). */
+  burst?: number;
   /** Retries on 429, 5xx and network errors. Default 5. */
   maxRetries?: number;
   /** Directory for the URL-keyed response cache. null disables. Default data/cache (Node only). */
@@ -85,18 +87,23 @@ export async function resolveApiKey(explicit?: string): Promise<string | undefin
   }
 }
 
-/** Token-spacing limiter: reserves a start slot so concurrent callers queue fairly. */
+/**
+ * Token-spacing limiter: reserves a start slot so concurrent callers queue fairly. With burst > 1 it is a token bucket: after
+ * an idle spell up to `burst` requests start at once, then one per interval (so any window of a minute holds at most
+ * burst - 1 + 60 000 / interval requests). burst = 1 (default) is plain spacing.
+ */
 export class RateLimiter {
   private nextAt = 0;
   constructor(
     private readonly minIntervalMs: number,
     private readonly now: () => number,
     private readonly sleep: (ms: number) => Promise<void>,
+    private readonly burst = 1,
   ) {}
 
   async take(): Promise<void> {
     const t = this.now();
-    const at = Math.max(t, this.nextAt);
+    const at = Math.max(t - (Math.max(1, this.burst) - 1) * this.minIntervalMs, this.nextAt);
     this.nextAt = at + this.minIntervalMs;
     const wait = at - t;
     if (wait > 0) await this.sleep(wait);
@@ -220,7 +227,7 @@ export class CoinGeckoClient {
     this.sleep = opts.sleep ?? defaultSleep;
     this.now = opts.now ?? Date.now;
     this.log = opts.log ?? (() => {});
-    this.limiter = new RateLimiter(Math.ceil(60_000 / Math.max(1, rpm)), this.now, this.sleep);
+    this.limiter = new RateLimiter(Math.ceil(60_000 / Math.max(1, rpm)), this.now, this.sleep, opts.burst ?? 1);
   }
 
   private async key(): Promise<string> {

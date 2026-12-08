@@ -70,7 +70,7 @@ export default function Page() {
       <PageHeader
         icon={ScanSearch}
         title="Wallet Autopsy"
-        description="What did a wallet's recent Solana swaps cost versus the market, and how much of its capital went into pools that later died? Live CoinGecko onchain data; a request takes 10 to 25 seconds."
+        description="What did a wallet's recent Solana swaps cost versus the market, and how much of its capital went into pools that later died? Live CoinGecko onchain data; a request usually takes 2 to 5 seconds."
       />
       <Panel title="Input" attribution={false}>
         <form
@@ -107,7 +107,7 @@ export default function Page() {
         <div className="space-y-3" aria-busy="true" aria-label="Analyzing wallet">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-24" />)}</div>
           <Skeleton className="h-64" />
-          <p className="text-xs text-muted-foreground">Fetching swaps and pool histories from CoinGecko; this takes 10 to 25 seconds.</p>
+          <p className="text-xs text-muted-foreground">Fetching swaps and pool histories from CoinGecko; this usually takes 2 to 5 seconds.</p>
         </div>
       )}
 

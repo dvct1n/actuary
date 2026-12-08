@@ -7,7 +7,7 @@
  *
  * Needs `playwright` (global or local) and Google Chrome (CHROME_PATH, default /usr/bin/google-chrome).
  * Behind a TLS-intercepting proxy, set HTTPS_PROXY (picked up for the browser) and trust the CA for Chrome.
- * It calls live CoinGecko-backed endpoints (autopsy takes 10-25 s), so it needs a COINGECKO_API_KEY on the server.
+ * It calls live CoinGecko-backed endpoints (autopsy takes 2-5 s), so it needs a COINGECKO_API_KEY on the server.
  * With --shots it also writes 1440x900 screenshots (dark theme) and a full-page light-theme landing (00-landing-light.png).
  * The theme check toggles Day (light) / System / Night (dark) from the header menu and asserts the <html> class and that it survives a reload.
  */

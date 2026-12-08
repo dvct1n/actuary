@@ -1,7 +1,7 @@
 // Event-driven backtester contrasting the usual survivorship-biased backtest ("naive")
 // with one that includes the graveyard and realistic AMM costs ("honest").
 // Methodology and its known limits: docs/METHODOLOGY.md.
-import type { BacktestResult, BacktestSummary, Candle, PoolRecord, UnixSec } from "../types";
+import type { BacktestResult, BacktestSummary, Candle, PoolFeatures, PoolRecord, UnixSec } from "../types";
 import { DEFAULT_FEE_PCT, swapCost } from "./cost";
 import { calibratedCost, calibratedFeePct, type ImpactCalibration } from "./impact";
 import { IMPACT_CALIBRATION } from "./impact-calibration";
@@ -18,7 +18,7 @@ import {
 import { computeFeatures } from "./features";
 import { dataVersion } from "./receipt";
 import { historicalVarCvar, maxDrawdown } from "./risk";
-import { buildTrainingSet, predictDeath, trainSurvivalModel, truncatePoolsAt, type SurvivalModel } from "./survival";
+import { POINT_IN_TIME_MASK, buildScheduledObservations, maskObservations, predictDeath, trainSurvivalModel, truncatePoolsAt, type SurvivalModel } from "./survival";
 import {
   DAY,
   lastIndexAtOrBefore,
@@ -606,18 +606,23 @@ export interface TimeSplit {
   /** Pools truncated at splitT (no data after it). */
   trainPools: PoolWithHistory[];
   model: SurvivalModel;
+  /** Features set to 0 in training (weight exactly 0): always POINT_IN_TIME_MASK plus the caller's. */
+  maskedFeatures: (keyof PoolFeatures)[];
   /** Pass as BacktestOptions: { model, startT: splitT }. */
   backtestOptions: BacktestOptions;
 }
 
 /**
- * Out-of-time split: train the survival model only on data <= splitT (pools truncated,
- * death detected with asOf = splitT), and backtest only entries at/after splitT.
+ * Out-of-time split with the shipped point-in-time recipe (the one scripts/train.ts and lib/server/split.ts makeSplit
+ * use): train only on data <= splitT (pools truncated), the scheduled observations (daily for the first 14 days, weekly
+ * after) with POINT-IN-TIME labels (dead by the app's rule as known at each moment, follow-up ending at splitT), and the
+ * snapshot-time features masked (POINT_IN_TIME_MASK: liquidity proxy anchored at the snapshot reserve, token security read
+ * at snapshot time; their weights are exactly 0) plus any extra `masked`. Backtest only entries at/after splitT.
  * If splitT is omitted it is placed at `trainFrac` (default 0.6) of the data's time range.
  */
 export function timeSplit(
   pools: PoolWithHistory[],
-  opts: { splitT?: UnixSec; trainFrac?: number; observationStepDays?: number; l2?: number; deathConfig?: Partial<DeathConfig> } = {},
+  opts: { splitT?: UnixSec; trainFrac?: number; l2?: number; deathConfig?: Partial<DeathConfig>; masked?: readonly string[] } = {},
 ): TimeSplit {
   let t0 = Number.POSITIVE_INFINITY;
   let t1 = Number.NEGATIVE_INFINITY;
@@ -628,7 +633,8 @@ export function timeSplit(
     }
   const splitT = opts.splitT ?? Math.floor(t0 + (t1 - t0) * (opts.trainFrac ?? 0.6));
   const trainPools = truncatePoolsAt(pools, splitT);
-  const obs = buildTrainingSet(trainPools, opts.observationStepDays ?? 3, { asOf: splitT, deathConfig: opts.deathConfig });
-  const model = trainSurvivalModel(obs, { l2: opts.l2, trainedUntil: splitT });
-  return { splitT, trainPools, model, backtestOptions: { model, startT: splitT, deathConfig: opts.deathConfig } };
+  const maskedFeatures = [...new Set([...POINT_IN_TIME_MASK, ...(opts.masked ?? [])])] as (keyof PoolFeatures)[];
+  const obs = maskObservations(buildScheduledObservations(trainPools, splitT, { deathConfig: opts.deathConfig, labels: "pointInTime" }), maskedFeatures);
+  const model = trainSurvivalModel(obs, { ...(opts.l2 !== undefined ? { l2: opts.l2 } : {}), trainedUntil: splitT });
+  return { splitT, trainPools, model, maskedFeatures, backtestOptions: { model, startT: splitT, deathConfig: opts.deathConfig } };
 }

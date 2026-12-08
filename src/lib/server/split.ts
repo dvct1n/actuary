@@ -6,16 +6,12 @@ import {
   COINGECKO_DEATH_CONFIG,
   DAY,
   POINT_IN_TIME_MASK,
-  buildScheduledObservations,
-  maskObservations,
-  trainSurvivalModel,
-  truncatePoolsAt,
+  timeSplit,
   type BacktestOptions,
   type DeathConfig,
   type PoolWithHistory,
   type SurvivalModel,
 } from "@/lib/core";
-import type { PoolFeatures } from "@/lib/types";
 
 export const TRAIN_FRAC = 0.7;
 /** Same death rule as scripts/train.ts. */
@@ -37,15 +33,13 @@ export function makeSplit(pools: PoolWithHistory[], asOf: number, masked: string
   let tMin = Infinity;
   for (const p of pools) if (p.candles.length) tMin = Math.min(tMin, p.candles[0].t);
   const splitT = Math.floor((tMin + (asOf - tMin) * TRAIN_FRAC) / DAY) * DAY;
-  const trainPools = truncatePoolsAt(pools, splitT);
-  const mask = [...new Set([...POINT_IN_TIME_MASK, ...masked])] as (keyof PoolFeatures)[];
-  const obs = maskObservations(buildScheduledObservations(trainPools, splitT, { deathConfig: DEATH_CFG, labels: "pointInTime" }), mask);
-  const model = trainSurvivalModel(obs, { trainedUntil: splitT });
+  // The recipe itself lives in core (timeSplit), so the exported core helper and the shipped split cannot diverge.
+  const s = timeSplit(pools, { splitT, deathConfig: DEATH_CFG, masked });
   return {
     splitT,
-    model,
-    trainPools: trainPools.length,
-    maskedFeatures: mask,
-    options: { model, startT: splitT, endT: asOf, deathConfig: DEATH_CFG },
+    model: s.model,
+    trainPools: s.trainPools.length,
+    maskedFeatures: s.maskedFeatures,
+    options: { model: s.model, startT: splitT, endT: asOf, deathConfig: DEATH_CFG },
   };
 }

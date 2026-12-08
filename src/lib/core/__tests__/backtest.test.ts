@@ -15,7 +15,8 @@ import {
 import { swapCost } from "../cost";
 import { calibratedCost, calibratedFeePct } from "../impact";
 import { IMPACT_CALIBRATION } from "../impact-calibration";
-import { trainSurvivalModel, buildTrainingSet } from "../survival";
+import { POINT_IN_TIME_MASK, buildScheduledObservations, maskObservations, predictDeath, trainSurvivalModel, buildTrainingSet, truncatePoolsAt } from "../survival";
+import { computeFeatures } from "../features";
 import { generateSyntheticPools } from "../synthetic";
 import { DAY, MAX_DAILY_TURNOVER, liquidityEstimate, reserveAt, trailingVolumeUsd, type PoolWithHistory } from "../util";
 
@@ -149,6 +150,24 @@ describe("backtest - synthetic universe with deaths", () => {
     const leaky = trainSurvivalModel(buildTrainingSet(pools, 3, { asOf: endT }));
     expect(() => runBacktest(pools, { ...params, maxP7d: 0.2 }, { model: leaky, startT: split.splitT })).toThrow(/lookahead/);
     expect(() => runBacktest(pools, { ...params, maxP7d: 0.2 })).toThrow(/requires/);
+  });
+
+  it("time split: the shipped point-in-time recipe, zero weight on every masked feature", () => {
+    const split = timeSplit(pools, { trainFrac: 0.5, masked: ["ageDays"] });
+    expect(split.maskedFeatures).toEqual([...POINT_IN_TIME_MASK, "ageDays"]);
+    // Design columns built from a masked feature carry weight exactly 0 at every horizon.
+    const maskedCols = split.model.designNames.map((n, i) => [n, i] as const).filter(([n]) => split.maskedFeatures.some((f) => n.includes(f)));
+    expect(maskedCols.map(([n]) => n)).toEqual(expect.arrayContaining(["logLiquidityUsd", "log1p(volToLiq)", "top10HolderPct/100", "mintRenounced", "freezeRenounced", "log1p(ageDays)"]));
+    for (const h of ["1", "7", "30"] as const) for (const [, i] of maskedCols) expect(split.model.horizons[h].weights[i]).toBe(0);
+    // ... so predictions ignore the masked inputs entirely.
+    const f = computeFeatures(pools[0], split.splitT);
+    const g = { ...f, logLiquidityUsd: f.logLiquidityUsd + 5, volToLiq: f.volToLiq * 10 + 1, top10HolderPct: 99, mintRenounced: 1 - (f.mintRenounced ?? 0), freezeRenounced: 1 - (f.freezeRenounced ?? 0), ageDays: f.ageDays + 100 };
+    expect(predictDeath(split.model, g)).toEqual(predictDeath(split.model, f));
+    // Same model as the recipe spelled out (point-in-time labels at the split, scheduled observations, mask).
+    const obs = maskObservations(buildScheduledObservations(truncatePoolsAt(pools, split.splitT), split.splitT, { labels: "pointInTime" }), split.maskedFeatures);
+    expect(trainSurvivalModel(obs, { trainedUntil: split.splitT }).modelVersion).toBe(split.model.modelVersion);
+    // Hindsight labels / no mask (the old timeSplit) would give a different model.
+    expect(trainSurvivalModel(buildTrainingSet(truncatePoolsAt(pools, split.splitT), 3, { asOf: split.splitT }), { trainedUntil: split.splitT }).modelVersion).not.toBe(split.model.modelVersion);
   });
 
   it("parameter sweep covers the grid", () => {

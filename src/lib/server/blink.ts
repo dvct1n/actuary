@@ -6,7 +6,8 @@ import type { ReceiptPayload } from "@/lib/types";
 import { DEVNET_GENESIS_HASH } from "@/lib/solana/config";
 import { buildReceiptTx, memoText } from "@/lib/solana/receipt-client";
 import { getDataMeta, getModel } from "./dataset";
-import { DEFAULT_BANKROLL_USD, DEFAULT_SIZE_USD, buildLiveRiskCard, usdParamError, type RiskCardResponse } from "./riskcard";
+import { BadInputError, DEFAULT_BANKROLL_USD, DEFAULT_SIZE_USD, NotFoundError, buildLiveRiskCard, usdParamError, type RiskCardResponse } from "./riskcard";
+import { ResponseCache, type CacheResult } from "./response-cache";
 
 export const DEVNET_RPC = process.env.ACTIONS_DEVNET_RPC_URL || "https://api.devnet.solana.com";
 export const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -39,22 +40,27 @@ export function parseCardQuery(u: URL): CardQuery | { error: string } {
   return { pool, sizeUsd, bankrollUsd };
 }
 
-const cache = new Map<string, { at: number; v: Promise<RiskCardResponse> }>();
-const TTL_MS = 60_000;
+const cardCache = new ResponseCache<RiskCardResponse>(60_000, 30 * 60_000);
 
-/** Risk card with a 60s cache so GET + icon + POST of one Blink view share one set of CoinGecko calls. */
-export function getCard(q: CardQuery): Promise<RiskCardResponse> {
-  const key = `${q.pool}|${q.sizeUsd}|${q.bankrollUsd}`;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
-  const v = (async () => {
+/** Bad input and unknown pools are answers, not outages: never replaced by a stale card. */
+export function isOutage(e: unknown): boolean {
+  return !(e instanceof BadInputError || e instanceof NotFoundError);
+}
+
+/**
+ * Risk card shared by /api/riskcard, the Blink (GET + icon + POST of one view) and the OG image: fresh for 60 s, one
+ * computation for concurrent visitors, and the last good card (up to 30 min old, marked stale) when CoinGecko or the
+ * model data fail.
+ */
+export function getCardCached(q: CardQuery): Promise<CacheResult<RiskCardResponse>> {
+  return cardCache.get(`${q.pool}|${q.sizeUsd}|${q.bankrollUsd}`, async () => {
     const [model, ds] = await Promise.all([getModel(), getDataMeta()]);
     return buildLiveRiskCard(q.pool, q.sizeUsd, q.bankrollUsd, model, ds.dataVersion);
-  })();
-  cache.set(key, { at: Date.now(), v });
-  v.catch(() => cache.delete(key));
-  if (cache.size > 200) cache.delete(cache.keys().next().value as string);
-  return v;
+  }, isOutage);
+}
+
+export async function getCard(q: CardQuery): Promise<RiskCardResponse> {
+  return (await getCardCached(q)).value;
 }
 
 /**

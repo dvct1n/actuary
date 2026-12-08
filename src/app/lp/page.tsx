@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { ExampleChips } from "@/components/ExampleChips";
+import { LP_EXAMPLES } from "@/lib/examples";
 import Link from "next/link";
 import { ArrowRight, Droplets, Info, Play, TriangleAlert } from "lucide-react";
 import { Panel } from "@/components/Attribution";
@@ -37,7 +39,7 @@ export default function Page() {
   const [err, setErr] = useState<string | null>(null);
   const [r, setR] = useState<LpResponse | null>(null);
 
-  async function run() {
+  async function run(poolAddr: string = pool) {
     const v = validateLpInputs(position, days, recovery);
     setFieldErr(v.errs);
     if (!v.ok) return;
@@ -45,7 +47,7 @@ export default function Page() {
     setErr(null);
     setR(null);
     try {
-      const q = new URLSearchParams({ pool: pool.trim(), positionUsd: String(Number(position)), days: String(Number(days)), recovery: String(Number(recovery)) });
+      const q = new URLSearchParams({ pool: poolAddr.trim(), positionUsd: String(Number(position)), days: String(Number(days)), recovery: String(Number(recovery)) });
       const res = await fetch(`/api/lp?${q}`);
       const j = await res.json();
       if (!res.ok) throw new Error(j.error ?? `HTTP ${res.status}`);
@@ -66,7 +68,7 @@ export default function Page() {
         description="Is providing liquidity to this Solana pool worth it after impermanent loss and the risk that the pool dies? Live CoinGecko pool data; works for Raydium, Orca and Meteora pools."
       />
       <Panel title="Input" attribution={false}>
-        <form className="flex flex-wrap items-start gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (pool.trim() && !busy) run(); }}>
+        <form className="flex flex-wrap items-start gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (pool.trim() && !busy) void run(); }}>
           <FormField id="pool" label="Pool address" className="min-w-0 flex-1 basis-72">
             <Input id="pool" className="num" value={pool} onChange={(e) => setPool(e.target.value)} placeholder="Solana pool address" autoComplete="off" spellCheck={false} />
           </FormField>
@@ -83,6 +85,7 @@ export default function Page() {
             <ActionButton type="submit" size="lg" busy={busy} busyLabel="Computing…" disabled={!pool.trim()} icon={Play}>Run</ActionButton>
           </div>
         </form>
+        <ExampleChips className="mt-3" examples={LP_EXAMPLES} disabled={busy} onPick={(e) => { setPool(e.address); void run(e.address); }} />
         {err && (
           <Alert variant="destructive" className="mt-3">
             <TriangleAlert aria-hidden />

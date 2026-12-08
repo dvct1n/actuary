@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { CoinGeckoError } from "@/lib/coingecko";
 import { errorResponse, getModel } from "@/lib/server/dataset";
 import { buildAutopsy } from "@/lib/server/autopsy";
+import { ResponseCache, cdnHeaders, upstreamMessage } from "@/lib/server/response-cache";
+
+/** 5 min fresh (a wallet's 30-day history changes slowly), last good result up to 30 min when CoinGecko fails. */
+const autopsyCache = new ResponseCache<Awaited<ReturnType<typeof buildAutopsy>>>(300_000, 30 * 60_000);
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,10 +22,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "wallet must be a base58 Solana address" }, { status: 400 });
   }
   try {
-    return NextResponse.json(await buildAutopsy(wallet, days, await getModel()));
+    const r = await autopsyCache.get(`${wallet}|${days}`, async () => buildAutopsy(wallet, days, await getModel()));
+    return NextResponse.json({ ...r.value, served: { status: r.status, computedAt: r.computedAt } }, { headers: cdnHeaders(300, 900, r) });
   } catch (e) {
     if (e instanceof CoinGeckoError) {
-      return NextResponse.json({ error: `CoinGecko request failed (HTTP ${e.status || "network"})` }, { status: 502 });
+      return NextResponse.json({ error: upstreamMessage(e.status) }, { status: 502 });
     }
     const { status, body } = errorResponse(e);
     return NextResponse.json(body, { status });

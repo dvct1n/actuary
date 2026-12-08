@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { CoinGeckoError } from "@/lib/coingecko";
 import { UnsupportedTokenError, getPerps, getXStocks } from "@/lib/server/hedge";
+import { cdnHeaders, upstreamMessage } from "@/lib/server/response-cache";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -28,13 +29,18 @@ export async function GET(req: Request) {
     if (perps && !perps.ok && perps.e instanceof UnsupportedTokenError) {
       return NextResponse.json({ error: perps.e.message, tokens: perps.e.tokens }, { status: 400 });
     }
-    const err = (e: unknown) => (e instanceof CoinGeckoError ? `CoinGecko request failed (HTTP ${e.status || "network"})` : e instanceof Error ? e.message : "failed");
-    return NextResponse.json({
-      perps: perps?.ok ? perps.v : undefined,
-      perpsError: perps && !perps.ok ? err(perps.e) : undefined,
-      xstocks: xstocks?.ok ? xstocks.v : undefined,
-      xstocksError: xstocks && !xstocks.ok ? err(xstocks.e) : undefined,
-    });
+    const err = (e: unknown) => (e instanceof CoinGeckoError ? upstreamMessage(e.status) : e instanceof Error ? e.message : "failed");
+    const failed = (perps && !perps.ok) || (xstocks && !xstocks.ok);
+    return NextResponse.json(
+      {
+        perps: perps?.ok ? perps.v : undefined,
+        perpsError: perps && !perps.ok ? err(perps.e) : undefined,
+        xstocks: xstocks?.ok ? xstocks.v : undefined,
+        xstocksError: xstocks && !xstocks.ok ? err(xstocks.e) : undefined,
+      },
+      // A partial failure is not cached at the CDN, so the next visitor retries.
+      { headers: failed ? { "cache-control": "no-store" } : cdnHeaders(120, 600) },
+    );
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "failed" }, { status: 500 });
   }

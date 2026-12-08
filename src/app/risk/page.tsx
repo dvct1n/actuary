@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ExampleChips } from "@/components/ExampleChips";
+import { EXAMPLE_BANKROLL_USD, EXAMPLE_SIZE_USD, RISK_EXAMPLES } from "@/lib/examples";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";
 import { ArrowRightLeft, BadgeCheck, CircleCheck, Copy, Info, Link2, NotebookPen, ShieldAlert, TriangleAlert } from "lucide-react";
@@ -39,6 +41,8 @@ interface RiskResp {
   caveats: string[];
   /** The Jupiter quote the server used for the card (same size); null when Jupiter failed. */
   jupiterQuote?: JupQuote | null;
+  /** How the server served the card: fresh, from its 60 s cache, or the last good card when a live source failed. */
+  served?: { status: "fresh" | "hit" | "stale"; computedAt: number; staleReason?: string };
 }
 type Inputs = RiskInputs;
 const KEY = "actuary:paper-trades";
@@ -104,11 +108,15 @@ export default function RiskPage() {
       const rc = j as RiskResp;
       setCard(rc);
       // The card's cost came from this server-side Jupiter quote: reuse it so the paper trade records exactly what was analyzed.
-      const sq = rc.jupiterQuote && rc.card.jupiter?.inputSymbol === "SOL" ? rc.jupiterQuote : null;
+      // A stale fallback card carries an old quote: fetch a new one instead.
+      const sq = rc.jupiterQuote && rc.card.jupiter?.inputSymbol === "SOL" && rc.served?.status !== "stale" ? rc.jupiterQuote : null;
       setAnalyzed({ input: v.input, size: v.size, unit: v.unit, bankroll: v.bankroll, sizeSol: sq ? Number(sq.inAmount) / 1e9 : sizeSol, sizeUsd });
       // Quote against the resolved token mint (the input may have been a pool address). SOL -> SOL is not a swap.
       if (sq) {
         setQuote(sq);
+      } else if (rc.card.poolState?.status === "dead") {
+        // A dead pool's token usually has no route at all: skip the browser quote instead of logging a failed request.
+        setQuoteErr("No Jupiter quote: this pool is dead by the app's death rule, so there is nothing to swap into.");
       } else if (rc.baseToken.address === SOL_MINT) {
         setQuoteErr("No Jupiter quote: this card is for SOL itself, and the swap input is SOL.");
       } else {
@@ -197,11 +205,31 @@ export default function RiskPage() {
             <ActionButton type="submit" size="lg" className="w-full md:w-auto" busy={busy} disabled={!input} icon={ShieldAlert}>Analyze</ActionButton>
           </div>
         </form>
+        <ExampleChips
+          className="mt-3"
+          examples={RISK_EXAMPLES}
+          disabled={busy}
+          onPick={(e) => {
+            const v: Inputs = { input: e.address, size: String(EXAMPLE_SIZE_USD), unit: "USD", bankroll: String(EXAMPLE_BANKROLL_USD) };
+            setInput(v.input); setSize(v.size); setUnit(v.unit); setBankroll(v.bankroll);
+            void analyze(v);
+          }}
+        />
         {err && (
           <Alert variant="destructive" className="mt-3">
             <TriangleAlert aria-hidden />
             <AlertTitle>Could not build the risk card</AlertTitle>
             <AlertDescription>{err}</AlertDescription>
+          </Alert>
+        )}
+        {card?.served?.status === "stale" && (
+          <Alert className="mt-3" data-testid="stale-card">
+            <TriangleAlert aria-hidden />
+            <AlertTitle>Showing the last good risk card</AlertTitle>
+            <AlertDescription>
+              A live data source failed just now ({card.served.staleReason ?? "live data request failed"}), so this is the card computed at{" "}
+              {new Date(card.served.computedAt).toLocaleTimeString()}. Analyze again in a minute for live numbers.
+            </AlertDescription>
           </Alert>
         )}
       </Panel>

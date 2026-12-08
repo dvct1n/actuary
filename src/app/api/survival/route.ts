@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { errorResponse, getDataMeta, getEval, getModelFile } from "@/lib/server/dataset";
+import { cdnHeaders } from "@/lib/server/response-cache";
 
 export const runtime = "nodejs";
 
@@ -30,7 +31,7 @@ export async function GET() {
       snapshot: ds.snapshot,
       pools: ds.pools,
       modelVersion: mf?.model.modelVersion ?? null,
-    });
+    }, { headers: cdnHeaders(3600, 86_400) }); // static per deploy
   } catch (e) {
     const { status, body } = errorResponse(e);
     return NextResponse.json(body, { status });

@@ -99,6 +99,6 @@ let historyClient: CoinGeckoClient | null = null;
  * requests per minute (as the hedge client does) so that 2-8 pages do not queue behind the shared 30/min limiter.
  */
 export function getHistoryClient(): CoinGeckoClient {
-  if (!historyClient) historyClient = new CoinGeckoClient({ cacheDir: null, maxRetries: 2, timeoutMs: 20_000, maxRequestsPerMinute: 240 });
+  if (!historyClient) historyClient = new CoinGeckoClient({ cacheDir: null, maxRetries: 2, timeoutMs: 20_000, maxRequestsPerMinute: 240, burst: 10 });
   return historyClient;
 }

@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { ExampleChips } from "@/components/ExampleChips";
+import { AUTOPSY_EXAMPLES } from "@/lib/examples";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Info, Play, ScanSearch, Skull, TriangleAlert, Wallet } from "lucide-react";
 import { Panel } from "@/components/Attribution";
@@ -94,6 +96,7 @@ export default function Page() {
             )}
           </div>
         </form>
+        <ExampleChips className="mt-3" examples={AUTOPSY_EXAMPLES} disabled={busy} onPick={(e) => { setV(e.address); void run(e.address); }} />
         {err && (
           <Alert variant="destructive" className="mt-3">
             <TriangleAlert aria-hidden />

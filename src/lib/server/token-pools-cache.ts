@@ -12,7 +12,7 @@ const cache = new Map<string, { at: number; p: Promise<TokenPoolsResponse> }>();
 // ~2 s behind the card's other CoinGecko requests. One request per token per 10 minutes.
 let client: CoinGeckoClient | null = null;
 function tokenPoolsClient(): CoinGeckoClient {
-  if (!client) client = new CoinGeckoClient({ cacheDir: null, maxRetries: 1, timeoutMs: 8_000, maxRequestsPerMinute: 120 });
+  if (!client) client = new CoinGeckoClient({ cacheDir: null, maxRetries: 1, timeoutMs: 8_000, maxRequestsPerMinute: 120, burst: 10 });
   return client;
 }
 

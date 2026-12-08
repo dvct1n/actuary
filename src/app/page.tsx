@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ExampleLinks } from "@/components/ExampleLinks";
+import { RISK_EXAMPLES, riskExampleHref } from "@/lib/examples";
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, Database, FileCheck2, FlaskConical, Ghost, ReceiptText, ShieldAlert, HeartPulse, ShieldCheck, Skull, type LucideIcon,
 } from "lucide-react";
@@ -228,6 +230,7 @@ function HotFeatures({ s }: { s: HomeStats }) {
             <VerdictBadge verdict="ok" /> <VerdictBadge verdict="caution" /> <VerdictBadge verdict="block" />
             <span className="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand"><BadgeCheck className="size-3.5" aria-hidden />Jupiter-verified</span>
           </div>
+          <ExampleLinks className="mt-4" examples={RISK_EXAMPLES} hrefs={RISK_EXAMPLES.map(riskExampleHref)} />
           <div className="mt-auto pt-6">
           <Button asChild size="lg" className="h-11 w-full">
             <Link href="/risk">Check a pool <ArrowRight aria-hidden /></Link>
@@ -432,7 +435,7 @@ function Modules() {
         The same survival model runs behind every module, so a backtest, a swap and an LP position all see the graveyard.
       </SectionTitle>
       <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border bg-border shadow-card sm:grid-cols-2 lg:grid-cols-3" data-reveal>
-        {MODULES.map(({ href, title, description, icon: Icon, tint }) => (
+        {MODULES.map(({ href, title, description, question, icon: Icon, tint }) => (
           <Link
             key={href}
             href={href}
@@ -445,7 +448,8 @@ function Modules() {
               {title}
               <ArrowRight className="size-4 text-muted-foreground transition-transform duration-300 ease-(--ease-out) group-hover:translate-x-1 group-hover:text-brand" aria-hidden />
             </span>
-            <span className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</span>
+            <span className="mt-2 text-sm leading-relaxed font-medium text-foreground" data-testid="module-question">{question}</span>
+            <span className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</span>
           </Link>
         ))}
       </div>

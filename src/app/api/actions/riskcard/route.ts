@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createPostResponse, type ActionError, type ActionGetResponse, type ActionPostRequest } from "@solana/actions";
 import { CoinGeckoError } from "@/lib/coingecko";
+import { upstreamMessage } from "@/lib/server/response-cache";
 import { BadInputError, NotFoundError } from "@/lib/server/riskcard";
 import { receiptVerifyUrl } from "@/lib/solana/receipt-draft";
 import { errorResponse } from "@/lib/server/dataset";
@@ -19,7 +20,7 @@ function mapError(e: unknown) {
   if (e instanceof BadInputError) return fail(e.message, 400);
   if (e instanceof NotFoundError) return fail(e.message, 404);
   if (e instanceof NotDevnetError) return fail(e.message, 503);
-  if (e instanceof CoinGeckoError) return fail(`CoinGecko request failed (HTTP ${e.status || "network"})`, 502);
+  if (e instanceof CoinGeckoError) return fail(upstreamMessage(e.status), 502);
   const { status, body } = errorResponse(e);
   return fail(body.error, status);
 }

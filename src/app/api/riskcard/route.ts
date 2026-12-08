@@ -1,33 +1,41 @@
 import { NextResponse } from "next/server";
 import { CoinGeckoError } from "@/lib/coingecko";
-import { errorResponse, getDataMeta, getModel } from "@/lib/server/dataset";
-import { BadInputError, DEFAULT_BANKROLL_USD, DEFAULT_SIZE_USD, NotFoundError, buildLiveRiskCard, usdParamError } from "@/lib/server/riskcard";
+import { errorResponse } from "@/lib/server/dataset";
+import { BadInputError, NotFoundError } from "@/lib/server/riskcard";
+import { getCardCached, parseCardQuery } from "@/lib/server/blink";
+import { cdnHeaders, upstreamMessage } from "@/lib/server/response-cache";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-/** GET /api/riskcard?pool=<pool address or token mint>&sizeUsd=25&bankrollUsd=1000 (defaults) */
+/**
+ * GET /api/riskcard?pool=<pool address or token mint>&sizeUsd=25&bankrollUsd=1000 (defaults)
+ * Shares the 60 s card cache with the Blink; the CDN serves repeats for 60 s. `served` says whether the card is fresh,
+ * from cache, or a stale fallback (the last good card, when a live source failed).
+ */
 export async function GET(req: Request) {
-  const u = new URL(req.url);
-  const pool = u.searchParams.get("pool")?.trim();
-  const sizeUsd = Number(u.searchParams.get("sizeUsd") ?? DEFAULT_SIZE_USD);
-  const bankrollUsd = Number(u.searchParams.get("bankrollUsd") ?? DEFAULT_BANKROLL_USD);
-  if (!pool || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pool)) {
-    return NextResponse.json({ error: "pool must be a base58 pool address or token mint" }, { status: 400 });
-  }
-  const bad = usdParamError("sizeUsd", sizeUsd) ?? usdParamError("bankrollUsd", bankrollUsd);
-  if (bad) return NextResponse.json({ error: bad }, { status: 400 });
+  const q = parseCardQuery(new URL(req.url));
+  if ("error" in q) return NextResponse.json({ error: q.error }, { status: 400 });
   try {
-    const [model, ds] = await Promise.all([getModel(), getDataMeta()]);
-    return NextResponse.json(await buildLiveRiskCard(pool, sizeUsd, bankrollUsd, model, ds.dataVersion));
+    const r = await getCardCached(q);
+    return NextResponse.json(
+      { ...r.value, served: { status: r.status, computedAt: r.computedAt, ...(r.staleReason ? { staleReason: publicReason(r.staleReason) } : {}) } },
+      { headers: cdnHeaders(60, 300, r) },
+    );
   } catch (e) {
     if (e instanceof BadInputError) return NextResponse.json({ error: e.message }, { status: 400 });
     if (e instanceof NotFoundError) return NextResponse.json({ error: e.message }, { status: 404 });
     if (e instanceof CoinGeckoError) {
       // Do not echo the upstream URL/body; just status class.
-      return NextResponse.json({ error: `CoinGecko request failed (HTTP ${e.status || "network"})` }, { status: 502 });
+      return NextResponse.json({ error: upstreamMessage(e.status) }, { status: 502 });
     }
     const { status, body } = errorResponse(e);
     return NextResponse.json(body, { status });
   }
+}
+
+/** A stale card's reason without upstream URLs. */
+function publicReason(msg: string): string {
+  const m = /HTTP (\d{3})/.exec(msg);
+  return m ? `live data request failed (HTTP ${m[1]})` : "live data request failed";
 }

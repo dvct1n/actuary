@@ -4,6 +4,7 @@ import { MAX_SWEEP, SweepTooLargeError, ignoredTopLevel, liveSingle, liveSweep, 
 import { errorResponse, hasRawSnapshot } from "@/lib/server/dataset";
 import { precomputedDescription, precomputedSingle, precomputedSweep } from "@/lib/server/precomputed";
 import { getBacktestStats } from "@/lib/server/backtest-stats";
+import { cdnHeaders } from "@/lib/server/response-cache";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,7 +19,7 @@ export async function GET() {
     // stats: bootstrap intervals and multiple-testing results from data/models/stats-latest.json (scripts/stats.ts), or null.
     const stats = await getBacktestStats();
     if (await hasRawSnapshot()) return NextResponse.json({ mode: "live", grid: BACKTEST_GRID, maxSweep: MAX_SWEEP, stats });
-    return NextResponse.json({ ...(await precomputedDescription()), stats });
+    return NextResponse.json({ ...(await precomputedDescription()), stats }, { headers: cdnHeaders(3600, 86_400) }); // static per deploy
   } catch (e) {
     const { status, body } = errorResponse(e);
     return NextResponse.json(body, { status });

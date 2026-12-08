@@ -82,6 +82,9 @@ async function main() {
     await p.locator('svg[role="img"]').first().waitFor(T);
     await p.getByText(/Solana pools · snapshot/).waitFor(T);
     c("survival curve and snapshot caption rendered", true);
+    const ex = p.getByTestId("examples").first();
+    c(`one-click Risk Card examples on the landing (${await ex.getByRole("link").count()})`, (await ex.getByRole("link").count()) === 3);
+    c(`every module states its question (${await p.getByTestId("module-question").count()})`, (await p.getByTestId("module-question").count()) >= 6);
     // Stratify is a pill radio group on desktop (a native select below the sm breakpoint).
     const group = p.getByRole("radiogroup", { name: "Stratify by" });
     await group.getByRole("radio", { name: "Launch year" }).click();
@@ -101,6 +104,8 @@ async function main() {
     const cls = () => p.evaluate(() => document.documentElement.className);
     const toggle = p.getByRole("button", { name: "Change color theme" });
     await toggle.waitFor(T);
+    // Let the survival data load first, so the reload below does not abort its request.
+    await p.locator('svg[role="img"]').first().waitFor(T);
     c("default theme is dark", /\bdark\b/.test(await cls()));
     await toggle.click();
     await p.getByRole("menuitem", { name: /Day/ }).click();
@@ -111,6 +116,7 @@ async function main() {
     // next-themes sets the class from an inline script before paint, so it is right on first read after reload.
     c("light theme persists after reload", /\blight\b/.test(await cls()));
     await p.getByText("Survival curve S(t)").waitFor(T);
+    await p.locator('svg[role="img"]').first().waitFor(T);
     if (SHOTS) {
       await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } window.scrollTo(0, 0); });
       await p.waitForTimeout(1500);
@@ -150,6 +156,13 @@ async function main() {
     await p.evaluate(() => window.scrollTo(0, 560));
     await p.waitForTimeout(300);
   }, "02-backtest-naive-vs-honest.png");
+
+  await run("risk-example", "/risk", async (p, c) => {
+    await p.locator('input[placeholder="base58 address"]').waitFor(T);
+    await p.getByTestId("examples").getByRole("button", { name: "Dead pool" }).click();
+    await p.getByText(/^verdict: (allow|ok|caution|block)/i).first().waitFor(T);
+    c("Dead pool example fills the form and returns BLOCK", /verdict: block/i.test((await p.getByText(/^verdict: /i).first().textContent()) ?? ""));
+  });
 
   await run("risk", `/risk?pool=${POOL}`, async (p, c, snap) => {
     await p.locator('input[placeholder="base58 address"]').waitFor(T);

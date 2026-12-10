@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Keypair, SystemProgram, Transaction } from "@solana/web3.js";
-import { applyActionsRules, checkReceiptTransaction, matchPathPattern, memoOf, parseBlinkInput } from "../blink-client";
+import { applyActionsRules, checkReceiptTransaction, matchPathPattern, memoOf, parseBlinkInput, resolveActionUrl } from "../blink-client";
 import { buildReceiptTx } from "../receipt-client";
 
 const ORIGIN = "https://actuary-six.vercel.app";
@@ -30,6 +30,27 @@ describe("actions.json rules", () => {
     const api = applyActionsRules(new URL(`${ORIGIN}/api/actions/riskcard?pool=${POOL}&sizeUsd=1`), RULES)!;
     expect(api.toString()).toBe(`${ORIGIN}/api/actions/riskcard?pool=${POOL}&sizeUsd=1`);
     expect(applyActionsRules(new URL(`${ORIGIN}/backtest`), RULES)).toBeNull();
+  });
+});
+
+describe("resolveActionUrl", () => {
+  it("never resolves a same-origin link to another host (a // path is not a host)", () => {
+    for (const path of ["//api/actions/riskcard", "//evil.example/api/actions/x", "/api/actions//evil.example/x"]) {
+      const p = parseBlinkInput(`${ORIGIN}${path}`, ORIGIN);
+      if ("error" in p) continue;
+      const r = resolveActionUrl(p.url, RULES, ORIGIN);
+      if ("api" in r) expect(r.api.origin).toBe(ORIGIN);
+    }
+    const r = resolveActionUrl(new URL(`${ORIGIN}//api/actions/riskcard?pool=${POOL}`), RULES, ORIGIN);
+    expect("api" in r && r.api.toString()).toBe(`${ORIGIN}/api/actions/riskcard?pool=${POOL}`);
+  });
+
+  it("refuses rules whose API path points to another site, and reports unmapped links", () => {
+    const evil = [{ pathPattern: "/risk/*", apiPath: "https://evil.example/a?pool=$1" }];
+    expect("error" in resolveActionUrl(new URL(`${ORIGIN}/risk/${POOL}`), evil, ORIGIN)).toBe(true);
+    expect("error" in resolveActionUrl(new URL(`${ORIGIN}/backtest`), RULES, ORIGIN)).toBe(true);
+    const ok = resolveActionUrl(new URL(`${ORIGIN}/risk/${POOL}?sizeUsd=5`), RULES, ORIGIN);
+    expect("rule" in ok && ok.rule).toBe("/risk/*");
   });
 });
 

@@ -181,7 +181,7 @@ export default function RiskPage() {
         }
       />
       <p className="-mt-2 max-w-3xl text-sm text-foreground/80">
-        <strong className="font-semibold text-foreground">Know if a pool is dead before you ape in</strong>, priced against live Jupiter routes: every card checks a real Jupiter quote against the calibrated cost model.
+        <strong className="font-semibold text-foreground">Know if a pool is dead before you ape in</strong>, priced against live Jupiter routes: whenever Jupiter can route the trade, the card checks a real quote against the calibrated cost model.
       </p>
 
       <Panel title="Input" attribution={false} description="Pool data, OHLCV and token security are fetched live from CoinGecko on the server.">

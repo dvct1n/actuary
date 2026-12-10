@@ -34,7 +34,7 @@ export interface HomeStats {
   /** What the data does and does not support, each number read from a committed derived file. */
   findings: {
     /** Death model AUC on pools that traded on their last observed day (silence cannot help), v2 vs age only. */
-    deathModel: { auc1: number; auc7: number; auc30: number; ageOnly7: number; observations: number } | null;
+    deathModel: { auc1: number; auc7: number; auc30: number; ageOnly7: number; n7: number } | null;
     /** Death filter vs a random placebo at the representative backtest setting and across the sweep. */
     filter: { maxP7d: number; filterPct: number; placeboPct: number; pOneSided: number; settings: number; significantAfterRw: number } | null;
     /** Empirical death-aware Kelly: buckets whose edge replicated after the out-of-time split. */
@@ -120,7 +120,7 @@ function findings(ev: any, stats: any, sizing: any, depth: any): HomeStats["find
   return {
     deathModel: safe(() => {
       const m = ev.activeOnly.metrics;
-      return { auc1: auc(m.pit, 1), auc7: auc(m.pit, 7), auc30: auc(m.pit, 30), ageOnly7: auc(m["age-only"], 7), observations: ev.activeOnly.observations };
+      return { auc1: auc(m.pit, 1), auc7: auc(m.pit, 7), auc30: auc(m.pit, 30), ageOnly7: auc(m["age-only"], 7), n7: m.pit.find((x: any) => x.horizonDays === 7).n as number };
     }),
     filter: safe(() => {
       const cut = stats.sweep.primaryMaxP7d as number;

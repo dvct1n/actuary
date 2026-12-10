@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CLUSTER, DEVNET_GENESIS_HASH, explorerTx } from "@/lib/solana/config";
-import { applyActionsRules, checkReceiptTransaction, memoOf, parseBlinkInput, type ActionsRule } from "@/lib/solana/blink-client";
+import { checkReceiptTransaction, resolveActionUrl, memoOf, parseBlinkInput, type ActionsRule } from "@/lib/solana/blink-client";
 import { RISK_EXAMPLES, EXAMPLE_BANKROLL_USD, EXAMPLE_SIZE_USD } from "@/lib/examples";
 
 interface Loaded {
@@ -23,6 +23,7 @@ interface Loaded {
   rule: string | null;
   action: ActionGetResponse;
 }
+class WalletStepError extends Error {}
 type Done = { signature: string; memo: string; message?: string; verifyPath?: string };
 
 function defaultInput(): string {
@@ -48,6 +49,8 @@ export default function BlinkPreviewPage() {
 
   const load = useCallback(async (raw: string) => {
     setLoading(true); setLoadErr(null); setLoaded(null); setDone(null); setTxErr(null);
+    // The address bar always names the link being tried, so a reload or share shows this attempt (even a failed one).
+    window.history.replaceState(null, "", `/blink?url=${encodeURIComponent(raw.trim())}`);
     try {
       const origin = window.location.origin;
       const p = parseBlinkInput(raw, origin);
@@ -56,9 +59,9 @@ export default function BlinkPreviewPage() {
       const rj = await fetch(`${origin}/actions.json`);
       if (!rj.ok) throw new Error(`Could not read actions.json (${rj.status}).`);
       const rules = ((await rj.json()) as { rules?: ActionsRule[] }).rules ?? [];
-      const api = applyActionsRules(p.url, rules);
-      if (!api) throw new Error("actions.json has no rule for that link, so it is not a Blink.");
-      const rule = rules.find((r) => applyActionsRules(p.url, [r]))?.pathPattern ?? null;
+      const resolved = resolveActionUrl(p.url, rules, origin);
+      if ("error" in resolved) throw new Error(resolved.error);
+      const { api, rule } = resolved;
       // Step 2: GET the Action (title, description, image and buttons).
       const res = await fetch(api.toString(), { headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error(await readError(res));
@@ -106,7 +109,14 @@ export default function BlinkPreviewPage() {
       try { genesis = await connection.getGenesisHash(); } catch { throw new Error("Could not reach the Solana RPC to confirm it is devnet. Try again."); }
       if (genesis !== DEVNET_GENESIS_HASH) throw new Error("The configured RPC is not Solana devnet; refusing to sign.");
       // Step 5: the wallet signs and sends.
-      const signature = await sendTransaction(tx, connection);
+      let signature: string;
+      try {
+        signature = await sendTransaction(tx, connection);
+      } catch (we) {
+        // Only an error raised by the wallet itself can mean the user cancelled.
+        const wm = we instanceof Error ? `${we.name}: ${we.message}` : String(we);
+        throw new WalletStepError(/reject|denied|cancel|declin/i.test(wm) ? "You cancelled the signature in the wallet." : `The wallet could not sign or send: ${wm}`);
+      }
       const bh = await connection.getLatestBlockhash();
       await connection.confirmTransaction({ signature, ...bh }, "confirmed");
       let verifyPath: string | undefined;
@@ -116,8 +126,7 @@ export default function BlinkPreviewPage() {
       setDone({ signature, memo: memoOf(tx) ?? "", message: body.message, verifyPath });
       toast.success("Receipt written on devnet", { description: "Signed through the Blink." });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setTxErr(/reject|denied|cancel/i.test(msg) ? "You cancelled the signature in the wallet." : msg);
+      setTxErr(e instanceof Error ? e.message : String(e));
     }
     setSigning(null);
   }

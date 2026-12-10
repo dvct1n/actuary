@@ -6,7 +6,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const sp = await searchParams;
   const q = new URLSearchParams({ pool });
   for (const k of ["sizeUsd", "bankrollUsd"]) {
-    const v = sp[k];
+    // A repeated key keeps its first value, the same one URLSearchParams.get() gives the Action API and the Risk page.
+    const raw = sp[k];
+    const v = Array.isArray(raw) ? raw[0] : raw;
     if (typeof v === "string" && v) q.set(k, v);
   }
   redirect(`/risk?${q.toString()}`);

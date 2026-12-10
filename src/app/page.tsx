@@ -543,7 +543,7 @@ function Findings({ f }: { f: HomeStats["findings"] }) {
       held: true,
       title: "Death model",
       big: `AUC ${f.deathModel.auc7.toFixed(2)}`,
-      body: <>Predicting death within 7 days, out of time, on {fmtInt(f.deathModel.observations)} pool-days that still traded that day (so silence cannot give it away). Pool age alone scores {f.deathModel.ageOnly7.toFixed(2)}. 1 day {f.deathModel.auc1.toFixed(2)}, 30 days {f.deathModel.auc30.toFixed(2)}.</>,
+      body: <>Predicting death within 7 days, out of time, on {fmtInt(f.deathModel.n7)} pool-days that still traded that day (so silence cannot give it away). Pool age alone scores {f.deathModel.ageOnly7.toFixed(2)}. 1 day {f.deathModel.auc1.toFixed(2)}, 30 days {f.deathModel.auc30.toFixed(2)}.</>,
       href: "/#survival",
       link: "Survival curves",
     });
@@ -570,7 +570,7 @@ function Findings({ f }: { f: HomeStats["findings"] }) {
       held: false,
       title: "Learned depth model",
       big: `${f.cost.learnedDepth.toFixed(2)} vs ${f.cost.singlePool.toFixed(2)}`,
-      body: <>Median error against Jupiter on {f.cost.tokens} clean held-out liquid tokens (|log ratio|, lower is better): the fancier model lost to the simple one, so it is shown for reference only. Live Jupiter quotes price every card.</>,
+      body: <>Median error against Jupiter on {f.cost.tokens} clean held-out liquid tokens (|log ratio|, lower is better): the fancier model lost to the simple one, so it is shown for reference only. Cards use a live Jupiter quote when one is available, and say so when the cost is a model estimate.</>,
       href: "/risk",
       link: "Risk Card",
     });

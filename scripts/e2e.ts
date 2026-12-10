@@ -230,6 +230,18 @@ async function main() {
     const r = await p.request.get(`${BASE}/risk/${POOL}?sizeUsd=777&bankrollUsd=9000`, { maxRedirects: 0 });
     const loc = r.headers()["location"] ?? "";
     c("/risk/<pool> keeps sizeUsd and bankrollUsd", /sizeUsd=777/.test(loc) && /bankrollUsd=9000/.test(loc));
+    const dup = (await p.request.get(`${BASE}/risk/${POOL}?sizeUsd=500&sizeUsd=900&bankrollUsd=2000`, { maxRedirects: 0 })).headers()["location"] ?? "";
+    c("repeated sizeUsd keeps the first value, like the Action", /sizeUsd=500/.test(dup) && !/sizeUsd=900/.test(dup));
+    const offsite: string[] = [];
+    p.on("request", (r: { url(): string }) => { if (!r.url().startsWith(BASE) && !/^data:|^blob:/.test(r.url()) && r.url().includes("/api/actions/")) offsite.push(r.url()); });
+    await p.locator("#blink-url").fill(`${BASE}//api/actions/riskcard?pool=${POOL}&sizeUsd=500&bankrollUsd=10000`);
+    await p.getByRole("button", { name: "Open Blink" }).click();
+    await p.getByTestId("blink-card").waitFor(T);
+    c("a // path resolves on this site, never to another host", offsite.length === 0 && /Actuary Risk Card/.test((await p.getByTestId("blink-title").textContent()) ?? ""));
+    await p.locator("#blink-url").fill("https://evil.example/x");
+    await p.getByRole("button", { name: "Open Blink" }).click();
+    await p.getByTestId("blink-error").waitFor(T);
+    c("address bar follows a failed attempt", decodeURIComponent(p.url()).includes("evil.example"));
   });
 
   await run("autopsy", "/autopsy", async (p, c) => {

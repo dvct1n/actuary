@@ -36,7 +36,8 @@ export function applyActionsRules(url: URL, rules: ActionsRule[]): URL | null {
     let api = r.apiPath;
     if (r.apiPath.includes("**") && r.pathPattern.includes("**")) {
       // Idempotent rule (e.g. /api/actions/** -> /api/actions/**): the path itself is the API path.
-      api = url.pathname;
+      // Rebuilt from its segments so a path like //host/x can never be read as another host.
+      api = `/${url.pathname.split("/").filter(Boolean).join("/")}`;
     } else {
       caps.forEach((c, i) => { api = api.split(`$${i + 1}`).join(encodeURIComponent(c)); });
     }
@@ -45,6 +46,21 @@ export function applyActionsRules(url: URL, rules: ActionsRule[]): URL | null {
     return out;
   }
   return null;
+}
+
+/**
+ * Map a same-origin page URL to its Action API with the site's actions.json rules, and refuse any result
+ * that is not on `origin` (the preview signs transactions, so it never talks to another site).
+ */
+export function resolveActionUrl(url: URL, rules: ActionsRule[], origin: string): { api: URL; rule: string } | { error: string } {
+  if (url.origin !== origin) return { error: `This preview only opens Actuary's own Blinks (${origin}).` };
+  for (const r of rules) {
+    const api = applyActionsRules(url, [r]);
+    if (!api) continue;
+    if (api.origin !== origin) return { error: `This preview only opens Actuary's own Blinks (${origin}).` };
+    return { api, rule: r.pathPattern };
+  }
+  return { error: "actions.json has no rule for that link, so it is not a Blink." };
 }
 
 /**

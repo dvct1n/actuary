@@ -7,7 +7,7 @@
 > 2. **Headline:** the same strategy returns **+118%** on survivors without costs and **−91%** once the graveyard and real costs are counted.
 > 3. **What held up:** the point-in-time death model predicts 7-day death with AUC 0.88 on pools still trading (pool age alone: 0.62).
 > 4. **What did not:** the death filter does not beat a random placebo at the typical setting (p = 0.62), and no position-sizing edge held out of time, so the app sizes long-tail trades at $0 and says so.
-> 5. **Try it:** open the site and press *Dead pool*, *Crashed, still trading* or *Healthy pool* on the Risk Card. Every card is priced with a live Jupiter quote and can be anchored as a devnet receipt or shared as a Blink.
+> 5. **Try it:** open the site and press *Dead pool*, *Crashed, still trading* or *Healthy pool* on the Risk Card. Cards use a live Jupiter quote when Jupiter can route the trade (otherwise they say the cost is a model estimate) and can be anchored as a devnet receipt or shared as a Blink.
 
 Insurers price death with **life tables**: out of a cohort born together, how many are still alive at each age?
 Actuary does the same for Solana liquidity pools. A pool "dies" when it goes silent, or its price falls more than 95% and

@@ -121,7 +121,7 @@ export default function BlinkPreviewPage() {
       await connection.confirmTransaction({ signature, ...bh }, "confirmed");
       let verifyPath: string | undefined;
       if (body.receipt?.verifyUrl) {
-        try { const v = new URL(body.receipt.verifyUrl); verifyPath = `${v.pathname}${v.search}${v.hash}`; } catch { /* no link */ }
+        try { const v = new URL(body.receipt.verifyUrl); v.searchParams.set("sig", signature); verifyPath = `${v.pathname}${v.search}${v.hash}`; } catch { /* no link */ }
       }
       setDone({ signature, memo: memoOf(tx) ?? "", message: body.message, verifyPath });
       toast.success("Receipt written on devnet", { description: "Signed through the Blink." });

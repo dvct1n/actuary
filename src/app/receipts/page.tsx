@@ -29,7 +29,11 @@ export default function ReceiptsPage() {
     // /receipts?tab=verify#payload=<base64url JSON> (e.g. the link in a Blink receipt response) prefills the exact hashed payload.
     const frag = new URLSearchParams(window.location.hash.slice(1)).get(RECEIPT_FRAGMENT_KEY);
     const fromLink = frag ? decodeReceiptFragment(frag) : null;
-    if (new URLSearchParams(window.location.search).get("tab") === "verify") setTab("verify");
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("tab") === "verify") setTab("verify");
+    // ?sig=<signature> (from the Blink preview) prefills the transaction to check.
+    const qsig = qs.get("sig");
+    if (qsig && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(qsig)) setSig(qsig);
     if (fromLink) { setJson(JSON.stringify(JSON.parse(fromLink), null, 2)); setPrefilled(true); return; }
     const d = takeReceiptDraft();
     if (d) { setJson(d); setPrefilled(true); }

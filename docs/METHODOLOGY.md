@@ -536,7 +536,7 @@ which would pass an uncorrected 10% test, about what chance alone gives among 19
 **What the card uses** (`src/lib/core/sizing-table.ts`, `--write-table=1`): a bucket gets a fraction only if its edge passes
 the test in the training window (alpha 0.1) **and** again in the later window at alpha / (buckets carried over); the
 fraction is the smaller of the two windows' half-Kelly fractions. On this snapshot 0 of 48 buckets qualify (19 had an edge
-in training that did not hold; 29 had none), so every long-tail pool gets an empirical Kelly of 0. The card then says so:
+in training that did not hold; 29 had none), so every pool gets an empirical Kelly of 0. The card then says so:
 "No positive edge found historically for pools like this (<bucket>): mean 7-day return after costs X before 2026-01-09
 (n trades) and Y after (m). Any size is speculation.", `maxSizeUsd` is $0, and a sizing note is added to the caveats.
 This is a note, not a verdict change: the verdict reflects the pool's own risk (death state and probability, price

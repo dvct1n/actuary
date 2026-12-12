@@ -6,8 +6,8 @@
 > 1. **What:** survival analysis (life tables) for 3,160 Solana pools from CoinGecko onchain data, used to price death risk before you backtest, swap or LP.
 > 2. **Headline:** the same strategy returns **+118%** on survivors without costs and **−91%** once the graveyard and real costs are counted.
 > 3. **What held up:** the point-in-time death model predicts 7-day death with AUC 0.88 on pools still trading (pool age alone: 0.62).
-> 4. **What did not:** the death filter does not beat a random placebo at the typical setting (p = 0.62), and no position-sizing edge held out of time, so the app sizes long-tail trades at $0 and says so.
-> 5. **Try it:** open the site and press *Dead pool*, *Crashed, still trading* or *Healthy pool* on the Risk Card. Cards use a live Jupiter quote when Jupiter can route the trade (otherwise they say the cost is a model estimate) and can be anchored as a devnet receipt or shared as a Blink.
+> 4. **What did not:** the death filter does not beat a random placebo at the typical setting (p = 0.62), and no position-sizing edge held out of time, so the app's size cap is $0 for every pool and it says so.
+> 5. **Try it:** open the site and press *Dead pool*, *Crashed, still trading* or *Healthy pool* on the Risk Card. Cards use a live Jupiter quote when Jupiter answers (with no route, an error, a rate limit or a timeout they say the cost is a model estimate) and can be anchored as a devnet receipt or shared as a Blink.
 
 Insurers price death with **life tables**: out of a cohort born together, how many are still alive at each age?
 Actuary does the same for Solana liquidity pools. A pool "dies" when it goes silent, or its price falls more than 95% and
@@ -19,7 +19,7 @@ per-pool death probability, and then use them three ways:
   AMM fees and price impact, forced exits when a pool dies).
 - **Price risk before you trade.** A Risk Card gives P(death) at 1, 7 and 30 days, slippage, fee and an
   ok / caution / block verdict, with a size cap from the historical 7-day returns of similar pools (deaths included):
-  $0 where no positive edge held out of time, which on the current data is every long-tail pool.
+  $0 where no positive edge held out of time, which on the current data is every pool.
 - **Look back and hedge.** Wallet Autopsy, LP Lab and a Hedge and RWA monitor apply the same death probabilities to a wallet's
   history and to LP positions, and show what perp funding costs to hedge them.
 
@@ -371,7 +371,7 @@ snapshot, so the card shows a $0 Kelly cap and "no positive edge found historica
   graveyard share are end-of-data states by definition. One snapshot, one market regime and a small parameter grid.
   METHODOLOGY.md documents the bt1 reserve-proxy lookahead and the bt3 death-exit and security lookahead that were found and fixed.
 - **Risk Card sizing.** The size cap comes from past 7-day returns of similar pools (one snapshot, essentially two market regimes). No bucket's
-  edge held out of time, so a long-tail pool shows max size $0 with the note "no positive edge found historically for pools like this; any
+  edge held out of time, so every pool shows max size $0 with the note "no positive edge found historically for pools like this; any
   size is speculation". The note does not change the verdict, which reflects the pool's own risk, not expected profit. When a bucket does qualify after a data refresh, a size above its cap reads "CAUTION: size $X above the
   empirical Kelly cap of $Y". Pools whose two sides are both majors (e.g. SOL/USDC) get no death probabilities (n/a), no Kelly cap (only the
   2% impact cap) and a cost-only verdict.

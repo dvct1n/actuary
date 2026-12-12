@@ -224,11 +224,11 @@ function HotFeatures({ s }: { s: HomeStats }) {
           </div>
           <h3 className="mt-5 text-xl font-bold">Pre-Trade Risk Card</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Know if a pool is dead before you ape in, priced against live Jupiter routes. Jupiter-verified cost vs the calibrated model, an already-dead BLOCK, death odds at 1, 7 and 30 days, and Kelly sizing from past returns of similar pools.
+            Know if a pool is dead before you ape in. Cost from a live Jupiter quote when Jupiter answers, checked against a cost model calibrated on Jupiter (the fallback when it does not), an already-dead BLOCK, death odds at 1, 7 and 30 days, and Kelly sizing from past returns of similar pools.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Verdicts a Risk Card returns">
             <VerdictBadge verdict="ok" /> <VerdictBadge verdict="caution" /> <VerdictBadge verdict="block" />
-            <span className="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand"><BadgeCheck className="size-3.5" aria-hidden />Jupiter-verified</span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand"><BadgeCheck className="size-3.5" aria-hidden />Jupiter-calibrated</span>
           </div>
           <ExampleLinks className="mt-4" examples={RISK_EXAMPLES} hrefs={RISK_EXAMPLES.map(riskExampleHref)} />
           <div className="mt-auto pt-6">
@@ -570,7 +570,7 @@ function Findings({ f }: { f: HomeStats["findings"] }) {
       held: false,
       title: "Learned depth model",
       big: `${f.cost.learnedDepth.toFixed(2)} vs ${f.cost.singlePool.toFixed(2)}`,
-      body: <>Median error against Jupiter on {f.cost.tokens} clean held-out liquid tokens (|log ratio|, lower is better): the fancier model lost to the simple one, so it is shown for reference only. Cards use a live Jupiter quote when one is available, and say so when the cost is a model estimate.</>,
+      body: <>Median error against Jupiter on {f.cost.tokens} clean held-out liquid tokens (|log ratio|, lower is better): the fancier model lost to the simple one, so it is shown for reference only. Cards use a live Jupiter quote when Jupiter answers, and say so when the cost is a model estimate (no route, error, rate limit or timeout).</>,
       href: "/risk",
       link: "Risk Card",
     });

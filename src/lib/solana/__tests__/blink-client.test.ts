@@ -108,3 +108,23 @@ describe("checkReceiptTransaction", () => {
     expect(checkReceiptTransaction(t4, payer).ok).toBe(false);
   });
 });
+
+describe("wallet error helpers", () => {
+  it("recognises real user rejections only", async () => {
+    const { isUserRejection } = await import("../blink-client");
+    expect(isUserRejection({ code: 4001, message: "x" })).toBe(true);
+    expect(isUserRejection(new Error("User rejected the request."))).toBe(true);
+    const wrapped = Object.assign(new Error("WalletSendTransactionError"), { error: { code: 4001, message: "User rejected the request." } });
+    expect(isUserRejection(wrapped)).toBe(true);
+    expect(isUserRejection(new Error("RPC node returned 403: access denied (rate limited)"))).toBe(false);
+    expect(isUserRejection(new Error("Transaction cancelled by RPC timeout"))).toBe(false);
+    expect(isUserRejection("User rejected")).toBe(false);
+  });
+
+  it("describes non-Error values instead of [object Object]", async () => {
+    const { describeError } = await import("../blink-client");
+    expect(describeError({ InstructionError: [0, { Custom: 1 }] })).toBe('{"InstructionError":[0,{"Custom":1}]}');
+    expect(describeError(new Error("boom"))).toBe("boom");
+    expect(describeError("plain")).toBe("plain");
+  });
+});

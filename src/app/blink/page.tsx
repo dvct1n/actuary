@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { Buffer } from "buffer";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CLUSTER, DEVNET_GENESIS_HASH, explorerTx } from "@/lib/solana/config";
-import { checkReceiptTransaction, resolveActionUrl, memoOf, parseBlinkInput, type ActionsRule } from "@/lib/solana/blink-client";
+import { checkReceiptTransaction, describeError, isUserRejection, resolveActionUrl, memoOf, parseBlinkInput, type ActionsRule } from "@/lib/solana/blink-client";
 import { RISK_EXAMPLES, EXAMPLE_BANKROLL_USD, EXAMPLE_SIZE_USD } from "@/lib/examples";
 
 interface Loaded {
@@ -23,8 +23,9 @@ interface Loaded {
   rule: string | null;
   action: ActionGetResponse;
 }
-class WalletStepError extends Error {}
 type Done = { signature: string; memo: string; message?: string; verifyPath?: string };
+/** The wallet signed and sent, but confirmation failed or the transaction failed on-chain: show the signature, never "Not signed". */
+type Sent = { signature: string; reason: string; failedOnChain: boolean; verifyPath?: string };
 
 function defaultInput(): string {
   const ok = RISK_EXAMPLES.find((e) => /healthy/i.test(e.label)) ?? RISK_EXAMPLES[0];
@@ -46,9 +47,14 @@ export default function BlinkPreviewPage() {
   const [signing, setSigning] = useState<string | null>(null);
   const [txErr, setTxErr] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  const [sent, setSent] = useState<Sent | null>(null);
+  // Each load gets a number; only the latest one may update the screen (a slow earlier load never overwrites a later attempt).
+  const loadSeq = useRef(0);
 
   const load = useCallback(async (raw: string) => {
-    setLoading(true); setLoadErr(null); setLoaded(null); setDone(null); setTxErr(null);
+    const seq = ++loadSeq.current;
+    const current = () => seq === loadSeq.current;
+    setLoading(true); setLoadErr(null); setLoaded(null); setDone(null); setSent(null); setTxErr(null);
     // The address bar always names the link being tried, so a reload or share shows this attempt (even a failed one).
     window.history.replaceState(null, "", `/blink?url=${encodeURIComponent(raw.trim())}`);
     try {
@@ -67,13 +73,15 @@ export default function BlinkPreviewPage() {
       if (!res.ok) throw new Error(await readError(res));
       const action = (await res.json()) as ActionGetResponse;
       if (action.type !== "action" || !action.title) throw new Error("The Action response is not a valid Solana Action.");
+      if (!current()) return;
       setLoaded({ pageUrl: p.url.toString(), apiUrl: api.toString(), rule, action });
       const shown = `${p.url.pathname}${p.url.search}`;
       window.history.replaceState(null, "", `/blink?url=${encodeURIComponent(shown)}`);
     } catch (e) {
-      setLoadErr(e instanceof Error ? e.message : String(e));
+      if (current()) setLoadErr(describeError(e));
+    } finally {
+      if (current()) setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -85,7 +93,7 @@ export default function BlinkPreviewPage() {
 
   async function runTransaction(a: LinkedAction) {
     if (!loaded) return;
-    setTxErr(null); setDone(null);
+    setTxErr(null); setDone(null); setSent(null);
     if (!publicKey) { setVisible(true); return; }
     setSigning(a.href);
     try {
@@ -113,22 +121,35 @@ export default function BlinkPreviewPage() {
       try {
         signature = await sendTransaction(tx, connection);
       } catch (we) {
-        // Only an error raised by the wallet itself can mean the user cancelled.
-        const wm = we instanceof Error ? `${we.name}: ${we.message}` : String(we);
-        throw new WalletStepError(/reject|denied|cancel|declin/i.test(wm) ? "You cancelled the signature in the wallet." : `The wallet could not sign or send: ${wm}`);
+        // Only the wallet's own rejection (code 4001 / "User rejected ...") means the user cancelled.
+        throw new Error(isUserRejection(we) ? "You cancelled the signature in the wallet." : `The wallet could not sign or send: ${we instanceof Error ? `${we.name}: ${we.message}` : describeError(we)}`);
       }
-      const bh = await connection.getLatestBlockhash();
-      await connection.confirmTransaction({ signature, ...bh }, "confirmed");
       let verifyPath: string | undefined;
       if (body.receipt?.verifyUrl) {
         try { const v = new URL(body.receipt.verifyUrl); v.searchParams.set("sig", signature); verifyPath = `${v.pathname}${v.search}${v.hash}`; } catch { /* no link */ }
       }
+      // From here the transaction is signed and sent: failures are "sent, not confirmed", with the signature.
+      try {
+        const bh = await connection.getLatestBlockhash();
+        const conf = await connection.confirmTransaction({ signature, ...bh }, "confirmed");
+        if (conf.value.err) {
+          setSent({ signature, reason: `The transaction failed on-chain: ${describeError(conf.value.err)}`, failedOnChain: true });
+          return;
+        }
+      } catch (ce) {
+        // web3.js rethrows an on-chain TransactionError as a plain object (e.g. {InstructionError: ...}); RPC and timeout failures are Errors.
+        const onChain = !!ce && typeof ce === "object" && !(ce instanceof Error);
+        if (onChain) { setSent({ signature, reason: `The transaction failed on-chain: ${describeError(ce)}`, failedOnChain: true }); return; }
+        setSent({ signature, reason: describeError(ce), failedOnChain: false, verifyPath });
+        return;
+      }
       setDone({ signature, memo: memoOf(tx) ?? "", message: body.message, verifyPath });
       toast.success("Receipt written on devnet", { description: "Signed through the Blink." });
     } catch (e) {
-      setTxErr(e instanceof Error ? e.message : String(e));
+      setTxErr(describeError(e));
+    } finally {
+      setSigning(null);
     }
-    setSigning(null);
   }
 
   const a = loaded?.action;
@@ -176,6 +197,24 @@ export default function BlinkPreviewPage() {
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Button asChild variant="outline" size="sm"><a href={explorerTx(done.signature)} target="_blank" rel="noreferrer"><ExternalLink aria-hidden />Solana Explorer</a></Button>
                   {done.verifyPath && <Button asChild variant="outline" size="sm"><a href={done.verifyPath}><FileCheck2 aria-hidden />Verify on Receipts</a></Button>}
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+          {sent && (
+            <Alert data-testid="blink-sent" className="border-warning/40">
+              <TriangleAlert aria-hidden />
+              <AlertTitle>{sent.failedOnChain ? "Sent, but the transaction failed on-chain" : "Sent, not confirmed yet"}</AlertTitle>
+              <AlertDescription className="space-y-2 text-foreground/90">
+                <p className="text-xs leading-relaxed break-words">
+                  {sent.failedOnChain
+                    ? `Your wallet signed and sent it, but it did not succeed, so no receipt was written. ${sent.reason}`
+                    : `Your wallet signed and sent it, but confirmation did not come back (${sent.reason}). It may still land: check the Explorer before trying again, so you do not write a second receipt.`}
+                </p>
+                <MetaLine>signature: {sent.signature}</MetaLine>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button asChild variant="outline" size="sm"><a href={explorerTx(sent.signature)} target="_blank" rel="noreferrer"><ExternalLink aria-hidden />Solana Explorer</a></Button>
+                  {sent.verifyPath && <Button asChild variant="outline" size="sm"><a href={sent.verifyPath}><FileCheck2 aria-hidden />Verify on Receipts</a></Button>}
                 </div>
               </AlertDescription>
             </Alert>

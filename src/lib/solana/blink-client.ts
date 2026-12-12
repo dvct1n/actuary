@@ -107,3 +107,23 @@ export function memoOf(tx: Transaction): string | null {
   const ix = tx.instructions.find((i) => i.programId.toBase58() === MEMO_PROGRAM_ID);
   return ix ? new TextDecoder().decode(ix.data) : null;
 }
+
+/** Readable text for anything thrown (Error, string, or a plain object such as an on-chain error). */
+export function describeError(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e === "string") return e;
+  try { return JSON.stringify(e) ?? String(e); } catch { return String(e); }
+}
+
+/**
+ * True only when the wallet reports that the user rejected the request: EIP-1193 / wallet-standard code 4001,
+ * or the wallets' own "User rejected ..." wording, on the error or its wrapped cause (wallet-adapter keeps it in `.error`).
+ * A message that merely contains "denied" (e.g. an RPC "access denied") is not a cancel.
+ */
+export function isUserRejection(e: unknown, depth = 0): boolean {
+  if (!e || typeof e !== "object" || depth > 3) return false;
+  const o = e as { code?: unknown; message?: unknown; error?: unknown; cause?: unknown };
+  if (o.code === 4001 || o.code === "ACTION_REJECTED") return true;
+  if (typeof o.message === "string" && /\buser (rejected|denied|declined|cancell?ed|canceled)\b|\brejected the request\b|\brequest (was )?(rejected|cancell?ed) by (the )?user\b/i.test(o.message)) return true;
+  return isUserRejection(o.error, depth + 1) || isUserRejection(o.cause, depth + 1);
+}

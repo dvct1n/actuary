@@ -1,5 +1,6 @@
 // Usage: npm run build && npm start -- -p 3200; then: node scripts/e2e-blink-wallet.cjs <success|reject|denied|expire|onchain> [base]
 // Needs playwright (NODE_PATH=$(npm root -g)). Fake wallet-standard wallet + mocked devnet RPC: nothing is signed or sent for real.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- plain Node script, run with node
 const { chromium } = require('playwright');
 const MODE = process.argv[2];
 const B = (process.argv[3] || 'http://localhost:3200').replace(/\/$/, '');
